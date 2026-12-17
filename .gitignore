@@ -4,6 +4,7 @@ dist/
 build/
 coverage/
 *.tsbuildinfo
+*.tgz
 
 # Python
 __pycache__/
