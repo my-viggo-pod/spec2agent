@@ -8,8 +8,12 @@ import type {
 import { loadQaDataset } from "../../knowledge/eval/dataset.js";
 import { runRecallTest } from "../../knowledge/eval/recall-service.js";
 import type { RecallReport } from "../../knowledge/eval/types.js";
-import { parseDriverKind, parseFlags, parseIntFlag } from "./arg-utils.js";
-import { withKnowledgeRuntime } from "./knowledge-factory.js";
+import { parseDriverKind, parseEnumFlag, parseFlags, parseIntFlag } from "./arg-utils.js";
+import {
+  withKnowledgeRuntime,
+  type ChunkerKind,
+  type EmbeddingEngineKind,
+} from "./knowledge-factory.js";
 
 export const kbRecallTestCommand: CommandDefinition<RecallReport> = {
   name: "kb recall-test",
@@ -29,6 +33,8 @@ export const kbRecallTestCommand: CommandDefinition<RecallReport> = {
           "--db",
           "--embedding",
           "--embedding-url",
+          "--embedding-engine",
+          "--chunker",
         ],
         bool: ["--with-attribution"],
       },
@@ -43,6 +49,18 @@ export const kbRecallTestCommand: CommandDefinition<RecallReport> = {
     const dbRaw = f.values.get("--db");
     const modelId = f.values.get("--embedding");
     const endpoint = f.values.get("--embedding-url") ?? process.env.APIFORGE_EMBEDDING_URL?.trim();
+    const embeddingEngine = parseEnumFlag<EmbeddingEngineKind>(
+      f.values.get("--embedding-engine"),
+      "--embedding-engine",
+      ["auto", "noop", "loopback", "local-onnx"],
+      "auto",
+    );
+    const chunkerKind = parseEnumFlag<ChunkerKind>(
+      f.values.get("--chunker"),
+      "--chunker",
+      ["adaptive", "module"],
+      "adaptive",
+    );
 
     return withKnowledgeRuntime(
       ctx,
@@ -51,6 +69,8 @@ export const kbRecallTestCommand: CommandDefinition<RecallReport> = {
         ...(dbRaw !== undefined ? { dbPath: dbRaw } : {}),
         ...(modelId !== undefined ? { embeddingModelId: modelId } : {}),
         ...(endpoint ? { embeddingEndpoint: endpoint } : {}),
+        embeddingEngine,
+        chunker: chunkerKind,
       },
       async ({ driver, embedding, chunker }) => {
         const report = await runRecallTest({

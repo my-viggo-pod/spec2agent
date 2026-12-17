@@ -1,10 +1,14 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { WireError } from "../../../core/exit-codes.js";
-import { isLoopbackHost, validateRemoteHostForSsrf } from "../../../core/network-guard.js";
+import { WireError, redactSecrets } from "../../../core/exit-codes.js";
+import { validateRemoteHostForSsrf } from "../../../core/network-guard.js";
+import { assertPluginsEnabled } from "../../../core/plugin-guard.js";
 import { assertWithinWorkdir } from "../../../core/workdir-guard.js";
 import { computeContentHash } from "../../../ir/hash.js";
 import type { ChunkRecord } from "../../types.js";
+
+const MAX_PUSH_RESPONSE_BYTES = 1 * 1024 * 1024;
+const SAFE_DATASET_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 
 export interface PlatformPushOptions {
   readonly baseUrl: string;
@@ -13,6 +17,8 @@ export interface PlatformPushOptions {
   readonly documentName: string;
   readonly chunks: readonly ChunkRecord[];
   readonly timeoutMs?: number;
+  readonly usePlugins?: boolean;
+  readonly allowLoopback?: boolean;
 }
 
 export interface PlatformPushResult {
@@ -24,23 +30,148 @@ export interface PlatformPushResult {
   readonly remoteBody?: unknown;
 }
 
-async function assertSafeTargetUrl(rawUrl: string): Promise<URL> {
+function validateDatasetId(datasetId: string): string {
+  const trimmed = datasetId.trim();
+  if (
+    trimmed === "." ||
+    trimmed === ".." ||
+    trimmed.includes("..") ||
+    !SAFE_DATASET_ID_RE.test(trimmed)
+  ) {
+    throw new WireError(
+      "INVALID_ARGUMENT",
+      `Invalid datasetId '${datasetId}'. Expected /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/ without '..'`,
+    );
+  }
+  return trimmed;
+}
+
+async function assertSafeTargetUrl(
+  rawUrl: string,
+  options: { readonly allowLoopback?: boolean } = {},
+): Promise<URL> {
   let parsed: URL;
   try {
     parsed = new URL(rawUrl);
   } catch {
-    throw new WireError("INVALID_ARGUMENT", `Invalid target URL '${rawUrl}'`);
+    throw new WireError("INVALID_ARGUMENT", `Invalid target URL '${redactSecrets(rawUrl)}'`);
   }
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    throw new WireError("INVALID_ARGUMENT", `Target URL must be http(s): '${rawUrl}'`);
+    throw new WireError(
+      "INVALID_ARGUMENT",
+      `Target URL must be http(s): '${redactSecrets(rawUrl)}'`,
+    );
+  }
+  if (parsed.username || parsed.password) {
+    throw new WireError(
+      "INVALID_ARGUMENT",
+      "Embedded credentials in target URL are prohibited; pass --target-token instead",
+    );
   }
   const allowLoopback =
-    process.env.APIFORGE_ALLOW_LOOPBACK_PUSH === "1" || isLoopbackHost(parsed.hostname);
+    options.allowLoopback === true || process.env.APIFORGE_ALLOW_LOOPBACK_PUSH === "1";
   const verdict = await validateRemoteHostForSsrf(parsed.hostname, { allowLoopback });
   if (!verdict.allowed) {
-    throw new WireError("PERMISSION_DENIED", verdict.reason ?? `Blocked target URL '${rawUrl}'`);
+    throw new WireError(
+      "PERMISSION_DENIED",
+      verdict.reason ?? `Blocked target URL '${redactSecrets(rawUrl)}'`,
+    );
   }
   return parsed;
+}
+
+async function readResponseTextBounded(res: Response, maxBytes: number): Promise<string> {
+  if (!res.body) {
+    return (await res.text()).slice(0, maxBytes);
+  }
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new WireError(
+          "KB_UNAVAILABLE",
+          `Upstream response exceeded maximum allowed size (${maxBytes} bytes)`,
+          { retryable: false },
+        );
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return Buffer.concat(chunks.map((c) => Buffer.from(c))).toString("utf8");
+}
+
+async function pushJsonToPlatform(params: {
+  readonly pluginId: "dify" | "ragflow";
+  readonly label: string;
+  readonly endpoint: string;
+  readonly datasetId: string;
+  readonly apiToken?: string;
+  readonly chunkCount: number;
+  readonly timeoutMs?: number;
+  readonly body: Record<string, unknown>;
+}): Promise<PlatformPushResult> {
+  const extraSecrets = params.apiToken ? [params.apiToken] : [];
+  let res: Response;
+  try {
+    res = await fetch(params.endpoint, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        ...(params.apiToken ? { authorization: `Bearer ${params.apiToken}` } : {}),
+      },
+      body: JSON.stringify(params.body),
+      redirect: "error",
+      signal: AbortSignal.timeout(params.timeoutMs ?? 15_000),
+    });
+  } catch (err) {
+    const isTimeout =
+      err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+    const msg = redactSecrets(err instanceof Error ? err.message : String(err), extraSecrets);
+    if (isTimeout) {
+      throw new WireError("WORKER_TIMEOUT", `${params.label} push timed out: ${msg}`, {
+        retryable: true,
+        cause: err,
+      });
+    }
+    throw new WireError("KB_UNAVAILABLE", `${params.label} push network error: ${msg}`, {
+      retryable: true,
+      cause: err,
+    });
+  }
+
+  const text = await readResponseTextBounded(res, MAX_PUSH_RESPONSE_BYTES);
+  if (!res.ok) {
+    const safeExcerpt = redactSecrets(text.slice(0, 200), extraSecrets);
+    throw new WireError(
+      "KB_UNAVAILABLE",
+      `${params.label} push failed (HTTP ${res.status}): ${safeExcerpt}`,
+      { retryable: res.status >= 500 || res.status === 429 },
+    );
+  }
+
+  let remoteBody: unknown = text;
+  try {
+    remoteBody = JSON.parse(text);
+  } catch {
+    // 保留文本响应
+  }
+  return {
+    pluginId: params.pluginId,
+    endpoint: params.endpoint,
+    datasetId: params.datasetId,
+    pushedChunks: params.chunkCount,
+    statusCode: res.status,
+    remoteBody,
+  };
 }
 
 function escapeHtml(value: string): string {
@@ -52,6 +183,22 @@ function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
+function assertOfflineSafePreviewHtml(html: string): string {
+  if (/<script\b/i.test(html) || /\son[a-z]+\s*=/i.test(html) || /javascript:/i.test(html)) {
+    throw new WireError(
+      "INVALID_INPUT",
+      "Unsafe previewHtml rejected: inline scripts or event handlers are prohibited in offline static site output",
+    );
+  }
+  if (/(?:src|href)\s*=\s*["']\s*(?:https?:|\/\/)/i.test(html)) {
+    throw new WireError(
+      "INVALID_INPUT",
+      "External URL resource reference detected in previewHtml; offline static site must be zero-CDN self-contained",
+    );
+  }
+  return html;
+}
+
 /**
  * O06 C3 Dify RAG 平台直推插件（dify #10 延伸）：
  * 将 ApiForge 切分块直接推送至 Dify Dataset API（带 SSRF 防护与 Bearer 认证）
@@ -60,54 +207,34 @@ export class DifyOutputPlugin {
   public readonly id = "dify" as const;
 
   public async push(options: PlatformPushOptions): Promise<PlatformPushResult> {
-    const base = await assertSafeTargetUrl(options.baseUrl);
-    const safeDataset = encodeURIComponent(options.datasetId);
-    const endpoint = `${base.origin}${base.pathname.replace(/\/+$/, "")}/v1/datasets/${safeDataset}/document/create-by-text`;
-    const body = {
-      name: options.documentName,
-      text: options.chunks.map((c) => c.text).join("\n\n---\n\n"),
-      indexing_technique: "high_quality",
-      process_rule: { mode: "automatic" },
-      metadata: {
-        source: "api-forge",
-        chunkCount: options.chunks.length,
-      },
-    };
-
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        ...(options.apiToken ? { authorization: `Bearer ${options.apiToken}` } : {}),
-      },
-      body: JSON.stringify(body),
-      redirect: "error",
-      signal: AbortSignal.timeout(options.timeoutMs ?? 15_000),
+    if (options.usePlugins === false) {
+      assertPluginsEnabled(false, "output-plugin:dify");
+    }
+    const datasetId = validateDatasetId(options.datasetId);
+    const base = await assertSafeTargetUrl(options.baseUrl, {
+      ...(options.allowLoopback !== undefined ? { allowLoopback: options.allowLoopback } : {}),
     });
-
-    const text = await res.text();
-    if (!res.ok) {
-      throw new WireError(
-        "KB_UNAVAILABLE",
-        `Dify push failed (HTTP ${res.status}): ${text.slice(0, 200)}`,
-        { retryable: res.status >= 500 || res.status === 429 },
-      );
-    }
-
-    let remoteBody: unknown = text;
-    try {
-      remoteBody = JSON.parse(text);
-    } catch {
-      // 保留文本响应
-    }
-    return {
+    const safeDataset = encodeURIComponent(datasetId);
+    const endpoint = `${base.origin}${base.pathname.replace(/\/+$/, "")}/v1/datasets/${safeDataset}/document/create-by-text`;
+    return pushJsonToPlatform({
       pluginId: this.id,
+      label: "Dify",
       endpoint,
-      datasetId: options.datasetId,
-      pushedChunks: options.chunks.length,
-      statusCode: res.status,
-      remoteBody,
-    };
+      datasetId,
+      ...(options.apiToken !== undefined ? { apiToken: options.apiToken } : {}),
+      chunkCount: options.chunks.length,
+      ...(options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
+      body: {
+        name: options.documentName,
+        text: options.chunks.map((c) => c.text).join("\n\n---\n\n"),
+        indexing_technique: "high_quality",
+        process_rule: { mode: "automatic" },
+        metadata: {
+          source: "api-forge",
+          chunkCount: options.chunks.length,
+        },
+      },
+    });
   }
 }
 
@@ -119,53 +246,33 @@ export class RagflowOutputPlugin {
   public readonly id = "ragflow" as const;
 
   public async push(options: PlatformPushOptions): Promise<PlatformPushResult> {
-    const base = await assertSafeTargetUrl(options.baseUrl);
-    const safeDataset = encodeURIComponent(options.datasetId);
-    const endpoint = `${base.origin}${base.pathname.replace(/\/+$/, "")}/api/v1/datasets/${safeDataset}/documents`;
-    const body = {
-      name: options.documentName,
-      chunks: options.chunks.map((c) => ({
-        id: c.id,
-        content: c.text,
-        chunk_type: c.chunkType,
-        keywords: c.hints?.tags ?? [],
-      })),
-    };
-
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        ...(options.apiToken ? { authorization: `Bearer ${options.apiToken}` } : {}),
-      },
-      body: JSON.stringify(body),
-      redirect: "error",
-      signal: AbortSignal.timeout(options.timeoutMs ?? 15_000),
+    if (options.usePlugins === false) {
+      assertPluginsEnabled(false, "output-plugin:ragflow");
+    }
+    const datasetId = validateDatasetId(options.datasetId);
+    const base = await assertSafeTargetUrl(options.baseUrl, {
+      ...(options.allowLoopback !== undefined ? { allowLoopback: options.allowLoopback } : {}),
     });
-
-    const text = await res.text();
-    if (!res.ok) {
-      throw new WireError(
-        "KB_UNAVAILABLE",
-        `RAGFlow push failed (HTTP ${res.status}): ${text.slice(0, 200)}`,
-        { retryable: res.status >= 500 || res.status === 429 },
-      );
-    }
-
-    let remoteBody: unknown = text;
-    try {
-      remoteBody = JSON.parse(text);
-    } catch {
-      // 保留文本响应
-    }
-    return {
+    const safeDataset = encodeURIComponent(datasetId);
+    const endpoint = `${base.origin}${base.pathname.replace(/\/+$/, "")}/api/v1/datasets/${safeDataset}/documents`;
+    return pushJsonToPlatform({
       pluginId: this.id,
+      label: "RAGFlow",
       endpoint,
-      datasetId: options.datasetId,
-      pushedChunks: options.chunks.length,
-      statusCode: res.status,
-      remoteBody,
-    };
+      datasetId,
+      ...(options.apiToken !== undefined ? { apiToken: options.apiToken } : {}),
+      chunkCount: options.chunks.length,
+      ...(options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
+      body: {
+        name: options.documentName,
+        chunks: options.chunks.map((c) => ({
+          id: c.id,
+          content: c.text,
+          chunk_type: c.chunkType,
+          keywords: c.hints?.tags ?? [],
+        })),
+      },
+    });
   }
 }
 
@@ -175,6 +282,7 @@ export interface StaticSitePublishOptions {
   readonly workdir: string;
   readonly chunks: readonly ChunkRecord[];
   readonly previewHtml?: string;
+  readonly usePlugins?: boolean;
 }
 
 export interface StaticSitePublishResult {
@@ -192,32 +300,37 @@ export class StaticSitePublishPlugin {
   public readonly id = "static-site" as const;
 
   public async publish(options: StaticSitePublishOptions): Promise<StaticSitePublishResult> {
+    if (options.usePlugins === false) {
+      assertPluginsEnabled(false, "output-plugin:static-site");
+    }
     const safeOut = assertWithinWorkdir(options.workdir, options.outputDir);
     await fs.mkdir(safeOut, { recursive: true });
 
     const html =
-      options.previewHtml ??
-      [
-        "<!doctype html>",
-        '<html lang="en">',
-        "<head>",
-        '<meta charset="utf-8">',
-        `<title>${escapeHtml(options.title)}</title>`,
-        "<style>body{font-family:system-ui,sans-serif;max-width:960px;margin:2rem auto;padding:0 1rem;line-height:1.6}article{border:1px solid #ddd;border-radius:8px;padding:1rem;margin:1rem 0}pre{white-space:pre-wrap;background:#f6f8fa;padding:.75rem;border-radius:6px}</style>",
-        "</head>",
-        "<body>",
-        `<h1>${escapeHtml(options.title)}</h1>`,
-        `<p>Published offline by ApiForge (${options.chunks.length} chunks).</p>`,
-        ...options.chunks.map(
-          (c) =>
-            `<article><h2>${escapeHtml(c.endpoint ?? c.id)} <small>[${escapeHtml(c.chunkType)}]</small></h2><pre>${escapeHtml(c.text)}</pre></article>`,
-        ),
-        "</body>",
-        "</html>",
-      ].join("\n");
+      options.previewHtml !== undefined
+        ? assertOfflineSafePreviewHtml(options.previewHtml)
+        : [
+            "<!doctype html>",
+            '<html lang="en">',
+            "<head>",
+            '<meta charset="utf-8">',
+            '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\';">',
+            `<title>${escapeHtml(options.title)}</title>`,
+            "<style>body{font-family:system-ui,sans-serif;max-width:960px;margin:2rem auto;padding:0 1rem;line-height:1.6}article{border:1px solid #ddd;border-radius:8px;padding:1rem;margin:1rem 0}pre{white-space:pre-wrap;background:#f6f8fa;padding:.75rem;border-radius:6px}</style>",
+            "</head>",
+            "<body>",
+            `<h1>${escapeHtml(options.title)}</h1>`,
+            `<p>Published offline by ApiForge (${options.chunks.length} chunks).</p>`,
+            ...options.chunks.map(
+              (c) =>
+                `<article><h2>${escapeHtml(c.endpoint ?? c.id)} <small>[${escapeHtml(c.chunkType)}]</small></h2><pre>${escapeHtml(c.text)}</pre></article>`,
+            ),
+            "</body>",
+            "</html>",
+          ].join("\n");
 
-    const indexPath = path.join(safeOut, "index.html");
-    const manifestPath = path.join(safeOut, "site-manifest.json");
+    const indexPath = assertWithinWorkdir(safeOut, path.join(safeOut, "index.html"));
+    const manifestPath = assertWithinWorkdir(safeOut, path.join(safeOut, "site-manifest.json"));
     const contentHash = computeContentHash(html);
 
     await fs.writeFile(indexPath, `${html}\n`, "utf8");

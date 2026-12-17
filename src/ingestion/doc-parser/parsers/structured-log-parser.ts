@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { WireError } from "../../../core/exit-codes.js";
 import { validateDocumentIR, type DocumentFormat } from "../../../ir/document-ir.js";
 import { computeContentHash } from "../../../ir/hash.js";
 import {
@@ -10,6 +11,7 @@ import {
 import type { ParseRequest, ParserStrategy, ParserStrategyOutput } from "../types.js";
 
 const STRUCTURED_LOG_EXTS = new Set([".ini", ".conf", ".log", ".apiforge-doc"]);
+const MAX_STRUCTURED_LOG_BYTES = 10 * 1024 * 1024;
 
 /**
  * O05 C1 非默认 ParserStrategy 扩展实现：
@@ -28,6 +30,16 @@ export class StructuredConfigLogParserStrategy implements ParserStrategy {
 
   public async parse(req: ParseRequest): Promise<ParserStrategyOutput> {
     const t0 = Date.now();
+    const st = await fs.stat(req.inputPath);
+    if (!st.isFile()) {
+      throw new WireError("INVALID_INPUT", `Input '${req.inputPath}' is not a regular file`);
+    }
+    if (st.size > MAX_STRUCTURED_LOG_BYTES) {
+      throw new WireError(
+        "INVALID_INPUT",
+        `Structured config/log input exceeds maximum allowed size (${MAX_STRUCTURED_LOG_BYTES} bytes)`,
+      );
+    }
     const raw = await fs.readFile(req.inputPath, "utf8");
     const lines = raw.split(/\r?\n/);
 
@@ -41,8 +53,10 @@ export class StructuredConfigLogParserStrategy implements ParserStrategy {
       }
       const secMatch = /^\[([^\]]+)\]$/.exec(trimmed);
       if (secMatch?.[1]) {
+        const secTitle = secMatch[1].trim();
+        if (secTitle.length === 0) continue;
         hasSection = true;
-        mdLines.push(`## ${secMatch[1].trim()}`, "");
+        mdLines.push(`## ${secTitle}`, "");
         continue;
       }
       if (!hasSection) {

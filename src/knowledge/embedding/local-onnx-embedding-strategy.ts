@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { WireError } from "../../core/exit-codes.js";
+import { assertWithinWorkdir } from "../../core/workdir-guard.js";
 import type {
   EmbeddingBatchRequest,
   EmbeddingBatchResult,
@@ -16,10 +17,12 @@ export interface LocalEmbeddingRuntime {
 }
 
 export interface LocalOnnxEmbeddingOptions {
-  /** 模型标识（默认 local-onnx-minilm-hash-v1） */
+  /** 模型标识（默认 local-onnx-offline-v1） */
   readonly modelId?: string;
   /** 本地模型目录或 .onnx 文件路径（严禁 http:// / https:// 远程地址） */
   readonly modelPath?: string;
+  /** 可选工作区根路径（提供时强制约束 modelPath 不越界） */
+  readonly workdir?: string;
   /** 本地编码维度（默认 128，仅用于内置零依赖确定性本地编码器） */
   readonly dimensions?: number;
   /** true 时要求本地 ONNX 运行时与模型文件就绪，缺失则显式抛出 KB_UNAVAILABLE */
@@ -30,8 +33,11 @@ export interface LocalOnnxEmbeddingOptions {
 
 const CJK_CHAR_RE = /[\u4e00-\u9fff\u3400-\u4dbf]/;
 
-function assertLocalModelPath(modelPath: string | undefined): void {
-  if (!modelPath) return;
+function assertLocalModelPath(
+  modelPath: string | undefined,
+  workdir?: string,
+): string | undefined {
+  if (!modelPath) return undefined;
   const trimmed = modelPath.trim();
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)) {
     throw new WireError(
@@ -42,6 +48,16 @@ function assertLocalModelPath(modelPath: string | undefined): void {
       },
     );
   }
+  if (trimmed.startsWith("//") || trimmed.startsWith("\\\\") || trimmed.includes("\0")) {
+    throw new WireError(
+      "PERMISSION_DENIED",
+      `LocalOnnxEmbeddingStrategy forbids unsafe model path '${trimmed}'`,
+      {
+        hint: "Provide a clean local filesystem path without UNC prefixes or null bytes",
+      },
+    );
+  }
+  return workdir ? assertWithinWorkdir(workdir, trimmed) : trimmed;
 }
 
 function fnv1a32(token: string, seed = 0x811c9dc5): number {
@@ -158,31 +174,38 @@ export class LocalOnnxEmbeddingStrategy implements EmbeddingStrategy {
   public readonly modelId: string;
   private readonly modelPath?: string;
   private readonly dimensions: number;
+  private readonly explicitDimensions?: number;
   private readonly strictOnnx: boolean;
-  private runtime?: LocalEmbeddingRuntime;
-  private runtimeResolved = false;
+  private runtimePromise?: Promise<LocalEmbeddingRuntime | undefined>;
 
   public constructor(options: LocalOnnxEmbeddingOptions = {}) {
-    assertLocalModelPath(options.modelPath);
+    const safeModelPath = assertLocalModelPath(options.modelPath, options.workdir);
     this.modelId = options.modelId ?? "local-onnx-offline-v1";
-    this.modelPath = options.modelPath;
-    this.dimensions = Math.max(16, Math.min(1024, Math.floor(options.dimensions ?? 128)));
+    this.modelPath = safeModelPath;
+    if (options.dimensions !== undefined) {
+      if (!Number.isFinite(options.dimensions) || options.dimensions <= 0) {
+        throw new WireError(
+          "INVALID_ARGUMENT",
+          `Invalid LocalOnnxEmbeddingStrategy dimensions '${String(options.dimensions)}'`,
+        );
+      }
+      this.explicitDimensions = Math.floor(options.dimensions);
+    }
+    const rawDim = this.explicitDimensions ?? 128;
+    this.dimensions = Math.max(16, Math.min(1024, rawDim));
     this.strictOnnx = options.strictOnnx ?? false;
-    this.runtime = options.runtime;
-    if (this.runtime) {
-      this.runtimeResolved = true;
+    if (options.runtime) {
+      this.runtimePromise = Promise.resolve(options.runtime);
     }
   }
 
-  private async resolveRuntime(): Promise<LocalEmbeddingRuntime | undefined> {
-    if (this.runtimeResolved) {
-      return this.runtime;
+  private resolveRuntime(): Promise<LocalEmbeddingRuntime | undefined> {
+    if (!this.runtimePromise) {
+      this.runtimePromise = this.modelPath
+        ? tryLoadTransformersLocalRuntime(this.modelPath)
+        : Promise.resolve(undefined);
     }
-    this.runtimeResolved = true;
-    if (this.modelPath) {
-      this.runtime = await tryLoadTransformersLocalRuntime(this.modelPath);
-    }
-    return this.runtime;
+    return this.runtimePromise;
   }
 
   public async embedBatch(req: EmbeddingBatchRequest): Promise<EmbeddingBatchResult> {
@@ -198,16 +221,48 @@ export class LocalOnnxEmbeddingStrategy implements EmbeddingStrategy {
 
     const runtime = await this.resolveRuntime();
     if (runtime) {
-      const vectors = await runtime.embed(req.texts);
-      if (vectors.length !== req.texts.length) {
+      let vectors: readonly (readonly number[])[];
+      try {
+        vectors = await runtime.embed(req.texts);
+      } catch (err) {
+        if (err instanceof WireError) throw err;
         throw new WireError(
           "KB_UNAVAILABLE",
-          `Local embedding runtime '${runtime.name}' returned ${vectors.length} vectors for ${req.texts.length} texts`,
+          `Local embedding runtime '${runtime.name}' failed: ${err instanceof Error ? err.message : String(err)}`,
+          { retryable: true, cause: err },
         );
+      }
+      if (!Array.isArray(vectors) || vectors.length !== req.texts.length) {
+        throw new WireError(
+          "KB_UNAVAILABLE",
+          `Local embedding runtime '${runtime.name}' returned ${Array.isArray(vectors) ? vectors.length : 0} vectors for ${req.texts.length} texts`,
+        );
+      }
+      const firstDim = vectors[0]?.length ?? 0;
+      if (firstDim <= 0) {
+        throw new WireError(
+          "KB_UNAVAILABLE",
+          `Local embedding runtime '${runtime.name}' returned empty vectors`,
+        );
+      }
+      if (this.explicitDimensions !== undefined && firstDim !== this.explicitDimensions) {
+        throw new WireError(
+          "KB_UNAVAILABLE",
+          `Local embedding runtime '${runtime.name}' returned dimension ${firstDim}, expected ${this.explicitDimensions}`,
+        );
+      }
+      for (let i = 0; i < vectors.length; i += 1) {
+        const vec = vectors[i];
+        if (!Array.isArray(vec) || vec.length !== firstDim || vec.some((v) => !Number.isFinite(v))) {
+          throw new WireError(
+            "KB_UNAVAILABLE",
+            `Local embedding runtime '${runtime.name}' returned inconsistent or non-finite vector at index ${i}`,
+          );
+        }
       }
       return {
         modelId: effectiveModelId,
-        dimensions: vectors[0]?.length ?? this.dimensions,
+        dimensions: firstDim,
         embeddings: vectors,
         degraded: null,
       };

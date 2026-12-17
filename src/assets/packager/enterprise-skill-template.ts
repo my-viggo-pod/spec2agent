@@ -5,6 +5,15 @@ function yamlSingleQuote(value: string): string {
   return `'${singleLine.replace(/'/g, "''")}'`;
 }
 
+function sanitizeInlineMarkdown(value: string): string {
+  return value
+    .replace(/[\r\n]+/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/`/g, "'")
+    .replace(/\|/g, "\\|")
+    .trim();
+}
+
 /**
  * O05 C1 非默认 SkillTemplateStrategy 扩展实现：
  * 企业治理风格 SKILL.md 模板 —— 保留标准 Anthropic YAML frontmatter，追加合规审计清单、鉴权约束与错误码处理矩阵
@@ -13,6 +22,9 @@ export class EnterpriseSkillTemplateStrategy implements SkillTemplateStrategy {
   public readonly id = "enterprise-skill-template";
 
   public renderSkillMarkdown(ctx: SkillTemplateContext): string {
+    const safeTitle = sanitizeInlineMarkdown(ctx.title);
+    const safeVersion = sanitizeInlineMarkdown(ctx.version);
+    const safeBaseUrl = sanitizeInlineMarkdown(ctx.baseUrl);
     const lines: string[] = [
       "---",
       `name: ${yamlSingleQuote(ctx.slug)}`,
@@ -24,11 +36,11 @@ export class EnterpriseSkillTemplateStrategy implements SkillTemplateStrategy {
       )}`,
       "---",
       "",
-      `# ${ctx.title} (Enterprise Skill Runbook)`,
+      `# ${safeTitle} (Enterprise Skill Runbook)`,
       "",
       `- **Service Slug**: \`${ctx.slug}\``,
-      `- **API Version**: \`${ctx.version}\``,
-      `- **Approved Base URL**: \`${ctx.baseUrl}\``,
+      `- **API Version**: \`${safeVersion}\``,
+      `- **Approved Base URL**: \`${safeBaseUrl}\``,
       `- **Registered Operations**: ${ctx.tools.length}`,
       "",
       "## Enterprise Governance & Pre-Flight Checklist",
@@ -55,24 +67,28 @@ export class EnterpriseSkillTemplateStrategy implements SkillTemplateStrategy {
       const mutating = ["POST", "PUT", "PATCH", "DELETE"].includes(tool.method.toUpperCase())
         ? "yes"
         : "no";
-      const safeDesc = tool.description.replace(/\|/g, "\\|").replace(/\s+/g, " ");
+      const safePath = sanitizeInlineMarkdown(tool.path);
+      const safeDesc = sanitizeInlineMarkdown(tool.description);
       lines.push(
-        `| \`${tool.name}\` | \`${tool.method}\` | \`${tool.path}\` | ${mutating} | ${safeDesc} |`,
+        `| \`${tool.name}\` | \`${tool.method}\` | \`${safePath}\` | ${mutating} | ${safeDesc} |`,
       );
     }
 
     lines.push("", "## Operation Contracts", "");
     for (const tool of ctx.tools) {
-      lines.push(`### \`${tool.name}\` (\`${tool.method} ${tool.path}\`)`, "");
-      lines.push(tool.description, "");
+      const safePath = sanitizeInlineMarkdown(tool.path);
+      const safeDesc = sanitizeInlineMarkdown(tool.description);
+      lines.push(`### \`${tool.name}\` (\`${tool.method} ${safePath}\`)`, "");
+      lines.push(`> Spec summary: ${safeDesc}`, "");
       if (tool.parameters.length > 0) {
         lines.push(
           "| Parameter | In | Required | Schema |",
           "| :--- | :--- | :--- | :--- |",
         );
         for (const p of tool.parameters) {
+          const safeParamName = sanitizeInlineMarkdown(p.name);
           lines.push(
-            `| \`${p.name}\` | \`${p.location}\` | ${p.required ? "yes" : "no"} | \`${JSON.stringify(p.schema).replace(/\|/g, "\\|")}\` |`,
+            `| \`${safeParamName}\` | \`${p.location}\` | ${p.required ? "yes" : "no"} | \`${sanitizeInlineMarkdown(JSON.stringify(p.schema))}\` |`,
           );
         }
         lines.push("");

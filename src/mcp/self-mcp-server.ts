@@ -3,9 +3,9 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
-import { EnvelopeFormatter } from "../../core/envelope.js";
-import { WireError } from "../../core/exit-codes.js";
-import { CommandDispatcher } from "../../dispatcher/command-dispatcher.js";
+import { EnvelopeFormatter } from "../core/envelope.js";
+import { WireError } from "../core/exit-codes.js";
+import { CommandDispatcher } from "../dispatcher/command-dispatcher.js";
 import { SELF_MCP_TOOL_BY_NAME, SELF_MCP_TOOLS } from "./tool-registry.js";
 
 export interface SelfMcpServerOptions {

@@ -7,12 +7,12 @@ import {
   AdaptiveChunkingStrategy,
   DEFAULT_PREVIEW_LIMITS,
 } from "../chunker/adaptive-chunker.js";
-import { LoopbackEmbeddingStrategy } from "../embedding/loopback-embedding-strategy.js";
-import { NoopBm25EmbeddingStrategy } from "../embedding/noop-bm25-embedding-strategy.js";
+import { resolveEmbeddingStrategy } from "../strategy-factory.js";
 import type {
   ChunkingConfig,
   ChunkingStrategy,
   ChunkRecord,
+  EmbeddingBatchResult,
   EmbeddingStrategy,
   SplitDiagnostics,
 } from "../types.js";
@@ -44,6 +44,7 @@ export interface ExportRagResult {
   readonly emit: RagExportEmit;
   readonly chunkCount: number;
   readonly embeddingModelId: string | null;
+  readonly embeddingResult: EmbeddingBatchResult;
   readonly degraded: "bm25" | null;
   readonly degradedReason?: string;
   readonly diagnostics: SplitDiagnostics;
@@ -104,12 +105,11 @@ export async function runExportRagPipeline(
 
   const embeddingStrategy =
     req.embeddingStrategy ??
-    (req.embeddingEndpoint && req.embeddingModelId
-      ? new LoopbackEmbeddingStrategy({
-          baseUrl: req.embeddingEndpoint,
-          modelId: req.embeddingModelId,
-        })
-      : new NoopBm25EmbeddingStrategy(req.embeddingModelId));
+    resolveEmbeddingStrategy({
+      embeddingEngine: "auto",
+      ...(req.embeddingModelId ? { embeddingModelId: req.embeddingModelId } : {}),
+      ...(req.embeddingEndpoint ? { embeddingEndpoint: req.embeddingEndpoint } : {}),
+    });
 
   const embeddingResult = await embeddingStrategy.embedBatch({
     texts: chunks.map((c) => c.text),
@@ -153,6 +153,7 @@ export async function runExportRagPipeline(
     emit: req.emit,
     chunkCount: chunks.length,
     embeddingModelId: embeddingResult.modelId,
+    embeddingResult,
     degraded: embeddingResult.degraded,
     ...(embeddingResult.degradedReason !== undefined
       ? { degradedReason: embeddingResult.degradedReason }

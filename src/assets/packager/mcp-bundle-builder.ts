@@ -22,8 +22,8 @@ export function buildMcpServerConfigArtifact(params: {
     baseUrl: params.baseUrl,
     mcpServers: {
       [params.slug]: {
-        command: "npx",
-        args: ["-y", "openapi-mcp-runner", "--spec", "./mcp-server.json"],
+        command: "api-forge",
+        args: ["mcp", "--transport", "stdio"],
         env: {
           API_BASE_URL: params.baseUrl,
         },

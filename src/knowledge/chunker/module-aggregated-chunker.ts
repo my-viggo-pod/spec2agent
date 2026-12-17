@@ -1,18 +1,37 @@
 import { ApiSpecIRSchema, type ApiSpecIR } from "../../ir/api-spec-ir.js";
-import { DocumentIRSchema } from "../../ir/document-ir.js";
+import { DocumentIRSchema, type DocumentIR } from "../../ir/document-ir.js";
 import { computeContentHash } from "../../ir/hash.js";
-import type {
-  ChunkingConfig,
-  ChunkingStrategy,
-  ChunkRecord,
-  ChunkSplitOutput,
-  ChunkTier,
+import {
+  DOMAIN_CHUNK_TYPES,
+  type ChunkingConfig,
+  type ChunkingStrategy,
+  type ChunkRecord,
+  type ChunkSplitOutput,
+  type ChunkTier,
+  type ChunkType,
 } from "../types.js";
 import { attachHintsToChunks } from "./retrieval-hints.js";
-import { splitByHeadings, splitRecursively } from "./text-chunkers.js";
+import { splitByHeadings, splitParentChild, splitRecursively } from "./text-chunkers.js";
 import { estimateTokens } from "./token-estimator.js";
 
 const HTTP_METHODS = ["get", "post", "put", "patch", "delete", "head", "options", "trace"] as const;
+
+function extractDocumentText(doc: DocumentIR): string {
+  if (doc.pages && doc.pages.length > 0) {
+    return doc.pages.map((p) => `## Page ${p.pageNumber}\n\n${p.text}`).join("\n\n");
+  }
+  return doc.sections
+    .map((s) => `${"#".repeat(Math.max(1, s.level))} ${s.title}\n\n${s.content}`)
+    .join("\n\n");
+}
+
+function defaultChunkTypeForDomain(domain: string | undefined): ChunkType {
+  if (!domain) return "doc";
+  const allowed = DOMAIN_CHUNK_TYPES[domain];
+  if (!allowed || allowed.length === 0) return "doc";
+  if (domain === "intel") return allowed[0]!;
+  return "doc";
+}
 
 function resolveModuleKey(apiPath: string, tags: readonly string[] | undefined): string {
   if (tags && tags.length > 0 && tags[0]!.trim().length > 0) {
@@ -50,7 +69,8 @@ export class ModuleAggregatedChunkingStrategy implements ChunkingStrategy {
 
     const specCheck = ApiSpecIRSchema.safeParse(input);
     if (specCheck.success) {
-      const chunks = this.chunkOpenApiByModule(specCheck.data, sourcePath);
+      const maxModuleTokens = config.headingMaxTokens ?? 1536;
+      const chunks = this.chunkOpenApiByModule(specCheck.data, sourcePath, maxModuleTokens);
       const hinted = attachHintsToChunks(chunks, withHints);
       return this.finalize(hinted, "endpoint", ["endpoint", "model"], capChars, capChunks);
     }
@@ -58,13 +78,32 @@ export class ModuleAggregatedChunkingStrategy implements ChunkingStrategy {
     let rawText = "";
     const docCheck = DocumentIRSchema.safeParse(input);
     if (docCheck.success) {
-      rawText = docCheck.data.sections
-        .map((s) => `${"#".repeat(Math.max(1, s.level))} ${s.title}\n\n${s.content}`)
-        .join("\n\n");
+      rawText = extractDocumentText(docCheck.data);
     } else if (typeof input === "string") {
       rawText = input;
     } else {
       rawText = JSON.stringify(input, null, 2) ?? "";
+    }
+
+    const fallbackChunkType = defaultChunkTypeForDomain(config.domain);
+    const headingChunkType: ChunkType =
+      config.domain === "intel" ? fallbackChunkType : "heading";
+
+    if (config.parentChild || config.strategy === "parent_child") {
+      const parentChunks = splitParentChild(
+        rawText,
+        sourcePath,
+        config.parentMaxTokens ?? 4096,
+        config.childMaxTokens ?? 384,
+        fallbackChunkType,
+      );
+      return this.finalize(
+        attachHintsToChunks(parentChunks, withHints),
+        "parent_child",
+        ["parent_child"],
+        capChars,
+        capChunks,
+      );
     }
 
     const headingChunks = splitByHeadings(
@@ -72,7 +111,7 @@ export class ModuleAggregatedChunkingStrategy implements ChunkingStrategy {
       sourcePath,
       config.headingMaxTokens ?? 1536,
       config.headingOverlapTokens ?? 128,
-      "heading",
+      headingChunkType,
     );
     if (headingChunks.length > 0) {
       return this.finalize(
@@ -89,7 +128,7 @@ export class ModuleAggregatedChunkingStrategy implements ChunkingStrategy {
       sourcePath,
       config.recursiveMaxTokens ?? 768,
       config.recursiveOverlapTokens ?? 128,
-      "doc",
+      fallbackChunkType,
     );
     return this.finalize(
       attachHintsToChunks(fallback, withHints),
@@ -101,7 +140,41 @@ export class ModuleAggregatedChunkingStrategy implements ChunkingStrategy {
     );
   }
 
-  private chunkOpenApiByModule(spec: ApiSpecIR, sourcePath: string): ChunkRecord[] {
+  private packEntriesWithinBudget(
+    header: string,
+    entries: readonly string[],
+    maxTokens: number,
+  ): string[] {
+    const budget = Math.max(128, maxTokens);
+    const headerTokens = estimateTokens(header);
+    const packed: string[] = [];
+    let currentEntries: string[] = [];
+    let currentTokens = headerTokens;
+
+    const flush = () => {
+      if (currentEntries.length === 0) return;
+      packed.push([header, "", ...currentEntries].join("\n"));
+      currentEntries = [];
+      currentTokens = headerTokens;
+    };
+
+    for (const entry of entries) {
+      const entryTokens = estimateTokens(entry);
+      if (currentEntries.length > 0 && currentTokens + entryTokens > budget) {
+        flush();
+      }
+      currentEntries.push(entry);
+      currentTokens += entryTokens;
+    }
+    flush();
+    return packed;
+  }
+
+  private chunkOpenApiByModule(
+    spec: ApiSpecIR,
+    sourcePath: string,
+    maxModuleTokens: number,
+  ): ChunkRecord[] {
     const groups = new Map<string, string[]>();
     const groupEndpoints = new Map<string, string[]>();
 
@@ -130,47 +203,50 @@ export class ModuleAggregatedChunkingStrategy implements ChunkingStrategy {
     const chunks: ChunkRecord[] = [];
     let idx = 0;
     for (const [mod, entries] of [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
-      const text = [
-        `# API Module: ${mod} (${spec.info.title} v${spec.info.version})`,
-        "",
-        ...entries,
-      ].join("\n");
+      const header = `# API Module: ${mod} (${spec.info.title} v${spec.info.version})`;
+      const parts = this.packEntriesWithinBudget(header, entries, maxModuleTokens);
       const eps = groupEndpoints.get(mod) ?? [];
-      chunks.push({
-        id: `api-forge::module::${mod}::${idx}`,
-        text,
-        tokenCount: estimateTokens(text),
-        chunkType: "endpoint",
-        sourcePath,
-        contentHash: computeContentHash(text),
-        endpoint: eps[0],
-        chunkIndex: idx,
-        startOffset: 0,
-        endOffset: text.length,
-      });
-      idx += 1;
+      for (const text of parts) {
+        chunks.push({
+          id: `api-forge::module::${mod}::${idx}`,
+          text,
+          tokenCount: estimateTokens(text),
+          chunkType: "endpoint",
+          sourcePath,
+          contentHash: computeContentHash(text),
+          endpoint: eps[0],
+          chunkIndex: idx,
+          startOffset: 0,
+          endOffset: text.length,
+        });
+        idx += 1;
+      }
     }
 
-    // 附加模型汇总块（若存在 schemas）
+    // 附加模型汇总块（按 token 预算切分，避免超大 Schema 集合形成无界单块）
     const schemas = (spec.components?.schemas ?? {}) as Record<string, unknown>;
     const schemaNames = Object.keys(schemas).sort();
     if (schemaNames.length > 0) {
-      const modelText = [
-        `# Models (${spec.info.title} v${spec.info.version})`,
-        ...schemaNames.map((name) => `## ${name}\n${JSON.stringify(schemas[name])}`),
-      ].join("\n\n");
-      chunks.push({
-        id: `api-forge::module::models::${idx}`,
-        text: modelText,
-        tokenCount: estimateTokens(modelText),
-        chunkType: "model",
-        sourcePath,
-        contentHash: computeContentHash(modelText),
-        schemaName: schemaNames[0],
-        chunkIndex: idx,
-        startOffset: 0,
-        endOffset: modelText.length,
-      });
+      const modelHeader = `# Models (${spec.info.title} v${spec.info.version})`;
+      const modelEntries = schemaNames.map(
+        (name) => `## ${name}\n${JSON.stringify(schemas[name])}`,
+      );
+      const modelParts = this.packEntriesWithinBudget(modelHeader, modelEntries, maxModuleTokens);
+      for (const modelText of modelParts) {
+        chunks.push({
+          id: `api-forge::module::models::${idx}`,
+          text: modelText,
+          tokenCount: estimateTokens(modelText),
+          chunkType: "model",
+          sourcePath,
+          contentHash: computeContentHash(modelText),
+          schemaName: schemaNames[0],
+          chunkIndex: idx,
+          startOffset: 0,
+          endOffset: modelText.length,
+        });
+        idx += 1;
+      }
     }
 
     return chunks;
@@ -189,6 +265,13 @@ export class ModuleAggregatedChunkingStrategy implements ChunkingStrategy {
     const bounded: ChunkRecord[] = [];
     for (const c of chunks) {
       if (bounded.length >= capChunks || (accChars + c.text.length > capChars && bounded.length > 0)) {
+        truncated = true;
+        break;
+      }
+      if (c.text.length > capChars) {
+        const slicedText = c.text.slice(0, capChars);
+        bounded.push({ ...c, text: slicedText, tokenCount: estimateTokens(slicedText) });
+        accChars += slicedText.length;
         truncated = true;
         break;
       }

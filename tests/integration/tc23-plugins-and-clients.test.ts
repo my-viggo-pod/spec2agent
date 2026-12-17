@@ -7,7 +7,7 @@ import {
   getEmbeddedCliSkills,
   verifySkillMcpParity,
 } from "../../src/assets/packager/client-manifests.js";
-import { SELF_MCP_TOOLS } from "../../src/assets/self-mcp/tool-registry.js";
+import { SELF_MCP_TOOLS } from "../../src/mcp/tool-registry.js";
 import {
   ConnectorMetadataRegistry,
   ConnectorSyncRunner,
@@ -226,6 +226,8 @@ describe("TC-23 Optional Wave O3 / O06 — Input Plugins, Output Targets & Clien
     expect(r1.syncedItems.map((i) => i.id)).toEqual(["doc-1", "doc-2"]);
     expect(r1.partialErrors).toHaveLength(1);
     expect(r1.partialErrors[0]?.itemId).toBe("doc-bad");
+    // 存在部分失败时不推进 lastSyncTime 水位，且未成功同步的新条目不误入 knownIds
+    expect(r1.nextCursor.lastSyncTime).toBeUndefined();
 
     phase = 2;
     const r2 = await runner.runIncrementalSync({
@@ -235,7 +237,8 @@ describe("TC-23 Optional Wave O3 / O06 — Input Plugins, Output Targets & Clien
     });
     expect(r2.skippedIds).toEqual(["doc-1"]);
     expect(r2.syncedItems.map((i) => i.id)).toEqual(["doc-3"]);
-    expect(r2.deletedIds).toEqual(["doc-2", "doc-bad"]);
+    expect(r2.deletedIds).toEqual(["doc-2"]);
+    expect(r2.nextCursor.lastSyncTime).toBeTruthy();
 
     // LocalDirConnector StreamingConnector 验证
     const docsDir = path.join(tmpDir, "local-docs");
@@ -379,52 +382,60 @@ describe("TC-23 Optional Wave O3 / O06 — Input Plugins, Output Targets & Clien
     ]);
     expect(denied.code).toBe(8);
 
-    // 经 CLI 推送到 Dify + 导出 qdrant 引擎包
-    const difyCli = await runCapture([
-      "--workdir",
-      tmpDir,
-      "export-rag",
-      "--input",
-      mdFile,
-      "--output",
-      path.join(tmpDir, "rag-dify"),
-      "--use-plugins",
-      "--target-engine",
-      "qdrant",
-      "--target-plugin",
-      "dify",
-      "--target-url",
-      `http://127.0.0.1:${port}`,
-      "--dataset-id",
-      "ds-001",
-      "--target-token",
-      "tok-dify-secret",
-      "--json",
-    ]);
-    expect(difyCli.code).toBe(0);
-    expect(difyCli.json.data.targetEngineResult.engine).toBe("qdrant");
-    expect(difyCli.json.data.targetPluginResult.pluginId).toBe("dify");
-    expect(received[0]?.url).toBe("/v1/datasets/ds-001/document/create-by-text");
-    expect(received[0]?.auth).toBe("Bearer tok-dify-secret");
+    // 经 CLI 推送到 Dify + 导出 qdrant 引擎包（环回推送须显式开启 APIFORGE_ALLOW_LOOPBACK_PUSH=1）
+    const prevLoopbackPush = process.env.APIFORGE_ALLOW_LOOPBACK_PUSH;
+    process.env.APIFORGE_ALLOW_LOOPBACK_PUSH = "1";
+    let difyCli!: Awaited<ReturnType<typeof runCapture>>;
+    try {
+      difyCli = await runCapture([
+        "--workdir",
+        tmpDir,
+        "export-rag",
+        "--input",
+        mdFile,
+        "--output",
+        path.join(tmpDir, "rag-dify"),
+        "--use-plugins",
+        "--target-engine",
+        "qdrant",
+        "--target-plugin",
+        "dify",
+        "--target-url",
+        `http://127.0.0.1:${port}`,
+        "--dataset-id",
+        "ds-001",
+        "--target-token",
+        "tok-dify-secret",
+        "--json",
+      ]);
+      expect(difyCli.code).toBe(0);
+      expect(difyCli.json.data.targetEngineResult.engine).toBe("qdrant");
+      expect(difyCli.json.data.targetPluginResult.pluginId).toBe("dify");
+      expect(received[0]?.url).toBe("/v1/datasets/ds-001/document/create-by-text");
+      expect(received[0]?.auth).toBe("Bearer tok-dify-secret");
 
-    // 直接调用 DifyOutputPlugin / RagflowOutputPlugin / StaticSitePublishPlugin
-    const ragflowRes = await new RagflowOutputPlugin().push({
-      baseUrl: `http://127.0.0.1:${port}`,
-      datasetId: "rf-99",
-      apiToken: "tok-rf",
-      documentName: "api-doc.md",
-      chunks: difyCli.json.data.chunks,
-    });
-    expect(ragflowRes.pluginId).toBe("ragflow");
-    expect(received[1]?.url).toBe("/api/v1/datasets/rf-99/documents");
+      // 直接调用 DifyOutputPlugin / RagflowOutputPlugin / StaticSitePublishPlugin
+      const ragflowRes = await new RagflowOutputPlugin().push({
+        baseUrl: `http://127.0.0.1:${port}`,
+        datasetId: "rf-99",
+        apiToken: "tok-rf",
+        documentName: "api-doc.md",
+        chunks: difyCli.json.data.chunks,
+      });
+      expect(ragflowRes.pluginId).toBe("ragflow");
+      expect(received[1]?.url).toBe("/api/v1/datasets/rf-99/documents");
 
-    const difyDirect = await new DifyOutputPlugin().push({
-      baseUrl: `http://127.0.0.1:${port}`,
-      datasetId: "ds-002",
-      documentName: "api-doc.md",
-      chunks: difyCli.json.data.chunks,
-    });
-    expect(difyDirect.statusCode).toBe(200);
+      const difyDirect = await new DifyOutputPlugin().push({
+        baseUrl: `http://127.0.0.1:${port}`,
+        datasetId: "ds-002",
+        documentName: "api-doc.md",
+        chunks: difyCli.json.data.chunks,
+      });
+      expect(difyDirect.statusCode).toBe(200);
+    } finally {
+      if (prevLoopbackPush === undefined) delete process.env.APIFORGE_ALLOW_LOOPBACK_PUSH;
+      else process.env.APIFORGE_ALLOW_LOOPBACK_PUSH = prevLoopbackPush;
+    }
 
     const siteOut = await new StaticSitePublishPlugin().publish({
       title: "Billing Docs Site",

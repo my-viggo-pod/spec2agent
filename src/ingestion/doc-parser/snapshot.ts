@@ -3,10 +3,12 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { WireError } from "../../core/exit-codes.js";
 import { validateRemoteHostForSsrf } from "../../core/network-guard.js";
+import { assertWithinWorkdir } from "../../core/workdir-guard.js";
 
 const MAX_PAGE_BYTES = 10 * 1024 * 1024;
 const FETCH_TIMEOUT_MS = 15_000;
 const MAX_REDIRECTS = 5;
+const SAFE_SNAPSHOT_EXT_RE = /^\.[a-z0-9]{1,10}$/i;
 
 export function isHttpUrl(value: string): boolean {
   return /^https?:\/\//i.test(value);
@@ -22,13 +24,19 @@ export function isYoutubeUrl(value: string): boolean {
 }
 
 /**
- * 以内容哈希命名保存原始网页快照，返回绝对路径
+ * 以内容哈希命名保存原始网页快照，返回绝对路径（含扩展名校验与 --workdir/symlink 防护）
  */
 export async function saveSnapshot(workdir: string, bytes: Uint8Array, ext = ".html"): Promise<string> {
+  if (!SAFE_SNAPSHOT_EXT_RE.test(ext)) {
+    throw new WireError(
+      "INVALID_ARGUMENT",
+      `Invalid snapshot extension '${ext}'. Expected /^\\.[a-z0-9]{1,10}$/i`,
+    );
+  }
   const hash = createHash("sha256").update(bytes).digest("hex").slice(0, 16);
-  const dir = path.join(workdir, ".api-forge/snapshots");
+  const dir = assertWithinWorkdir(workdir, path.join(workdir, ".api-forge/snapshots"));
   await fs.mkdir(dir, { recursive: true });
-  const target = path.join(dir, `${hash}${ext}`);
+  const target = assertWithinWorkdir(dir, path.join(dir, `${hash}${ext}`));
   await fs.writeFile(target, bytes);
   return target;
 }

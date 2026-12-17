@@ -9,6 +9,41 @@ import type {
   MockScenario,
 } from "./types.js";
 
+const STRICT_PRESERVED_STRING_FORMATS = new Set([
+  "uuid",
+  "ipv4",
+  "ipv6",
+  "hostname",
+  "byte",
+  "binary",
+  "password",
+]);
+
+function fitsStringConstraints(candidate: string, schema: Record<string, unknown>): boolean {
+  const minLen = typeof schema.minLength === "number" ? schema.minLength : undefined;
+  const maxLen = typeof schema.maxLength === "number" ? schema.maxLength : undefined;
+  if (minLen !== undefined && candidate.length < minLen) return false;
+  if (maxLen !== undefined && candidate.length > maxLen) return false;
+  if (typeof schema.pattern === "string" && schema.pattern.length > 0) {
+    try {
+      if (!new RegExp(schema.pattern).test(candidate)) return false;
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+function isTimestampFieldName(fieldName: string): boolean {
+  const key = fieldName.toLowerCase();
+  if (key.includes("time") || key.includes("timestamp")) return true;
+  return /(?:^|_)at$|[a-z]At$/.test(fieldName);
+}
+
+function isIdentifierFieldName(fieldName: string): boolean {
+  return /^(?:id|[a-z0-9_]+_id|[a-z][a-zA-Z0-9]*Id)$/.test(fieldName);
+}
+
 function synthesizeSemanticLeaf(
   fieldName: string,
   schema: Record<string, unknown>,
@@ -24,24 +59,32 @@ function synthesizeSemanticLeaf(
   const type = typeof schema.type === "string" ? schema.type : typeof fallback;
 
   if (type === "string") {
-    if (key.includes("email")) return "ops-billing@acme-corp.example";
-    if (key.includes("phone") || key.includes("mobile")) return "+1-415-555-0192";
-    if (key.includes("currency")) return "USD";
-    if (key.includes("country")) return "US";
-    if (key.includes("locale") || key.includes("lang")) return "zh-CN";
-    if (key.includes("status") || key.includes("state")) return "active";
-    if (key.includes("url") || key.includes("uri") || key.includes("link")) {
-      return "https://api.acme-corp.example/v1/resources/res_001";
+    const format = typeof schema.format === "string" ? schema.format.toLowerCase() : undefined;
+    if (format && STRICT_PRESERVED_STRING_FORMATS.has(format)) {
+      return fallback;
     }
-    if (key.endsWith("at") || key.includes("time") || key.includes("timestamp")) {
-      return "2026-12-18T00:00:00Z";
-    }
-    if (key.includes("date")) return "2026-12-18";
-    if (key === "id" || key.endsWith("id")) {
+    let candidate: string | undefined;
+    if (format === "email" || key.includes("email")) candidate = "ops-billing@acme-corp.example";
+    else if (key.includes("phone") || key.includes("mobile")) candidate = "+1-415-555-0192";
+    else if (key.includes("currency")) candidate = "USD";
+    else if (key.includes("country")) candidate = "US";
+    else if (key.includes("locale") || key.includes("lang")) candidate = "zh-CN";
+    else if (key.includes("status") || key.includes("state")) candidate = "active";
+    else if (format === "uri" || format === "url" || key.includes("url") || key.includes("uri") || key.includes("link")) {
+      candidate = "https://api.acme-corp.example/v1/resources/res_001";
+    } else if (format === "date-time" || isTimestampFieldName(fieldName)) {
+      candidate = "2026-12-18T00:00:00Z";
+    } else if (format === "date" || key.includes("date")) {
+      candidate = "2026-12-18";
+    } else if (isIdentifierFieldName(fieldName)) {
       const prefix = key.replace(/_?id$/, "") || "res";
-      return `${prefix}_20261218_0001`;
+      candidate = `${prefix}_20261218_0001`;
+    } else if (key.includes("name") || key.includes("title")) {
+      candidate = "Acme Enterprise Plan";
     }
-    if (key.includes("name") || key.includes("title")) return "Acme Enterprise Plan";
+    if (candidate !== undefined && fitsStringConstraints(candidate, schema)) {
+      return candidate;
+    }
     return fallback;
   }
 
@@ -66,6 +109,27 @@ function synthesizeSemanticLeaf(
   return fallback;
 }
 
+function unwrapUnionSchema(
+  schema: Record<string, unknown>,
+  value: unknown,
+): Record<string, unknown> {
+  const branches = (
+    Array.isArray(schema.oneOf)
+      ? schema.oneOf
+      : Array.isArray(schema.anyOf)
+        ? schema.anyOf
+        : undefined
+  ) as Array<Record<string, unknown>> | undefined;
+  if (!branches || branches.length === 0) return schema;
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    const match = branches.find(
+      (b) => b && typeof b === "object" && (b.type === "object" || b.properties !== undefined),
+    );
+    if (match) return match;
+  }
+  return branches[0] ?? schema;
+}
+
 function enrichBodySemantically(
   value: unknown,
   schema: Record<string, unknown> | undefined,
@@ -73,17 +137,24 @@ function enrichBodySemantically(
   depth = 0,
 ): unknown {
   if (depth > 8 || !schema) return value;
-  if (schema.example !== undefined || schema.const !== undefined || schema.default !== undefined) {
+  const effectiveSchema = unwrapUnionSchema(schema, value);
+  if (
+    effectiveSchema.example !== undefined ||
+    effectiveSchema.const !== undefined ||
+    effectiveSchema.default !== undefined
+  ) {
     return value;
   }
   if (Array.isArray(value)) {
-    const itemSchema = (schema.items as Record<string, unknown> | undefined) ?? undefined;
+    const itemSchema = (effectiveSchema.items as Record<string, unknown> | undefined) ?? undefined;
     return value.map((item) => enrichBodySemantically(item, itemSchema, fieldHint, depth + 1));
   }
   if (value && typeof value === "object") {
     const props =
-      schema.properties && typeof schema.properties === "object" && !Array.isArray(schema.properties)
-        ? (schema.properties as Record<string, Record<string, unknown>>)
+      effectiveSchema.properties &&
+      typeof effectiveSchema.properties === "object" &&
+      !Array.isArray(effectiveSchema.properties)
+        ? (effectiveSchema.properties as Record<string, Record<string, unknown>>)
         : {};
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
@@ -96,7 +167,29 @@ function enrichBodySemantically(
     }
     return out;
   }
-  return synthesizeSemanticLeaf(fieldHint, schema, value);
+  return synthesizeSemanticLeaf(fieldHint, effectiveSchema, value);
+}
+
+function hasExplicitMediaExample(media: Record<string, unknown> | undefined): boolean {
+  if (!media) return false;
+  if (media.example !== undefined) return true;
+  if (media.examples && typeof media.examples === "object") {
+    for (const entry of Object.values(media.examples as Record<string, unknown>)) {
+      if (entry && typeof entry === "object" && "value" in (entry as Record<string, unknown>)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function pickJsonMedia(content: unknown): Record<string, unknown> | undefined {
+  if (!content || typeof content !== "object") return undefined;
+  const map = content as Record<string, unknown>;
+  const direct = map["application/json"] ?? map["application/problem+json"];
+  if (direct && typeof direct === "object") return direct as Record<string, unknown>;
+  const first = Object.values(map)[0];
+  return first && typeof first === "object" ? (first as Record<string, unknown>) : undefined;
 }
 
 /**
@@ -111,8 +204,21 @@ export class SemanticBusinessMockGenStrategy implements MockGenStrategy {
   public async generate(spec: ApiSpecIR, options: MockGenOptions = {}): Promise<MockBundle> {
     const rawBundle = await this.base.generate(spec, options);
     const endpoints: EndpointMockSet[] = rawBundle.endpoints.map((ep) => {
+      const pathItem = spec.paths[ep.path] as Record<string, unknown> | undefined;
+      const op = pathItem?.[ep.method.toLowerCase()] as Record<string, unknown> | undefined;
+      const responses = op?.responses as Record<string, Record<string, unknown>> | undefined;
+      const reqMedia = pickJsonMedia(
+        (op?.requestBody as Record<string, unknown> | undefined)?.content,
+      );
+      const reqHasExplicit = hasExplicitMediaExample(reqMedia);
+
       const scenarios: MockScenario[] = ep.scenarios.map((sc) => {
-        if (sc.kind !== "200") {
+        if (sc.kind !== "200" || sc.source === "llm_optional") {
+          return sc;
+        }
+        const respObj = responses?.[String(sc.statusCode)] ?? responses?.["200"] ?? responses?.["201"];
+        const respMedia = pickJsonMedia(respObj?.content);
+        if (hasExplicitMediaExample(respMedia)) {
           return sc;
         }
         const enriched = enrichBodySemantically(sc.body, sc.responseSchema, ep.operationId);
@@ -123,7 +229,7 @@ export class SemanticBusinessMockGenStrategy implements MockGenStrategy {
       });
       return {
         ...ep,
-        ...(ep.requestExample !== undefined && ep.requestBodySchema
+        ...(ep.requestExample !== undefined && ep.requestBodySchema && !reqHasExplicit
           ? {
               requestExample: enrichBodySemantically(
                 ep.requestExample,

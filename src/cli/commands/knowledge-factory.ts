@@ -1,17 +1,22 @@
 import type { CommandContext } from "../../dispatcher/command-dispatcher.js";
-import { AdaptiveChunkingStrategy } from "../../knowledge/chunker/adaptive-chunker.js";
-import { ModuleAggregatedChunkingStrategy } from "../../knowledge/chunker/module-aggregated-chunker.js";
 import {
   createRagEngineDriver,
   type RagDriverKind,
 } from "../../knowledge/driver/driver-factory.js";
-import { LocalOnnxEmbeddingStrategy } from "../../knowledge/embedding/local-onnx-embedding-strategy.js";
-import { LoopbackEmbeddingStrategy } from "../../knowledge/embedding/loopback-embedding-strategy.js";
-import { NoopBm25EmbeddingStrategy } from "../../knowledge/embedding/noop-bm25-embedding-strategy.js";
+import {
+  resolveChunkingStrategy,
+  resolveEmbeddingStrategy,
+  type ChunkerKind,
+  type EmbeddingEngineKind,
+} from "../../knowledge/strategy-factory.js";
 import type { ChunkingStrategy, EmbeddingStrategy, RagEngineDriver } from "../../knowledge/types.js";
 
-export type ChunkerKind = "adaptive" | "module";
-export type EmbeddingEngineKind = "auto" | "noop" | "loopback" | "local-onnx";
+export {
+  resolveChunkingStrategy,
+  resolveEmbeddingStrategy,
+  type ChunkerKind,
+  type EmbeddingEngineKind,
+};
 
 export interface KnowledgeRuntimeOptions {
   readonly driver: RagDriverKind;
@@ -26,39 +31,6 @@ export interface KnowledgeRuntime {
   readonly driver: RagEngineDriver;
   readonly embedding: EmbeddingStrategy;
   readonly chunker: ChunkingStrategy;
-}
-
-export function resolveEmbeddingStrategy(options: {
-  readonly embeddingEngine?: EmbeddingEngineKind;
-  readonly embeddingModelId?: string;
-  readonly embeddingEndpoint?: string;
-}): EmbeddingStrategy {
-  const engine = options.embeddingEngine ?? "auto";
-  if (engine === "local-onnx") {
-    return new LocalOnnxEmbeddingStrategy({
-      ...(options.embeddingModelId ? { modelId: options.embeddingModelId } : {}),
-    });
-  }
-  if (engine === "noop") {
-    return new NoopBm25EmbeddingStrategy(options.embeddingModelId);
-  }
-  if (
-    (engine === "loopback" || engine === "auto") &&
-    options.embeddingEndpoint &&
-    options.embeddingModelId
-  ) {
-    return new LoopbackEmbeddingStrategy({
-      baseUrl: options.embeddingEndpoint,
-      modelId: options.embeddingModelId,
-    });
-  }
-  return new NoopBm25EmbeddingStrategy(options.embeddingModelId);
-}
-
-export function resolveChunkingStrategy(kind: ChunkerKind = "adaptive"): ChunkingStrategy {
-  return kind === "module"
-    ? new ModuleAggregatedChunkingStrategy()
-    : new AdaptiveChunkingStrategy();
 }
 
 /**

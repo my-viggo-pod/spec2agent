@@ -7,8 +7,8 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterEach, describe, expect, it } from "vitest";
-import { SELF_MCP_TOOLS } from "../../src/assets/self-mcp/tool-registry.js";
-import { startSelfMcpHttpServer } from "../../src/assets/self-mcp/transports.js";
+import { SELF_MCP_TOOLS } from "../../src/mcp/tool-registry.js";
+import { startSelfMcpHttpServer } from "../../src/mcp/transports.js";
 import { createDefaultDispatcher } from "../../src/cli/main.js";
 import { runCapture } from "../helpers-cli.js";
 

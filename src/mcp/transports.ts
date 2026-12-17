@@ -3,7 +3,7 @@ import http, { type IncomingMessage, type ServerResponse } from "node:http";
 import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/sse.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { WireError, redactSecrets } from "../../core/exit-codes.js";
+import { WireError, redactSecrets } from "../core/exit-codes.js";
 import { createSelfMcpServer, type SelfMcpServerOptions } from "./self-mcp-server.js";
 
 export type SelfMcpTransportMode = "stdio" | "http" | "sse";

@@ -1,3 +1,7 @@
+import {
+  CORE_CLI_TOOL_CATALOG,
+  type EmbeddedCliSkillDescriptor,
+} from "../../core/cli-tool-catalog.js";
 import type { ApiSpecIR } from "../../ir/api-spec-ir.js";
 import {
   SUPPORTED_AI_CLIENTS,
@@ -7,7 +11,12 @@ import {
   type SkillMcpParityReport,
 } from "./types.js";
 
-export { SUPPORTED_AI_CLIENTS, type AiClientTarget, type SkillMcpParityReport };
+export {
+  SUPPORTED_AI_CLIENTS,
+  type AiClientTarget,
+  type EmbeddedCliSkillDescriptor,
+  type SkillMcpParityReport,
+};
 
 export interface ClientManifestFile {
   readonly client: AiClientTarget;
@@ -15,67 +24,11 @@ export interface ClientManifestFile {
   readonly content: Record<string, unknown>;
 }
 
-export interface EmbeddedCliSkillDescriptor {
-  readonly id: string;
-  readonly cliCommand: string;
-  readonly mcpToolName: string;
-  readonly description: string;
-}
-
 /**
- * WeKnora #12 蓝本：CLI 内嵌 Agent Skills 元数据目录（与 Self-MCP 工具 1:1 对齐）
+ * WeKnora #12 蓝本：CLI 内嵌 Agent Skills 元数据目录（与 Self-MCP 工具共享单一真值目录）
  */
 export function getEmbeddedCliSkills(): readonly EmbeddedCliSkillDescriptor[] {
-  return [
-    {
-      id: "apiforge-parse",
-      cliCommand: "parse",
-      mcpToolName: "apiforge_parse",
-      description: "Parse multi-format API documents or URLs into canonical DocumentIR/OpenAPI",
-    },
-    {
-      id: "apiforge-read-code",
-      cliCommand: "read-code",
-      mcpToolName: "apiforge_read_code",
-      description: "Analyze TS/JS/Python/Go source code into OpenAPI 3.0.3 and CallGraphIR",
-    },
-    {
-      id: "apiforge-export-rag",
-      cliCommand: "export-rag",
-      mcpToolName: "apiforge_export_rag",
-      description: "Chunk and export RAG knowledge bundles (ChromaDB / JSONL)",
-    },
-    {
-      id: "apiforge-kb-query",
-      cliCommand: "kb query",
-      mcpToolName: "apiforge_kb_query",
-      description: "Query domain-isolated local knowledge base with weighted RRF and BM25 fallback",
-    },
-    {
-      id: "apiforge-gen-mock",
-      cliCommand: "gen-mock",
-      mcpToolName: "apiforge_gen_mock",
-      description: "Generate deterministic 200/4xx/5xx mock bundles from OpenAPI specs",
-    },
-    {
-      id: "apiforge-gen-eval",
-      cliCommand: "gen-eval",
-      mcpToolName: "apiforge_gen_eval",
-      description: "Generate pytest API contract suites and execute smoke loops",
-    },
-    {
-      id: "apiforge-preview",
-      cliCommand: "preview",
-      mcpToolName: "apiforge_preview",
-      description: "Build self-contained offline preview.html documentation",
-    },
-    {
-      id: "apiforge-package",
-      cliCommand: "package",
-      mcpToolName: "apiforge_package",
-      description: "Package target OpenAPI specs into SKILL.md, mcp-server.json, and client manifests",
-    },
-  ];
+  return CORE_CLI_TOOL_CATALOG;
 }
 
 /**
@@ -133,7 +86,7 @@ export function buildClientImportManifests(params: {
               args: serverEntry.args,
               ...(serverEntry.env ? { env: serverEntry.env } : {}),
               disabled: false,
-              autoApprove: params.tools.filter((t) => t.method === "GET").map((t) => t.name),
+              autoApprove: [],
             },
           },
           toolNames: params.tools.map((t) => t.name),

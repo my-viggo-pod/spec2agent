@@ -1,6 +1,7 @@
 import path from "node:path";
 import type { NdjsonRecord } from "../../core/envelope.js";
 import { WireError } from "../../core/exit-codes.js";
+import { assertPluginsEnabled } from "../../core/plugin-guard.js";
 import type {
   CommandContext,
   CommandDefinition,
@@ -10,10 +11,7 @@ import {
   createDefaultParserRegistry,
   runParsePipeline,
 } from "../../ingestion/doc-parser/parse-pipeline.js";
-import {
-  assertPluginsEnabled,
-  InputPluginRegistry,
-} from "../../ingestion/doc-parser/plugins/plugin-loader.js";
+import { InputPluginRegistry } from "../../ingestion/doc-parser/plugins/plugin-loader.js";
 import type {
   OcrMode,
   ParseEmitFormat,
@@ -71,6 +69,13 @@ function parseParseArgs(argv: readonly string[]): ParseCliArgs {
 
   if ((pluginId !== undefined || pluginDir !== undefined) && !usePlugins) {
     assertPluginsEnabled(false, "parse --plugin/--plugin-dir");
+  }
+  if (usePlugins && (!pluginId || pluginId.trim().length === 0)) {
+    throw new WireError(
+      "INVALID_ARGUMENT",
+      "--use-plugins requires an explicit non-empty --plugin <id> (auto-loading all plugins is disabled)",
+      { hint: "Pass --use-plugins --plugin <id> [--plugin-dir <dir>]" },
+    );
   }
 
   if (sourceUrl !== undefined && inputPath !== undefined) {
@@ -191,16 +196,18 @@ export const parseCommand: CommandDefinition<Record<string, unknown>> = {
         : undefined;
 
     const registry = createDefaultParserRegistry();
+    let loadedPluginEngineId: string | undefined;
     if (parsed.usePlugins) {
       const pluginRegistry = new InputPluginRegistry();
       const targetDir = parsed.pluginDir ?? path.join(workdir, ".api-forge/plugins");
-      await pluginRegistry.loadFromDirectory({
+      const loaded = await pluginRegistry.loadFromDirectory({
         pluginDir: targetDir,
         workdir,
         usePlugins: true,
-        ...(parsed.pluginId ? { pluginIds: [parsed.pluginId] } : {}),
+        pluginIds: [parsed.pluginId!],
         parserRegistry: registry,
       });
+      loadedPluginEngineId = loaded[0]?.strategy?.id ?? parsed.pluginId;
     }
     const result = await runParsePipeline(
       {
@@ -213,8 +220,8 @@ export const parseCommand: CommandDefinition<Record<string, unknown>> = {
         ...(safeOutDir !== undefined ? { outputDir: safeOutDir } : {}),
         ...(parsed.preferEngine !== undefined
           ? { preferEngine: parsed.preferEngine }
-          : parsed.pluginId !== undefined
-            ? { preferEngine: parsed.pluginId }
+          : loadedPluginEngineId !== undefined
+            ? { preferEngine: loadedPluginEngineId }
             : {}),
       },
       registry,

@@ -2,30 +2,126 @@ import dns from "node:dns/promises";
 import { isIP } from "node:net";
 
 /**
- * 去除 IPv6 主机名方括号并转小写
+ * 去除 IPv6 主机名方括号、尾随点号并转小写
  */
 export function stripIpv6Brackets(host: string): string {
   const lowered = host.trim().toLowerCase();
-  return lowered.startsWith("[") && lowered.endsWith("]")
-    ? lowered.slice(1, -1)
-    : lowered;
+  const unbracketed =
+    lowered.startsWith("[") && lowered.endsWith("]")
+      ? lowered.slice(1, -1)
+      : lowered;
+  return unbracketed.replace(/\.+$/, "");
 }
 
 /**
- * 解析 IPv4-mapped IPv6 地址（兼容点分 ::ffff:169.254.169.254 与 WHATWG URL 规范化的十六进制 ::ffff:a9fe:a9fe）
+ * 将 IPv6 字面量（含 :: 压缩与尾部点分 IPv4）解析为 16 字节数组
+ */
+function parseIpv6Bytes(host: string): Uint8Array | null {
+  const normalized = stripIpv6Brackets(host);
+  if (!normalized.includes(":")) return null;
+  // 去除 IPv6 zone index（如 fe80::1%eth0）
+  const zoneIdx = normalized.indexOf("%");
+  const clean = zoneIdx >= 0 ? normalized.slice(0, zoneIdx) : normalized;
+  if (isIP(clean) !== 6) return null;
+
+  let working = clean;
+  // 处理尾部内嵌 IPv4（如 ::ffff:127.0.0.1 或 ::169.254.169.254）
+  const lastColon = working.lastIndexOf(":");
+  if (lastColon >= 0 && working.slice(lastColon + 1).includes(".")) {
+    const v4 = parseIpv4Octets(working.slice(lastColon + 1));
+    if (!v4) return null;
+    const hi = ((v4[0] << 8) | v4[1]).toString(16);
+    const lo = ((v4[2] << 8) | v4[3]).toString(16);
+    working = `${working.slice(0, lastColon)}:${hi}:${lo}`;
+  }
+
+  const halves = working.split("::");
+  if (halves.length > 2) return null;
+  const left = halves[0] ? halves[0].split(":").filter(Boolean) : [];
+  const right = halves.length === 2 && halves[1] ? halves[1].split(":").filter(Boolean) : [];
+  const missing = 8 - (left.length + right.length);
+  if (missing < 0 || (halves.length === 1 && missing !== 0)) return null;
+
+  const groups = [...left, ...Array<string>(missing).fill("0"), ...right];
+  if (groups.length !== 8) return null;
+
+  const bytes = new Uint8Array(16);
+  for (let i = 0; i < 8; i += 1) {
+    const val = Number.parseInt(groups[i]!, 16);
+    if (!Number.isInteger(val) || val < 0 || val > 0xffff) return null;
+    bytes[i * 2] = (val >> 8) & 0xff;
+    bytes[i * 2 + 1] = val & 0xff;
+  }
+  return bytes;
+}
+
+function bytesToIpv4Octets(bytes: Uint8Array, offset: number): [number, number, number, number] {
+  return [bytes[offset]!, bytes[offset + 1]!, bytes[offset + 2]!, bytes[offset + 3]!];
+}
+
+function extractEmbeddedIpv4FromV6Bytes(bytes: Uint8Array): [number, number, number, number] | null {
+  let first10Zero = true;
+  for (let i = 0; i < 10; i += 1) {
+    if (bytes[i] !== 0) {
+      first10Zero = false;
+      break;
+    }
+  }
+  // ::ffff:0:0/96 (IPv4-mapped)
+  if (first10Zero && bytes[10] === 0xff && bytes[11] === 0xff) {
+    return bytesToIpv4Octets(bytes, 12);
+  }
+  // ::/96 (IPv4-compatible，排除 :: 与 ::1)
+  if (first10Zero && bytes[10] === 0 && bytes[11] === 0) {
+    const tail = bytesToIpv4Octets(bytes, 12);
+    const isZeroOrOne = tail[0] === 0 && tail[1] === 0 && tail[2] === 0 && (tail[3] === 0 || tail[3] === 1);
+    if (!isZeroOrOne) {
+      return tail;
+    }
+  }
+  // 64:ff9b::/96 (NAT64 well-known prefix)
+  if (
+    bytes[0] === 0x00 &&
+    bytes[1] === 0x64 &&
+    bytes[2] === 0xff &&
+    bytes[3] === 0x9b &&
+    bytes[4] === 0 &&
+    bytes[5] === 0 &&
+    bytes[6] === 0 &&
+    bytes[7] === 0 &&
+    bytes[8] === 0 &&
+    bytes[9] === 0 &&
+    bytes[10] === 0 &&
+    bytes[11] === 0
+  ) {
+    return bytesToIpv4Octets(bytes, 12);
+  }
+  // 64:ff9b:1::/48 (NAT64 local-use)
+  if (
+    bytes[0] === 0x00 &&
+    bytes[1] === 0x64 &&
+    bytes[2] === 0xff &&
+    bytes[3] === 0x9b &&
+    bytes[4] === 0x00 &&
+    bytes[5] === 0x01
+  ) {
+    return bytesToIpv4Octets(bytes, 12);
+  }
+  // 2002::/16 (6to4)
+  if (bytes[0] === 0x20 && bytes[1] === 0x02) {
+    return bytesToIpv4Octets(bytes, 2);
+  }
+  return null;
+}
+
+/**
+ * 解析 IPv4-mapped / 内嵌 IPv6 地址（兼容 ::ffff:、::/96、NAT64 64:ff9b::/96、6to4 2002::/16）
  */
 export function extractMappedIpv4(host: string): string | null {
-  const normalized = stripIpv6Brackets(host);
-  if (!normalized.startsWith("::ffff:")) return null;
-  const suffix = normalized.slice("::ffff:".length);
-  if (isIP(suffix) === 4) {
-    return suffix;
-  }
-  const hexMatch = /^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i.exec(suffix);
-  if (!hexMatch) return null;
-  const hi = Number.parseInt(hexMatch[1]!, 16);
-  const lo = Number.parseInt(hexMatch[2]!, 16);
-  return `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
+  const bytes = parseIpv6Bytes(host);
+  if (!bytes) return null;
+  const embedded = extractEmbeddedIpv4FromV6Bytes(bytes);
+  return embedded ? embedded.join(".") : null;
 }
 
 function parseIpv4Octets(ip: string): [number, number, number, number] | null {
@@ -53,16 +149,39 @@ function isIpv4PrivateOrLoopback(octets: [number, number, number, number]): bool
 }
 
 function isIpv6LinkLocal(host: string): boolean {
-  // fe80::/10 => fe8x, fe9x, feax, febx
-  return /^fe[89ab][0-9a-f]:/i.test(host) || host === "fe80::";
+  const bytes = parseIpv6Bytes(host);
+  if (!bytes) return false;
+  // fe80::/10 => 1111 1110 10xx xxxx
+  return bytes[0] === 0xfe && (bytes[1]! & 0xc0) === 0x80;
 }
 
-function isIpv6UniqueLocalOrLoopback(host: string): boolean {
-  if (host === "::1" || host === "::" || host === "0:0:0:0:0:0:0:1" || host === "0:0:0:0:0:0:0:0") {
+function isIpv6LoopbackBytes(bytes: Uint8Array): boolean {
+  for (let i = 0; i < 15; i += 1) {
+    if (bytes[i] !== 0) return false;
+  }
+  return bytes[15] === 1;
+}
+
+function isIpv6UnspecifiedBytes(bytes: Uint8Array): boolean {
+  for (let i = 0; i < 16; i += 1) {
+    if (bytes[i] !== 0) return false;
+  }
+  return true;
+}
+
+function isIpv6UniqueLocalOrSpecial(host: string): boolean {
+  const bytes = parseIpv6Bytes(host);
+  if (!bytes) return false;
+  if (isIpv6LoopbackBytes(bytes) || isIpv6UnspecifiedBytes(bytes)) return true;
+  // fc00::/7 (ULA)
+  if ((bytes[0]! & 0xfe) === 0xfc) return true;
+  // fe80::/10 (link-local) & fec0::/10 (deprecated site-local)
+  if (bytes[0] === 0xfe && ((bytes[1]! & 0xc0) === 0x80 || (bytes[1]! & 0xc0) === 0xc0)) {
     return true;
   }
-  // fc00::/7 => fcXX / fdXX
-  return /^f[cd][0-9a-f]{2}:/i.test(host);
+  // ff00::/8 (multicast)
+  if (bytes[0] === 0xff) return true;
+  return false;
 }
 
 /**
@@ -97,13 +216,17 @@ export function isLoopbackHost(hostname: string): boolean {
   if (host === "localhost" || host.endsWith(".localhost") || host === "::1" || host === "0:0:0:0:0:0:0:1") {
     return true;
   }
+  const v6Bytes = parseIpv6Bytes(host);
+  if (v6Bytes && isIpv6LoopbackBytes(v6Bytes)) {
+    return true;
+  }
   const mappedV4 = extractMappedIpv4(host);
   const v4 = parseIpv4Octets(mappedV4 ?? host);
   return v4 !== null && v4[0] === 127;
 }
 
 /**
- * 判断主机名/IP 是否属于私有网络、环回或保留地址（含 IPv4-mapped IPv6 与 CGNAT）
+ * 判断主机名/IP 是否属于私有网络、环回或保留地址（含 IPv4-mapped/兼容/NAT64/6to4/ULA/site-local/multicast 与 CGNAT）
  */
 export function isPrivateOrLoopbackHost(hostname: string): boolean {
   const host = stripIpv6Brackets(hostname);
@@ -115,7 +238,7 @@ export function isPrivateOrLoopbackHost(hostname: string): boolean {
   if (v4) {
     return isIpv4PrivateOrLoopback(v4);
   }
-  if (isIpv6UniqueLocalOrLoopback(host) || isIpv6LinkLocal(host)) {
+  if (isIpv6UniqueLocalOrSpecial(host) || isIpv6LinkLocal(host)) {
     return true;
   }
   return false;
@@ -152,13 +275,18 @@ export async function validateRemoteHostForSsrf(
     return { allowed: true };
   }
 
-  // 解析 DNS A/AAAA 记录，防止 DNS 重绑定指向内网或云元数据地址
+  // 解析 DNS A/AAAA 记录，防止 DNS 重绑定指向内网或云元数据地址（fail-closed）
   let records: Array<{ address: string }>;
   try {
     records = await dns.lookup(host, { all: true, verbatim: true });
-  } catch {
-    // DNS 解析失败交由后续 fetch 报网络错误
-    return { allowed: true };
+  } catch (err) {
+    return {
+      allowed: false,
+      reason: `DNS lookup failed for host '${host}': ${err instanceof Error ? err.message : String(err)}`,
+    };
+  }
+  if (records.length === 0) {
+    return { allowed: false, reason: `DNS lookup returned no records for host '${host}'` };
   }
 
   for (const rec of records) {

@@ -6,9 +6,9 @@ import type { CommandDefinition } from "./types.js";
 export const RESERVED_STUB_COMMANDS: readonly Omit<CommandDefinition, "handler">[] = [
   {
     name: "publish",
-    description: "Publish signed API asset bundle (Optional Wave O2/O3)",
+    description: "Publish signed API asset bundle (Optional Wave O1/O2)",
     implemented: false,
     mutatingOrIo: true,
-    wave: "Optional Wave O2/O3",
+    wave: "Optional Wave O1/O2",
   },
 ];

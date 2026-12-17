@@ -26,6 +26,7 @@ export {
   assertWithinWorkdir,
   resolveRealPathWithSymlinks,
 } from "./core/workdir-guard.js";
+export { validateStoreId } from "./core/plugin-guard.js";
 export { resolvePackageRoot } from "./core/package-root.js";
 export { parseBridgeInput, validateSchema } from "./core/schema-validation.js";
 export {
@@ -398,4 +399,16 @@ export { genMockCommand, registerGenMockCommand } from "./cli/commands/gen-mock-
 export { genEvalCommand, registerGenEvalCommand } from "./cli/commands/gen-eval-cmd.js";
 export * from "./verification/index.js";
 export { createMcpCommand, registerMcpCommand } from "./cli/commands/mcp-cmd.js";
-export * from "./assets/self-mcp/index.js";
+export {
+  CORE_CLI_TOOL_BY_MCP_NAME,
+  CORE_CLI_TOOL_CATALOG,
+} from "./core/cli-tool-catalog.js";
+export {
+  VALID_CHUNKER_KINDS,
+  VALID_EMBEDDING_ENGINES,
+  resolveChunkingStrategy,
+  resolveEmbeddingStrategy,
+  type ChunkerKind,
+  type EmbeddingEngineKind,
+} from "./knowledge/strategy-factory.js";
+export * from "./mcp/index.js";

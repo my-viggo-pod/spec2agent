@@ -49,39 +49,66 @@ interface Posting {
 export class InMemoryBm25Index {
   private readonly docs: Bm25Document[] = [];
   private readonly docLengths: number[] = [];
+  private readonly activeDocs: boolean[] = [];
+  private readonly docIdxByChunkId = new Map<string, number>();
+  private readonly docTerms: string[][] = [];
   private readonly postings = new Map<string, Posting[]>();
+  private readonly liveDf = new Map<string, number>();
+  private activeCount = 0;
   private totalLength = 0;
   private readonly k1: number;
   private readonly b: number;
 
   public constructor(options: { readonly k1?: number; readonly b?: number } = {}) {
-    this.k1 = options.k1 ?? 1.5;
-    this.b = options.b ?? 0.75;
+    const k1 = options.k1 ?? 1.5;
+    const b = options.b ?? 0.75;
+    this.k1 = Number.isFinite(k1) && k1 >= 0 ? k1 : 1.5;
+    this.b = Number.isFinite(b) && b >= 0 && b <= 1 ? b : 0.75;
   }
 
   public get size(): number {
-    return this.docs.length;
+    return this.activeCount;
   }
 
   public add(doc: Bm25Document): void {
+    // 幂等覆盖同 chunkId 的旧条目，避免重复入库污染 df / avgdl / Top-K
+    const prevIdx = this.docIdxByChunkId.get(doc.chunkId);
+    if (prevIdx !== undefined && this.activeDocs[prevIdx]) {
+      this.activeDocs[prevIdx] = false;
+      this.activeCount -= 1;
+      this.totalLength -= this.docLengths[prevIdx]!;
+      for (const term of this.docTerms[prevIdx] ?? []) {
+        const nextDf = (this.liveDf.get(term) ?? 1) - 1;
+        if (nextDf <= 0) this.liveDf.delete(term);
+        else this.liveDf.set(term, nextDf);
+      }
+    }
+
     const docIdx = this.docs.length;
     this.docs.push(doc);
+    this.activeDocs.push(true);
+    this.docIdxByChunkId.set(doc.chunkId, docIdx);
     const tokens = tokenizeBm25(doc.text);
     this.docLengths.push(tokens.length);
+    this.activeCount += 1;
     this.totalLength += tokens.length;
 
     const tfMap = new Map<string, number>();
     for (const tok of tokens) {
       tfMap.set(tok, (tfMap.get(tok) ?? 0) + 1);
     }
+    const uniqueDocTerms: string[] = [];
     for (const [term, tf] of tfMap.entries()) {
+      uniqueDocTerms.push(term);
       let list = this.postings.get(term);
       if (!list) {
         list = [];
         this.postings.set(term, list);
       }
       list.push({ docIdx, tf });
+      this.liveDf.set(term, (this.liveDf.get(term) ?? 0) + 1);
     }
+    this.docTerms.push(uniqueDocTerms);
   }
 
   public addMany(docs: readonly Bm25Document[]): void {
@@ -98,7 +125,12 @@ export class InMemoryBm25Index {
       readonly topK?: number;
     } = {},
   ): SearchCandidate[] {
-    const totalDocs = this.docs.length;
+    const topK = options.topK ?? 5;
+    if (!Number.isFinite(topK) || topK <= 0) return [];
+    const safeTopK = Math.floor(topK);
+    if (safeTopK <= 0) return [];
+
+    const totalDocs = this.activeCount;
     if (totalDocs === 0) return [];
 
     const uniqueTerms = [...new Set(tokenizeBm25(query))].slice(0, 64);
@@ -107,17 +139,18 @@ export class InMemoryBm25Index {
     const avgdl = this.totalLength / totalDocs || 1;
     const typeFilter =
       options.chunkTypes && options.chunkTypes.length > 0 ? new Set(options.chunkTypes) : undefined;
-    const scores = new Float64Array(totalDocs);
+    const scores = new Float64Array(this.docs.length);
     const touched: number[] = [];
 
     for (const term of uniqueTerms) {
       const list = this.postings.get(term);
-      if (!list || list.length === 0) continue;
-      const df = list.length;
+      const df = this.liveDf.get(term) ?? 0;
+      if (!list || list.length === 0 || df === 0) continue;
       const idf = Math.log(1 + (totalDocs - df + 0.5) / (df + 0.5));
       for (let i = 0; i < list.length; i += 1) {
         const entry = list[i]!;
         const docIdx = entry.docIdx;
+        if (!this.activeDocs[docIdx]) continue;
         const doc = this.docs[docIdx]!;
         if (options.domain && doc.domain !== options.domain) continue;
         if (typeFilter && !typeFilter.has(doc.chunkType)) continue;
@@ -131,14 +164,13 @@ export class InMemoryBm25Index {
       }
     }
 
-    const topK = options.topK ?? 5;
     // 线性 Top-K 归并选择，避免高词频查询对全量命中做 O(N log N) 排序
     const bestIdx: number[] = [];
     const bestScore: number[] = [];
     for (let i = 0; i < touched.length; i += 1) {
       const idx = touched[i]!;
       const sc = scores[idx]!;
-      if (bestIdx.length === topK && sc < bestScore[topK - 1]!) {
+      if (bestIdx.length === safeTopK && sc < bestScore[safeTopK - 1]!) {
         continue;
       }
       let pos = bestIdx.length;
@@ -154,10 +186,10 @@ export class InMemoryBm25Index {
           break;
         }
       }
-      if (pos < topK) {
+      if (pos < safeTopK) {
         bestIdx.splice(pos, 0, idx);
         bestScore.splice(pos, 0, sc);
-        if (bestIdx.length > topK) {
+        if (bestIdx.length > safeTopK) {
           bestIdx.pop();
           bestScore.pop();
         }
@@ -193,6 +225,12 @@ export class InMemoryBm25RetrievalStrategy implements RetrievalStrategy {
   }
 
   public fuse(candidates: SearchCandidatesResult, options: RetrievalOptions): RetrievalOutput {
+    const safeTopK =
+      Number.isFinite(options.topK) && options.topK > 0 ? Math.floor(options.topK) : 0;
+    if (safeTopK === 0) {
+      return { hits: [], degraded: "bm25" };
+    }
+
     const merged = new Map<string, SearchCandidate>();
     for (const c of [...candidates.keyword, ...candidates.vector, ...(candidates.fused ?? [])]) {
       if (!merged.has(c.chunkId)) {
@@ -214,13 +252,13 @@ export class InMemoryBm25RetrievalStrategy implements RetrievalStrategy {
       })),
     );
 
-    const ranked = index.search(this.query, { topK: options.topK });
+    const ranked = index.search(this.query, { topK: safeTopK });
     const finalList =
       ranked.length > 0
         ? ranked
         : [...merged.values()]
             .sort((a, b) => b.rawScore - a.rawScore || a.chunkId.localeCompare(b.chunkId))
-            .slice(0, options.topK);
+            .slice(0, safeTopK);
 
     return {
       hits: finalList.map((c) => toHit(c, c.rawScore)),

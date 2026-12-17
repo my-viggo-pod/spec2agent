@@ -26,6 +26,7 @@ const DEFAULT_PATH_BEARING_FLAGS = new Set<string>([
   "--category",
   "--dataset",
   "--recall-dataset",
+  "--plugin-dir",
 ]);
 
 const SHORT_PATH_FLAGS: readonly string[] = ["-o", "-i"];
@@ -34,9 +35,21 @@ const SENSITIVE_VALUE_FLAGS = new Set<string>([
   "--api-key",
   "--token",
   "--auth-token",
+  "--target-token",
   "--secret",
   "--password",
 ]);
+
+function isSensitiveValueFlag(flagLower: string): boolean {
+  if (SENSITIVE_VALUE_FLAGS.has(flagLower)) return true;
+  return (
+    flagLower.startsWith("--") &&
+    (flagLower.endsWith("-token") ||
+      flagLower.endsWith("-api-key") ||
+      flagLower.endsWith("-secret") ||
+      flagLower.endsWith("-password"))
+  );
+}
 
 const VALID_FORMATS = new Set<OutputFormat>(["text", "json", "ndjson"]);
 
@@ -124,13 +137,13 @@ export function redactArgv(argv: readonly string[]): string[] {
     const eqIdx = token.indexOf("=");
     if (eqIdx > 0) {
       const flag = token.slice(0, eqIdx).toLowerCase();
-      if (SENSITIVE_VALUE_FLAGS.has(flag)) {
+      if (isSensitiveValueFlag(flag)) {
         redacted.push(`${token.slice(0, eqIdx)}=[REDACTED]`);
         continue;
       }
     }
 
-    if (SENSITIVE_VALUE_FLAGS.has(token.toLowerCase())) {
+    if (isSensitiveValueFlag(token.toLowerCase())) {
       redacted.push(token);
       if (i + 1 < argv.length) {
         redacted.push("[REDACTED]");

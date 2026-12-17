@@ -54,24 +54,32 @@ function parsePackageArgs(argv: readonly string[]): PackageCliArgs {
     ["anthropic", "enterprise"],
     "anthropic",
   );
-  const rawClients = parseCsvFlag(f.values.get("--clients"));
+  const rawClientsValue = f.values.get("--clients");
   let clients: readonly AiClientTarget[] | undefined;
-  if (rawClients && rawClients.length > 0) {
-    if (rawClients.includes("all")) {
-      clients = SUPPORTED_AI_CLIENTS;
-    } else {
-      const validated: AiClientTarget[] = [];
-      for (const c of rawClients) {
-        if (!(SUPPORTED_AI_CLIENTS as readonly string[]).includes(c)) {
-          throw new WireError(
-            "INVALID_ARGUMENT",
-            `Unknown --clients entry '${c}'. Expected one of: ${SUPPORTED_AI_CLIENTS.join(", ")}, all`,
-          );
-        }
-        validated.push(c as AiClientTarget);
-      }
-      clients = validated;
+  if (rawClientsValue !== undefined) {
+    const rawClients = parseCsvFlag(rawClientsValue);
+    if (!rawClients || rawClients.length === 0) {
+      throw new WireError(
+        "INVALID_ARGUMENT",
+        `Flag '--clients' cannot be empty. Expected one of: ${SUPPORTED_AI_CLIENTS.join(", ")}, all`,
+      );
     }
+    const validated: AiClientTarget[] = [];
+    let hasAll = false;
+    for (const c of rawClients) {
+      if (c === "all") {
+        hasAll = true;
+        continue;
+      }
+      if (!(SUPPORTED_AI_CLIENTS as readonly string[]).includes(c)) {
+        throw new WireError(
+          "INVALID_ARGUMENT",
+          `Unknown --clients entry '${c}'. Expected one of: ${SUPPORTED_AI_CLIENTS.join(", ")}, all`,
+        );
+      }
+      validated.push(c as AiClientTarget);
+    }
+    clients = hasAll ? SUPPORTED_AI_CLIENTS : validated;
   }
   const skillFlag = f.bools.has("--skill");
   const mcpFlag = f.bools.has("--mcp");

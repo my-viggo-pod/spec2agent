@@ -11,8 +11,8 @@ import {
   startSelfMcpHttpServer,
   startSelfMcpStdioServer,
   type SelfMcpTransportMode,
-} from "../../assets/self-mcp/transports.js";
-import { SELF_MCP_TOOLS } from "../../assets/self-mcp/tool-registry.js";
+} from "../../mcp/transports.js";
+import { SELF_MCP_TOOLS } from "../../mcp/tool-registry.js";
 import { parseFlags, parseIntFlag, waitForShutdownSignal } from "./arg-utils.js";
 
 export function createMcpCommand(

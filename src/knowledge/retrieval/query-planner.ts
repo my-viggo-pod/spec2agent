@@ -12,6 +12,7 @@ export interface QueryPlan {
   readonly originalQuery: string;
   readonly effectiveQuery: string;
   readonly rewritten: boolean;
+  readonly rewriteSkippedReason?: string;
   readonly mode: QueryPlanMode;
   readonly anchors: readonly string[];
   readonly groups: readonly QueryPlanGroup[];
@@ -20,8 +21,9 @@ export interface QueryPlan {
   readonly fuseStrategy: "weighted_rrf";
 }
 
+const MAX_REWRITTEN_QUERY_CHARS = 256;
 const QUOTED_ANCHOR_RE = /"([^"\n]{2,120})"/g;
-const HTTP_PATH_ANCHOR_RE = /\b(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+\/[A-Za-z0-9_./{}:-]+|\/[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_.-{}]+)+/g;
+const HTTP_PATH_ANCHOR_RE = /\b(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+\/[A-Za-z0-9_./{}:-]+|\/[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_.{}-]+)+/g;
 const SYMBOL_ANCHOR_RE = /\b(?:[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*|[a-z]+_[a-z0-9_]+|[a-z]+[A-Z][A-Za-z0-9]*)\b/g;
 
 function extractAnchors(query: string): string[] {
@@ -60,6 +62,19 @@ function stripAnchors(query: string, anchors: readonly string[]): string {
 export class RuleBasedQueryPlanner {
   public plan(query: string): QueryPlan {
     const trimmed = query.trim();
+    if (trimmed.length === 0) {
+      return {
+        originalQuery: "",
+        effectiveQuery: "",
+        rewritten: false,
+        mode: "vector",
+        anchors: [],
+        groups: [],
+        keywordWeight: 0.2,
+        anchorBoost: 0,
+        fuseStrategy: "weighted_rrf",
+      };
+    }
     const anchors = extractAnchors(trimmed);
     const residual = stripAnchors(trimmed, anchors);
     const residualTokens = residual.match(/[\p{L}\p{N}_]+/gu) ?? [];
@@ -113,8 +128,12 @@ export class RuleBasedQueryPlanner {
     llm?: Pick<LlmAdapterFacade, "completeOptional">,
   ): Promise<QueryPlan> {
     const trimmed = query.trim();
+    if (trimmed.length === 0) {
+      return this.plan("");
+    }
     let effective = trimmed;
     let rewritten = false;
+    let rewriteSkippedReason: string | undefined;
 
     if (llm) {
       try {
@@ -122,12 +141,24 @@ export class RuleBasedQueryPlanner {
           prompt: `Rewrite this API documentation search query concisely while preserving exact paths or symbols:\n${trimmed}`,
           maxTokens: 64,
         });
-        if (!res.skipped && res.result.text.trim().length > 0) {
-          effective = res.result.text.trim();
-          rewritten = effective !== trimmed;
+        if (res.skipped) {
+          rewriteSkippedReason = res.reason;
+        } else {
+          const singleLine = res.result.text
+            .replace(/[\r\n]+/g, " ")
+            .replace(/\s+/g, " ")
+            .trim()
+            .slice(0, MAX_REWRITTEN_QUERY_CHARS);
+          if (singleLine.length > 0) {
+            effective = singleLine;
+            rewritten = effective !== trimmed;
+          } else {
+            rewriteSkippedReason = "empty_rewrite";
+          }
         }
-      } catch {
-        // 查询改写失败时静默回退原始 query，不阻塞检索
+      } catch (err) {
+        // 查询改写失败时静默回退原始 query 并记录跳过原因，不阻塞检索
+        rewriteSkippedReason = err instanceof Error ? err.message : String(err);
       }
     }
 
@@ -137,6 +168,7 @@ export class RuleBasedQueryPlanner {
       originalQuery: trimmed,
       effectiveQuery: effective,
       rewritten,
+      ...(rewriteSkippedReason ? { rewriteSkippedReason } : {}),
     };
   }
 }

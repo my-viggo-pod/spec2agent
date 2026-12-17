@@ -40,14 +40,31 @@ function loadApiSpecFileSyncText(raw: string, filePath: string): ApiSpecIR {
 }
 
 function resolveDefaultBaseUrl(spec: ApiSpecIR, overrideUrl?: string): string {
+  let candidate = "http://127.0.0.1:3000";
   if (overrideUrl && overrideUrl.trim().length > 0) {
-    return overrideUrl.trim();
+    candidate = overrideUrl.trim();
+  } else {
+    const firstServer = spec.servers?.[0] as { url?: unknown } | undefined;
+    if (firstServer && typeof firstServer.url === "string" && firstServer.url.trim()) {
+      candidate = firstServer.url.trim();
+    }
   }
-  const firstServer = spec.servers?.[0] as { url?: unknown } | undefined;
-  if (firstServer && typeof firstServer.url === "string" && firstServer.url.trim()) {
-    return firstServer.url.trim();
+  let parsed: URL;
+  try {
+    parsed = new URL(candidate);
+  } catch {
+    throw new WireError("INVALID_ARGUMENT", `Invalid API base URL '${candidate}'`);
   }
-  return "http://127.0.0.1:3000";
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new WireError("INVALID_ARGUMENT", `API base URL must use http(s): '${candidate}'`);
+  }
+  if (parsed.username || parsed.password) {
+    throw new WireError(
+      "INVALID_ARGUMENT",
+      "Embedded credentials in API base URL are prohibited; configure authentication via environment variables",
+    );
+  }
+  return candidate;
 }
 
 /**
@@ -91,7 +108,7 @@ export async function runPackagePipeline(
       tools,
     });
     skillMdContent = skillMd;
-    const skillPath = path.join(safeOutDir, "SKILL.md");
+    const skillPath = assertWithinWorkdir(safeOutDir, path.join(safeOutDir, "SKILL.md"));
     await fs.writeFile(skillPath, skillMd, "utf8");
     skillFileRel = "SKILL.md";
     artifacts.push({
@@ -113,7 +130,7 @@ export async function runPackagePipeline(
 
   if (req.emitMcp && mcpArtifactObj) {
     const mcpText = `${JSON.stringify(mcpArtifactObj, null, 2)}\n`;
-    const mcpPath = path.join(safeOutDir, "mcp-server.json");
+    const mcpPath = assertWithinWorkdir(safeOutDir, path.join(safeOutDir, "mcp-server.json"));
     await fs.writeFile(mcpPath, mcpText, "utf8");
     mcpFileRel = "mcp-server.json";
     artifacts.push({
@@ -134,7 +151,7 @@ export async function runPackagePipeline(
       ...(mcpFileRel ? { mcpConfigFile: mcpFileRel } : {}),
     });
     const batchText = `${JSON.stringify(batch, null, 2)}\n`;
-    const batchPath = path.join(safeOutDir, "skills-batch.json");
+    const batchPath = assertWithinWorkdir(safeOutDir, path.join(safeOutDir, "skills-batch.json"));
     await fs.writeFile(batchPath, batchText, "utf8");
     artifacts.push({
       kind: "skills-batch",
@@ -159,7 +176,7 @@ export async function runPackagePipeline(
 
   for (const cm of clientManifests) {
     const cmText = `${JSON.stringify(cm.content, null, 2)}\n`;
-    const cmPath = path.join(safeOutDir, cm.fileName);
+    const cmPath = assertWithinWorkdir(safeOutDir, path.join(safeOutDir, cm.fileName));
     await fs.writeFile(cmPath, cmText, "utf8");
     artifacts.push({
       kind: "client-manifest",

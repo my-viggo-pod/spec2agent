@@ -3,13 +3,18 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
 import { WireError } from "../../../core/exit-codes.js";
+import {
+  PLUGINS_ENABLED_DEFAULT,
+  assertPluginsEnabled,
+} from "../../../core/plugin-guard.js";
 import { assertWithinWorkdir } from "../../../core/workdir-guard.js";
 import { DocumentFormatSchema, type DocumentFormat } from "../../../ir/document-ir.js";
 import type { ParserEngineRegistry } from "../registry.js";
 import type { ParserStrategy } from "../types.js";
 
-/** 全局调优参数 plugins.enabled_default = false（默认关闭，须显式 --use-plugins 启用） */
-export const PLUGINS_ENABLED_DEFAULT = false;
+export { PLUGINS_ENABLED_DEFAULT, assertPluginsEnabled };
+
+const ALLOWED_PLUGIN_ENTRY_EXTS = new Set([".mjs", ".js", ".cjs"]);
 
 export const InputPluginManifestSchema = z.strictObject({
   id: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/),
@@ -28,21 +33,6 @@ export interface LoadedInputPlugin {
   readonly manifestPath: string;
   readonly entryPath: string;
   readonly strategy?: ParserStrategy;
-}
-
-/**
- * 强校验 --use-plugins 显式门禁：plugins.enabled_default = false
- */
-export function assertPluginsEnabled(usePlugins: boolean, context: string): void {
-  if (!usePlugins) {
-    throw new WireError(
-      "PERMISSION_DENIED",
-      `Plugin loading is disabled by default (${context})`,
-      {
-        hint: "Pass --use-plugins to explicitly enable local plugin loading (plugins.enabled_default = false)",
-      },
-    );
-  }
 }
 
 /**
@@ -85,9 +75,10 @@ export class InputPluginRegistry {
     const newlyLoaded: LoadedInputPlugin[] = [];
 
     for (const dirName of entries.sort()) {
+      const pluginRoot = assertWithinWorkdir(options.workdir, path.join(safeDir, dirName));
       const manifestPath = assertWithinWorkdir(
-        options.workdir,
-        path.join(safeDir, dirName, "apiforge-plugin.json"),
+        pluginRoot,
+        path.join(pluginRoot, "apiforge-plugin.json"),
       );
       let raw: string;
       try {
@@ -119,28 +110,45 @@ export class InputPluginRegistry {
         continue;
       }
 
+      // 严格将插件入口限定在其自身插件目录内，防止加载同 workdir 内无关脚本或越界路径
       const entryPath = assertWithinWorkdir(
-        options.workdir,
-        path.resolve(path.dirname(manifestPath), manifest.entry),
+        pluginRoot,
+        path.resolve(pluginRoot, manifest.entry),
       );
+      const entryExt = path.extname(entryPath).toLowerCase();
+      if (!ALLOWED_PLUGIN_ENTRY_EXTS.has(entryExt)) {
+        throw new WireError(
+          "INVALID_INPUT",
+          `Plugin '${manifest.id}' entry '${manifest.entry}' must use one of ${[...ALLOWED_PLUGIN_ENTRY_EXTS].join(", ")}`,
+        );
+      }
 
       let strategy: ParserStrategy | undefined;
       if (manifest.kind === "parser") {
-        const mod = (await import(pathToFileURL(entryPath).href)) as {
-          default?: unknown;
-          createParserStrategy?: () => ParserStrategy;
-        };
-        const candidate =
-          typeof mod.createParserStrategy === "function"
-            ? mod.createParserStrategy()
-            : typeof mod.default === "function"
-              ? (mod.default as () => ParserStrategy)()
-              : mod.default;
+        let candidate: unknown;
+        try {
+          const mod = (await import(pathToFileURL(entryPath).href)) as {
+            default?: unknown;
+            createParserStrategy?: () => ParserStrategy;
+          };
+          candidate =
+            typeof mod.createParserStrategy === "function"
+              ? mod.createParserStrategy()
+              : typeof mod.default === "function"
+                ? (mod.default as () => ParserStrategy)()
+                : mod.default;
+        } catch (err) {
+          throw new WireError(
+            "INVALID_INPUT",
+            `Failed to load plugin '${manifest.id}' entry '${manifest.entry}': ${err instanceof Error ? err.message : String(err)}`,
+          );
+        }
 
         if (
           !candidate ||
           typeof candidate !== "object" ||
           typeof (candidate as ParserStrategy).id !== "string" ||
+          !Array.isArray((candidate as ParserStrategy).supportedFormats) ||
           typeof (candidate as ParserStrategy).canHandle !== "function" ||
           typeof (candidate as ParserStrategy).parse !== "function"
         ) {
@@ -157,6 +165,11 @@ export class InputPluginRegistry {
           }
           options.parserRegistry.register(strategy, { role: "type-default" });
         }
+      } else if (filterIds && options.parserRegistry) {
+        throw new WireError(
+          "INVALID_INPUT",
+          `Plugin '${manifest.id}' has kind '${manifest.kind}' and cannot be loaded as a parser plugin`,
+        );
       }
 
       const record: LoadedInputPlugin = {

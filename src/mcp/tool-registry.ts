@@ -1,3 +1,5 @@
+import { CORE_CLI_TOOL_BY_MCP_NAME } from "../core/cli-tool-catalog.js";
+
 export interface SelfMcpToolSpec {
   readonly name: string;
   readonly cliCommand: string;
@@ -20,14 +22,18 @@ function pushBool(argv: string[], flag: string, val: unknown): void {
   if (val === true) argv.push(flag);
 }
 
+function catalogDescription(mcpToolName: string): string {
+  return CORE_CLI_TOOL_BY_MCP_NAME.get(mcpToolName)!.description;
+}
+
 /**
- * ApiForge 自身 MCP Server 完整 8 工具注册表（严格 1:1 映射 CLI 命令，零占位）
+ * ApiForge 自身 MCP Server 完整 8 工具注册表（严格 1:1 映射 CLI 命令，与 CORE_CLI_TOOL_CATALOG 共享单一真值）
  */
 export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
   {
     name: "apiforge_parse",
     cliCommand: "parse",
-    description: "Parse documents (PDF, Office, Markdown, HTML, XML, ZIP, media, URLs) into DocumentIR/Markdown/OpenAPI",
+    description: catalogDescription("apiforge_parse"),
     inputSchema: {
       type: "object",
       properties: {
@@ -55,7 +61,7 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
   {
     name: "apiforge_read_code",
     cliCommand: "read-code",
-    description: "Extract ApiSpecIR, api.md, CallGraphIR, and mindmap from TS/JS/Python/Go or graph-fallback codebases",
+    description: catalogDescription("apiforge_read_code"),
     inputSchema: {
       type: "object",
       required: ["entry"],
@@ -84,7 +90,7 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
   {
     name: "apiforge_export_rag",
     cliCommand: "export-rag",
-    description: "Chunk and export API/document artifacts into ChromaDB and/or JSONL RAG bundles offline",
+    description: catalogDescription("apiforge_export_rag"),
     inputSchema: {
       type: "object",
       required: ["input", "output"],
@@ -93,6 +99,8 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
         output: { type: "string" },
         emit: { type: "string", enum: ["chroma", "jsonl", "both"] },
         domain: { type: "string", enum: ["api", "design", "intel"] },
+        chunker: { type: "string", enum: ["adaptive", "module"] },
+        embeddingEngine: { type: "string", enum: ["auto", "noop", "loopback", "local-onnx"] },
         parentChild: { type: "boolean" },
         withRetrievalHints: { type: "boolean" },
       },
@@ -103,6 +111,8 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
       pushOpt(argv, "--output", a.output);
       pushOpt(argv, "--emit", a.emit);
       pushOpt(argv, "--domain", a.domain);
+      pushOpt(argv, "--chunker", a.chunker);
+      pushOpt(argv, "--embedding-engine", a.embeddingEngine);
       pushBool(argv, "--parent-child", a.parentChild);
       pushBool(argv, "--with-retrieval-hints", a.withRetrievalHints);
       return argv;
@@ -111,7 +121,7 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
   {
     name: "apiforge_kb_query",
     cliCommand: "kb query",
-    description: "Query a domain-isolated local knowledge base using weighted RRF with offline BM25 fallback",
+    description: catalogDescription("apiforge_kb_query"),
     inputSchema: {
       type: "object",
       required: ["q"],
@@ -122,6 +132,8 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
         topK: { type: "integer" },
         driver: { type: "string", enum: ["auto", "weknora-lite", "local-sqlite"] },
         db: { type: "string" },
+        embeddingEngine: { type: "string", enum: ["auto", "noop", "loopback", "local-onnx"] },
+        retrieval: { type: "string", enum: ["rrf", "planned", "bm25-memory"] },
       },
     },
     toArgv: (a) => {
@@ -134,19 +146,22 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
       pushOpt(argv, "--top-k", a.topK);
       pushOpt(argv, "--driver", a.driver);
       pushOpt(argv, "--db", a.db);
+      pushOpt(argv, "--embedding-engine", a.embeddingEngine);
+      pushOpt(argv, "--retrieval", a.retrieval);
       return argv;
     },
   },
   {
     name: "apiforge_gen_mock",
     cliCommand: "gen-mock",
-    description: "Generate deterministic 200/4xx/5xx mock suites per OpenAPI endpoint",
+    description: catalogDescription("apiforge_gen_mock"),
     inputSchema: {
       type: "object",
       required: ["input"],
       properties: {
         input: { type: "string" },
         output: { type: "string" },
+        strategy: { type: "string", enum: ["default", "semantic"] },
         enhance: { type: "boolean" },
       },
     },
@@ -154,6 +169,7 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
       const argv = ["gen-mock"];
       pushOpt(argv, "--input", a.input);
       pushOpt(argv, "--output", a.output);
+      pushOpt(argv, "--strategy", a.strategy);
       pushBool(argv, "--enhance", a.enhance);
       return argv;
     },
@@ -161,7 +177,7 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
   {
     name: "apiforge_gen_eval",
     cliCommand: "gen-eval",
-    description: "Generate Python pytest contract suites and optionally execute local smoke verification loop",
+    description: catalogDescription("apiforge_gen_eval"),
     inputSchema: {
       type: "object",
       required: ["input", "output"],
@@ -190,7 +206,7 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
   {
     name: "apiforge_preview",
     cliCommand: "preview",
-    description: "Build a single self-contained offline HTML preview document for an OpenAPI spec",
+    description: catalogDescription("apiforge_preview"),
     inputSchema: {
       type: "object",
       required: ["input"],
@@ -213,7 +229,7 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
   {
     name: "apiforge_package",
     cliCommand: "package",
-    description: "Package target OpenAPI 3.0.3 into SKILL.md, mcp-server.json, and skills-batch.json offline",
+    description: catalogDescription("apiforge_package"),
     inputSchema: {
       type: "object",
       required: ["input", "output"],
@@ -222,6 +238,11 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
         output: { type: "string" },
         name: { type: "string" },
         baseUrl: { type: "string" },
+        template: { type: "string", enum: ["anthropic", "enterprise"] },
+        clients: {
+          type: "array",
+          items: { type: "string", enum: ["claude", "dify", "cline", "continue", "vscode", "all"] },
+        },
         skill: { type: "boolean" },
         mcp: { type: "boolean" },
       },
@@ -232,6 +253,10 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
       pushOpt(argv, "--output", a.output);
       pushOpt(argv, "--name", a.name);
       pushOpt(argv, "--base-url", a.baseUrl);
+      pushOpt(argv, "--template", a.template);
+      if (Array.isArray(a.clients) && a.clients.length > 0) {
+        argv.push(`--clients=${a.clients.map(String).join(",")}`);
+      }
       pushBool(argv, "--skill", a.skill);
       pushBool(argv, "--mcp", a.mcp);
       return argv;

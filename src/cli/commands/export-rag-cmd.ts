@@ -1,12 +1,12 @@
 import path from "node:path";
 import type { NdjsonRecord } from "../../core/envelope.js";
 import { WireError } from "../../core/exit-codes.js";
+import { assertPluginsEnabled, validateStoreId } from "../../core/plugin-guard.js";
 import type {
   CommandContext,
   CommandDefinition,
   CommandDispatcher,
 } from "../../dispatcher/command-dispatcher.js";
-import { assertPluginsEnabled } from "../../ingestion/doc-parser/plugins/plugin-loader.js";
 import {
   type ExportRagResult,
   type RagExportEmit,
@@ -55,6 +55,16 @@ interface ExportRagCliArgs {
 }
 
 const VALID_EMITS: readonly RagExportEmit[] = ["chroma", "jsonl", "both"];
+const VALID_STRATEGIES: readonly NonNullable<ChunkingConfig["strategy"]>[] = [
+  "auto",
+  "endpoint",
+  "model",
+  "heading",
+  "function",
+  "recursive",
+  "legacy",
+  "parent_child",
+];
 
 function parseExportRagArgs(argv: readonly string[]): ExportRagCliArgs {
   const f = parseFlags(
@@ -113,7 +123,16 @@ function parseExportRagArgs(argv: readonly string[]): ExportRagCliArgs {
     ["adaptive", "module"],
     "adaptive",
   );
-  const strategy = f.values.get("--strategy") as ChunkingConfig["strategy"] | undefined;
+  const rawStrategy = f.values.get("--strategy");
+  const strategy =
+    rawStrategy !== undefined
+      ? parseEnumFlag<NonNullable<ChunkingConfig["strategy"]>>(
+          rawStrategy,
+          "--strategy",
+          VALID_STRATEGIES,
+          "auto",
+        )
+      : undefined;
   const usePlugins = f.bools.has("--use-plugins");
   const rawTargetEngine = f.values.get("--target-engine");
   const rawTargetPlugin = f.values.get("--target-plugin");
@@ -138,10 +157,20 @@ function parseExportRagArgs(argv: readonly string[]): ExportRagCliArgs {
           "static-site",
         )
       : undefined;
-  const storeId = f.values.get("--store-id") ?? "default";
+  const rawStoreId = f.values.get("--store-id");
+  const storeId = validateStoreId(rawStoreId ?? "default");
   const targetUrl = f.values.get("--target-url");
-  const targetToken = f.values.get("--target-token");
+  const targetToken =
+    f.values.get("--target-token") ?? process.env.APIFORGE_TARGET_TOKEN?.trim() ?? undefined;
   const datasetId = f.values.get("--dataset-id");
+
+  // 写盘前前置校验目标插件必填参数，避免失败后遗留半成品目录
+  if ((targetPlugin === "dify" || targetPlugin === "ragflow") && (!targetUrl || !datasetId)) {
+    throw new WireError(
+      "INVALID_ARGUMENT",
+      `--target-plugin ${targetPlugin} requires --target-url <url> and --dataset-id <id>`,
+    );
+  }
 
   return {
     inputPath,
@@ -271,12 +300,8 @@ export const exportRagCommand: CommandDefinition<Record<string, unknown>> = {
         workdir,
         outputDir: safeOutput,
         chunks: res.chunks,
-        embeddingResult: {
-          modelId: res.embeddingModelId,
-          dimensions: 0,
-          embeddings: null,
-          degraded: res.degraded,
-        },
+        embeddingResult: res.embeddingResult,
+        usePlugins: parsed.usePlugins,
       });
       writtenFiles.push(engineOut.writtenPath);
       payload.targetEngineResult = engineOut;
@@ -288,23 +313,19 @@ export const exportRagCommand: CommandDefinition<Record<string, unknown>> = {
         outputDir: path.join(safeOutput, "site"),
         workdir,
         chunks: res.chunks,
+        usePlugins: parsed.usePlugins,
       });
       writtenFiles.push(siteOut.indexPath, siteOut.manifestPath);
       payload.targetPluginResult = siteOut;
     } else if (parsed.targetPlugin === "dify" || parsed.targetPlugin === "ragflow") {
-      if (!parsed.targetUrl || !parsed.datasetId) {
-        throw new WireError(
-          "INVALID_ARGUMENT",
-          `--target-plugin ${parsed.targetPlugin} requires --target-url <url> and --dataset-id <id>`,
-        );
-      }
       const plugin =
         parsed.targetPlugin === "dify" ? new DifyOutputPlugin() : new RagflowOutputPlugin();
       payload.targetPluginResult = await plugin.push({
-        baseUrl: parsed.targetUrl,
-        datasetId: parsed.datasetId,
+        baseUrl: parsed.targetUrl!,
+        datasetId: parsed.datasetId!,
         documentName: path.basename(safeInput),
         chunks: res.chunks,
+        usePlugins: parsed.usePlugins,
         ...(parsed.targetToken ? { apiToken: parsed.targetToken } : {}),
       });
     }
