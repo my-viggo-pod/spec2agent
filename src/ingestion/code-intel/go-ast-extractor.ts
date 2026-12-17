@@ -1,20 +1,16 @@
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { WireError } from "../../core/exit-codes.js";
+import { resolvePackageRoot } from "../../core/package-root.js";
 import { SubprocessRunner } from "../../runtime/subprocess-runner.js";
 import type { AstExtractionResult } from "./types.js";
-
-function repoRoot(): string {
-  return path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
-}
 
 function resolveGoWorkerTarget(): { command: string; args: string[] } {
   const envBin = process.env.APIFORGE_GO_AST_BIN?.trim();
   if (envBin && fs.existsSync(envBin)) {
     return { command: envBin, args: [] };
   }
-  const root = repoRoot();
+  const root = resolvePackageRoot();
   const compiled = path.join(root, ".tools/bin/go-ast-extractor");
   if (fs.existsSync(compiled)) {
     return { command: compiled, args: [] };

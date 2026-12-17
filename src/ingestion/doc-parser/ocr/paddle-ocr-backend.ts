@@ -1,17 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { WireError } from "../../../core/exit-codes.js";
+import { resolvePackageRoot } from "../../../core/package-root.js";
 import { SubprocessRunner } from "../../../runtime/subprocess-runner.js";
 import type { OcrBackend, OcrPageRequest, OcrPageResult } from "../types.js";
 
-function resolveRepoRoot(): string {
-  const currentFile = fileURLToPath(import.meta.url);
-  return path.resolve(path.dirname(currentFile), "../../../..");
-}
-
 function resolvePaddleWorkerScript(): string {
-  const root = resolveRepoRoot();
+  const root = resolvePackageRoot();
   const srcPath = path.join(root, "src/ingestion/doc-parser/workers/paddleocr_worker.py");
   if (fs.existsSync(srcPath)) {
     return srcPath;
@@ -63,7 +58,7 @@ export class PaddleOcrSubprocessBackend implements OcrBackend {
     }
 
     const envCmd = process.env.APIFORGE_OCR_CMD?.trim();
-    const repoRoot = resolveRepoRoot();
+    const repoRoot = resolvePackageRoot();
     let command: string;
     let args: string[];
 

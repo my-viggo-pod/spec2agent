@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { WireError } from "../../../core/exit-codes.js";
+import { resolvePackageRoot } from "../../../core/package-root.js";
 import { validateDocumentIR, type DocumentPage } from "../../../ir/document-ir.js";
 import { computeContentHash } from "../../../ir/hash.js";
 import { SubprocessRunner } from "../../../runtime/subprocess-runner.js";
@@ -59,9 +59,7 @@ function resolveBinary(envKey: string, binaryName: string): string {
   if (fromEnv && fromEnv.length > 0) {
     return fromEnv;
   }
-  const currentFile = fileURLToPath(import.meta.url);
-  const repoRoot = path.resolve(path.dirname(currentFile), "../../../..");
-  const localTool = path.join(repoRoot, ".tools", "bin", binaryName);
+  const localTool = path.join(resolvePackageRoot(), ".tools", "bin", binaryName);
   if (fs.existsSync(localTool)) {
     return localTool;
   }

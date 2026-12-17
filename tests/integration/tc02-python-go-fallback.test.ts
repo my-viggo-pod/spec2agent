@@ -86,7 +86,8 @@ describe("TC-02 Python/Go AST & Non-Native Graph Fallback", () => {
     expect(r.stderr).toBe("");
     expect(r.json.data.lang).toBe("python");
     const spec = validateApiSpecIR(r.json.data.apiSpec);
-    expect(spec.components?.schemas?.Pet).toBeDefined();
+    const pySchemas = spec.components?.schemas as Record<string, unknown> | undefined;
+    expect(pySchemas?.Pet).toBeDefined();
     expect(spec.paths["/pets/{pet_id}"]?.get?.operationId).toBe("get_pet");
     // .pyi 优先：pet_id 为 string，include_owner 为 boolean，返回 Pet ref
     const getParams = spec.paths["/pets/{pet_id}"]?.get?.parameters as Array<Record<string, unknown>>;
@@ -151,7 +152,8 @@ describe("TC-02 Python/Go AST & Non-Native Graph Fallback", () => {
     expect(r.stderr).toBe("");
     expect(r.json.data.lang).toBe("go");
     const spec = validateApiSpecIR(r.json.data.apiSpec);
-    const orderSchema = spec.components?.schemas?.Order as {
+    const goSchemas = spec.components?.schemas as Record<string, unknown> | undefined;
+    const orderSchema = goSchemas?.Order as {
       properties?: Record<string, unknown>;
       required?: string[];
     };

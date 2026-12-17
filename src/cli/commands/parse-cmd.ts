@@ -15,6 +15,7 @@ import type {
   ParseEmitFormat,
   ParsePipelineResult,
 } from "../../ingestion/doc-parser/types.js";
+import { parseEnumFlag, parseFlags } from "./arg-utils.js";
 
 interface ParseCliArgs {
   readonly inputPath: string;
@@ -26,101 +27,28 @@ interface ParseCliArgs {
   readonly preferEngine?: string;
 }
 
-const VALID_EMITS = new Set<ParseEmitFormat>(["markdown", "ir", "openapi"]);
-const VALID_OCR_MODES = new Set<OcrMode>(["auto", "force", "off"]);
-
-function readFlagValue(
-  argv: readonly string[],
-  index: number,
-  flag: string,
-): { value: string; nextIndex: number } {
-  const token = argv[index]!;
-  const eqIdx = token.indexOf("=");
-  if (eqIdx > 0) {
-    return { value: token.slice(eqIdx + 1), nextIndex: index };
-  }
-  const next = argv[index + 1];
-  if (next === undefined || next.startsWith("-")) {
-    throw new WireError("INVALID_ARGUMENT", `Flag '${flag}' requires a value`);
-  }
-  return { value: next, nextIndex: index + 1 };
-}
+const VALID_EMITS: readonly ParseEmitFormat[] = ["markdown", "ir", "openapi"];
+const VALID_OCR_MODES: readonly OcrMode[] = ["auto", "force", "off"];
 
 function parseParseArgs(argv: readonly string[]): ParseCliArgs {
-  let inputPath: string | undefined;
-  let emit: ParseEmitFormat = "ir";
-  let ocrMode: OcrMode = "auto";
-  let outputDir: string | undefined;
-  let preferEngine: string | undefined;
-  let sourceUrl: string | undefined;
-  let enhance = false;
-
-  for (let i = 0; i < argv.length; i += 1) {
-    const token = argv[i]!;
-    if (token === "--input" || token === "-i" || token.startsWith("--input=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--input");
-      inputPath = value;
-      i = nextIndex;
-      continue;
-    }
-    if (token.startsWith("-i") && token.length > 2) {
-      inputPath = token.slice(2);
-      continue;
-    }
-    if (token === "--url" || token.startsWith("--url=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--url");
-      sourceUrl = value;
-      i = nextIndex;
-      continue;
-    }
-    if (token === "--enhance") {
-      enhance = true;
-      continue;
-    }
-    if (token === "--emit" || token.startsWith("--emit=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--emit");
-      if (!VALID_EMITS.has(value as ParseEmitFormat)) {
-        throw new WireError(
-          "INVALID_ARGUMENT",
-          `Invalid --emit '${value}'. Expected markdown, ir, or openapi`,
-        );
-      }
-      emit = value as ParseEmitFormat;
-      i = nextIndex;
-      continue;
-    }
-    if (token === "--ocr" || token.startsWith("--ocr=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--ocr");
-      if (!VALID_OCR_MODES.has(value as OcrMode)) {
-        throw new WireError(
-          "INVALID_ARGUMENT",
-          `Invalid --ocr '${value}'. Expected auto, force, or off`,
-        );
-      }
-      ocrMode = value as OcrMode;
-      i = nextIndex;
-      continue;
-    }
-    if (token === "--output" || token === "-o" || token.startsWith("--output=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--output");
-      outputDir = value;
-      i = nextIndex;
-      continue;
-    }
-    if (token.startsWith("-o") && token.length > 2) {
-      outputDir = token.slice(2);
-      continue;
-    }
-    if (token === "--prefer-engine" || token.startsWith("--prefer-engine=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--prefer-engine");
-      preferEngine = value;
-      i = nextIndex;
-      continue;
-    }
-    throw new WireError("INVALID_ARGUMENT", `Unknown flag '${token}' for parse`, {
+  const f = parseFlags(
+    argv,
+    {
+      value: ["--input", "--url", "--emit", "--ocr", "--output", "--prefer-engine"],
+      bool: ["--enhance"],
+      aliases: { "-i": "--input", "-o": "--output" },
       hint: "Usage: api-forge parse (--input <path> | --url <http(s)://...>) [--emit markdown|ir|openapi] [--ocr auto|force|off] [--output <dir>] [--prefer-engine <id>] [--enhance]",
-    });
-  }
+    },
+    "parse",
+  );
+
+  const inputPath = f.values.get("--input");
+  const sourceUrl = f.values.get("--url");
+  const emit = parseEnumFlag(f.values.get("--emit"), "--emit", VALID_EMITS, "ir");
+  const ocrMode = parseEnumFlag(f.values.get("--ocr"), "--ocr", VALID_OCR_MODES, "auto");
+  const outputDir = f.values.get("--output");
+  const preferEngine = f.values.get("--prefer-engine");
+  const enhance = f.bools.has("--enhance");
 
   if (sourceUrl !== undefined && inputPath !== undefined) {
     throw new WireError("INVALID_ARGUMENT", "--input and --url are mutually exclusive");

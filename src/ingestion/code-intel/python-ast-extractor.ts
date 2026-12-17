@@ -1,12 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { WireError } from "../../core/exit-codes.js";
+import { resolvePackageRoot } from "../../core/package-root.js";
 import { SubprocessRunner } from "../../runtime/subprocess-runner.js";
 import type { AstExtractionResult } from "./types.js";
 
 function resolvePythonAstWorker(): string {
-  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+  const root = resolvePackageRoot();
   for (const base of ["src", "dist"]) {
     const candidate = path.join(root, base, "ingestion/code-intel/workers/python_ast_worker.py");
     if (fs.existsSync(candidate)) return candidate;

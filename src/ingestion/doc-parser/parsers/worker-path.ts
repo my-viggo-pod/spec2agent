@@ -1,10 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { WireError } from "../../../core/exit-codes.js";
+import { resolvePackageRoot } from "../../../core/package-root.js";
 
 export function resolveWorkerScript(name: string): string {
-  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
+  const root = resolvePackageRoot();
   for (const base of ["src", "dist"]) {
     const candidate = path.join(root, base, "ingestion/doc-parser/workers", name);
     if (fs.existsSync(candidate)) return candidate;

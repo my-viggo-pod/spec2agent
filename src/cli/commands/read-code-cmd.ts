@@ -12,6 +12,7 @@ import type {
   CodeIntelLang,
   ReadCodeResult,
 } from "../../ingestion/code-intel/types.js";
+import { parseEnumFlag, parseFlags } from "./arg-utils.js";
 
 interface ReadCodeCliArgs {
   readonly entryPath: string;
@@ -23,102 +24,37 @@ interface ReadCodeCliArgs {
   readonly outDir?: string;
 }
 
-const VALID_LANGS = new Set<CodeIntelLang>(["ts", "js", "python", "go", "auto", "other"]);
-const VALID_EMITS = new Set<CodeIntelEmitFormat>(["openapi", "md", "all"]);
-
-function readFlagValue(
-  argv: readonly string[],
-  index: number,
-  flag: string,
-): { value: string; nextIndex: number } {
-  const token = argv[index]!;
-  const eqIdx = token.indexOf("=");
-  if (eqIdx > 0) {
-    return { value: token.slice(eqIdx + 1), nextIndex: index };
-  }
-  const next = argv[index + 1];
-  if (next === undefined || next.startsWith("-")) {
-    throw new WireError("INVALID_ARGUMENT", `Flag '${flag}' requires a value`);
-  }
-  return { value: next, nextIndex: index + 1 };
-}
+const VALID_LANGS: readonly CodeIntelLang[] = ["ts", "js", "python", "go", "auto", "other"];
+const VALID_EMITS: readonly CodeIntelEmitFormat[] = ["openapi", "md", "all"];
 
 function parseReadCodeArgs(argv: readonly string[]): ReadCodeCliArgs {
-  let entryPath: string | undefined;
-  let lang: CodeIntelLang = "auto";
-  let emit: CodeIntelEmitFormat = "all";
-  let withCallGraph = false;
-  let withMindmap = false;
-  let outFile: string | undefined;
-  let outDir: string | undefined;
-
-  for (let i = 0; i < argv.length; i += 1) {
-    const token = argv[i]!;
-    if (token === "--entry" || token.startsWith("--entry=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--entry");
-      entryPath = value;
-      i = nextIndex;
-      continue;
-    }
-    if (token === "--lang" || token.startsWith("--lang=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--lang");
-      const normalized = value === "py" ? "python" : value;
-      if (!VALID_LANGS.has(normalized as CodeIntelLang)) {
-        throw new WireError(
-          "INVALID_ARGUMENT",
-          `Invalid --lang '${value}'. Expected ts, js, python, go, auto, or other`,
-        );
-      }
-      lang = normalized as CodeIntelLang;
-      i = nextIndex;
-      continue;
-    }
-    if (token === "--emit" || token.startsWith("--emit=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--emit");
-      if (!VALID_EMITS.has(value as CodeIntelEmitFormat)) {
-        throw new WireError(
-          "INVALID_ARGUMENT",
-          `Invalid --emit '${value}'. Expected openapi, md, or all`,
-        );
-      }
-      emit = value as CodeIntelEmitFormat;
-      i = nextIndex;
-      continue;
-    }
-    if (token === "--with-call-graph") {
-      withCallGraph = true;
-      continue;
-    }
-    if (token === "--no-call-graph") {
-      withCallGraph = false;
-      continue;
-    }
-    if (token === "--with-mindmap") {
-      withMindmap = true;
-      continue;
-    }
-    if (token === "--out" || token.startsWith("--out=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--out");
-      outFile = value;
-      i = nextIndex;
-      continue;
-    }
-    if (token === "--out-dir" || token.startsWith("--out-dir=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--out-dir");
-      outDir = value;
-      i = nextIndex;
-      continue;
-    }
-    throw new WireError("INVALID_ARGUMENT", `Unknown flag '${token}' for read-code`, {
+  const f = parseFlags(
+    argv,
+    {
+      value: ["--entry", "--lang", "--emit", "--out", "--out-dir"],
+      bool: ["--with-call-graph", "--no-call-graph", "--with-mindmap"],
       hint: "Usage: api-forge read-code --entry <path> [--lang ts|js|python|go|auto|other] [--emit openapi|md|all] [--with-call-graph|--no-call-graph] [--with-mindmap] [--out <file>] [--out-dir <dir>]",
-    });
-  }
+    },
+    "read-code",
+  );
 
+  const entryPath = f.values.get("--entry");
   if (!entryPath || entryPath.trim().length === 0) {
     throw new WireError("INVALID_ARGUMENT", "Missing required --entry <path>", {
       hint: "Usage: api-forge read-code --entry src/main.ts --json",
     });
   }
+
+  const rawLang = f.values.get("--lang");
+  const normalizedLang = rawLang === "py" ? "python" : rawLang;
+  const lang = parseEnumFlag(normalizedLang, "--lang", VALID_LANGS, "auto");
+  const emit = parseEnumFlag(f.values.get("--emit"), "--emit", VALID_EMITS, "all");
+  const withCallGraph =
+    f.bools.has("--with-call-graph") &&
+    argv.lastIndexOf("--with-call-graph") > argv.lastIndexOf("--no-call-graph");
+  const withMindmap = f.bools.has("--with-mindmap");
+  const outFile = f.values.get("--out");
+  const outDir = f.values.get("--out-dir");
 
   return {
     entryPath,

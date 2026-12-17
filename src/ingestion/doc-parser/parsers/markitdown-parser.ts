@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { WireError } from "../../../core/exit-codes.js";
+import { resolvePackageRoot } from "../../../core/package-root.js";
 import { SubprocessRunner } from "../../../runtime/subprocess-runner.js";
 import type { DocumentFormat } from "../../../ir/document-ir.js";
 import type { ParserStrategy, ParserStrategyOutput, ParseRequest } from "../types.js";
@@ -9,14 +9,10 @@ import { resolveWorkerScript } from "./worker-path.js";
 import { buildDocumentFromMarkdown, sha256OfFile } from "./shared.js";
 import { createHash } from "node:crypto";
 
-function repoRoot(): string {
-  return path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
-}
-
 export function resolveMarkitdownPython(): string {
   const fromEnv = process.env.APIFORGE_MARKITDOWN_PYTHON?.trim();
   if (fromEnv) return fromEnv;
-  const venv = path.join(repoRoot(), ".tools/venv-markitdown/bin/python");
+  const venv = path.join(resolvePackageRoot(), ".tools/venv-markitdown/bin/python");
   return fs.existsSync(venv) ? venv : "python3";
 }
 

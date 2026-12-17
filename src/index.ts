@@ -26,6 +26,7 @@ export {
   assertWithinWorkdir,
   resolveRealPathWithSymlinks,
 } from "./core/workdir-guard.js";
+export { resolvePackageRoot } from "./core/package-root.js";
 export { parseBridgeInput, validateSchema } from "./core/schema-validation.js";
 export {
   CommandDispatcher,

@@ -6,16 +6,16 @@ import type {
   CommandDefinition,
   CommandDispatcher,
 } from "../../dispatcher/command-dispatcher.js";
-import { generatePytestSuite } from "../../verification/eval-generator.js";
-import { DefaultMockGenStrategy } from "../../verification/mock-generator.js";
-import { loadApiSpecFile } from "../../verification/schema-resolver.js";
-import { runSmokeLoop } from "../../verification/smoke-runner.js";
 import {
   DEFAULT_GATE_SMOKE_RETRIES,
+  DefaultMockGenStrategy,
+  generatePytestSuite,
+  loadApiSpecFile,
+  runSmokeLoop,
   type EvalTarget,
   type GateMode,
   type SmokeReport,
-} from "../../verification/types.js";
+} from "../../verification/index.js";
 import { parseFlags, parseIntFlag } from "./arg-utils.js";
 
 export const genEvalCommand: CommandDefinition<Record<string, unknown>> = {

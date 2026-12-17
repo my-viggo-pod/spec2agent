@@ -7,24 +7,15 @@ import type {
   CommandDefinition,
   CommandDispatcher,
 } from "../../dispatcher/command-dispatcher.js";
-import { DefaultMockGenStrategy } from "../../verification/mock-generator.js";
-import { startLocalMockServer } from "../../verification/mock-server.js";
-import { buildOfflinePreviewHtml } from "../../verification/preview-builder.js";
-import { loadApiSpecFile } from "../../verification/schema-resolver.js";
-import { DEFAULT_PREVIEW_SERVE_PORT, type PreviewCategoryMap } from "../../verification/types.js";
-import { parseFlags, parseIntFlag } from "./arg-utils.js";
-
-async function waitForShutdownSignal(): Promise<void> {
-  await new Promise<void>((resolve) => {
-    const onStop = () => {
-      process.off("SIGINT", onStop);
-      process.off("SIGTERM", onStop);
-      resolve();
-    };
-    process.on("SIGINT", onStop);
-    process.on("SIGTERM", onStop);
-  });
-}
+import {
+  DEFAULT_PREVIEW_SERVE_PORT,
+  DefaultMockGenStrategy,
+  buildOfflinePreviewHtml,
+  loadApiSpecFile,
+  startLocalMockServer,
+  type PreviewCategoryMap,
+} from "../../verification/index.js";
+import { parseFlags, parseIntFlag, waitForShutdownSignal } from "./arg-utils.js";
 
 export const previewCommand: CommandDefinition<Record<string, unknown>> = {
   name: "preview",

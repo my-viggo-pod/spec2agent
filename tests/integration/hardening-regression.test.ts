@@ -182,9 +182,9 @@ describe("Wave H1-H4 Security, Pattern & Test-Gap Hardening Regressions", () => 
       beforeExecute(ctx) {
         seenCommands.push(ctx.command);
       },
-      transformOutput(data) {
+      transformOutput<T>(data: T): T {
         if (data && typeof data === "object" && !Array.isArray(data)) {
-          return { ...(data as Record<string, unknown>), hookInjected: true };
+          return { ...(data as Record<string, unknown>), hookInjected: true } as T;
         }
         return data;
       },
@@ -399,13 +399,13 @@ describe("Wave H1-H4 Security, Pattern & Test-Gap Hardening Regressions", () => 
     closables.push(() => new Promise<void>((r) => embSrv.close(() => r())));
     const embPort = (embSrv.address() as { port: number }).port;
 
-    expect(() => new LoopbackEmbeddingStrategy({ baseUrl: "http://user:pw@127.0.0.1:11434/v1" })).toThrow();
-    const okOllama = await new LoopbackEmbeddingStrategy({ baseUrl: `http://127.0.0.1:${embPort}/ollama` }).embedBatch({ texts: ["hi"] });
+    expect(() => new LoopbackEmbeddingStrategy({ baseUrl: "http://user:pw@127.0.0.1:11434/v1", modelId: "m1" })).toThrow();
+    const okOllama = await new LoopbackEmbeddingStrategy({ baseUrl: `http://127.0.0.1:${embPort}/ollama`, modelId: "m1" }).embedBatch({ texts: ["hi"] });
     expect(okOllama.embeddings).toEqual([[1, 0]]);
-    const degradedEmb = await new LoopbackEmbeddingStrategy({ baseUrl: `http://127.0.0.1:${embPort}/fail`, allowDegradeOnError: true }).embedBatch({ texts: ["hi"] });
+    const degradedEmb = await new LoopbackEmbeddingStrategy({ baseUrl: `http://127.0.0.1:${embPort}/fail`, modelId: "m1", allowDegradeOnError: true }).embedBatch({ texts: ["hi"] });
     expect(degradedEmb.degraded).toBe("bm25");
     await expect(
-      new LoopbackEmbeddingStrategy({ baseUrl: `http://127.0.0.1:${embPort}/fail`, allowDegradeOnError: false }).embedBatch({ texts: ["hi"] }),
+      new LoopbackEmbeddingStrategy({ baseUrl: `http://127.0.0.1:${embPort}/fail`, modelId: "m1", allowDegradeOnError: false }).embedBatch({ texts: ["hi"] }),
     ).rejects.toThrow();
 
     // LocalSqliteFtsDriver 边界 + runRecallTest 非法 --top-k
@@ -427,7 +427,7 @@ describe("Wave H1-H4 Security, Pattern & Test-Gap Hardening Regressions", () => 
     const huge = await dbDriver.searchCandidates({ domain: "design", query: "heading ".repeat(800), limit: 5 });
     expect(huge.keyword.length).toBeGreaterThan(0);
     await expect(dbDriver.reparse("missing-id", new NoopBm25EmbeddingStrategy(), new AdaptiveChunkingStrategy())).rejects.toThrow();
-    await expect(dbDriver.sync("design", tmp, "-5", new NoopBm25EmbeddingStrategy(), new AdaptiveChunkingStrategy())).rejects.toThrow();
+    await expect(dbDriver.sync("design", tmp, "-5")).rejects.toThrow();
     await expect(runRecallTest({ driver: dbDriver, domain: "design", dataset: [], topK: 0 })).rejects.toThrow(/--top-k/);
     await expect(runRecallTest({ driver: dbDriver, domain: "design", dataset: [], topK: -3 })).rejects.toThrow(/--top-k/);
   });

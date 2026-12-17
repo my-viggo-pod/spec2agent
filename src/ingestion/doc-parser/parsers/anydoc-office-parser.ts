@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { WireError } from "../../../core/exit-codes.js";
+import { resolvePackageRoot } from "../../../core/package-root.js";
 import { validateDocumentIR, type DocumentFormat } from "../../../ir/document-ir.js";
 import { computeContentHash } from "../../../ir/hash.js";
 import { SubprocessRunner } from "../../../runtime/subprocess-runner.js";
@@ -32,20 +32,12 @@ const OFFICE_FORMATS: readonly DocumentFormat[] = [
 const OFFICE_FORMAT_SET = new Set<string>(OFFICE_FORMATS);
 
 function resolveAnydocWorkerPath(): string {
-  const currentFile = fileURLToPath(import.meta.url);
-  const currentDir = path.dirname(currentFile);
-  // 编译后路径位于 dist/ingestion/doc-parser/parsers/，worker 位于 ../workers/anydoc-worker.js
-  const distCandidate = path.resolve(currentDir, "../workers/anydoc-worker.js");
-  if (fs.existsSync(distCandidate)) {
-    return distCandidate;
-  }
-  // 兼容源码直跑（例如 vitest tsx/vite 加载时，dist 下可能已预先构建或相对路径回溯）
-  const repoDistCandidate = path.resolve(
-    currentDir,
-    "../../../../dist/ingestion/doc-parser/workers/anydoc-worker.js",
+  const candidate = path.join(
+    resolvePackageRoot(),
+    "dist/ingestion/doc-parser/workers/anydoc-worker.js",
   );
-  if (fs.existsSync(repoDistCandidate)) {
-    return repoDistCandidate;
+  if (fs.existsSync(candidate)) {
+    return candidate;
   }
   throw new WireError(
     "PARSE_FAILED",

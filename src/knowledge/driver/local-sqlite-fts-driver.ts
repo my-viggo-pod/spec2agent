@@ -1,7 +1,3 @@
-import fs from "node:fs";
-import fsp from "node:fs/promises";
-import { createRequire } from "node:module";
-import path from "node:path";
 import { pathToFileURL } from "node:url";
 import type { DatabaseSync as DatabaseSyncType } from "node:sqlite";
 import { WireError } from "../../core/exit-codes.js";
@@ -9,43 +5,22 @@ import { assertWithinWorkdir } from "../../core/workdir-guard.js";
 import { computeContentHash } from "../../ir/hash.js";
 import { validateChunkTypesForDomain } from "../types.js";
 import type {
-  DomainContent,
-  SearchCandidate,
-  SearchCandidatesResult,
-  SearchRequest,
   ChunkingStrategy,
   ChunkRecord,
+  DomainContent,
   EmbeddingStrategy,
   IngestDocumentInput,
   IngestResult,
   ParseStatus,
   ProcessConfig,
   RagEngineDriver,
+  SearchCandidatesResult,
+  SearchRequest,
   SyncResult,
 } from "../types.js";
-
-let cachedSqliteModule: typeof import("node:sqlite") | undefined;
-
-function loadSqliteModule(): typeof import("node:sqlite") {
-  if (cachedSqliteModule) return cachedSqliteModule;
-  const require = createRequire(import.meta.url);
-  // 抑制 Node v22 首次加载 node:sqlite 往 stderr 注入的 ExperimentalWarning，保持 CLI Wire stderr 纯净
-  const originalEmitWarning = process.emitWarning.bind(process);
-  process.emitWarning = ((warning: unknown, ...rest: unknown[]) => {
-    const msg = typeof warning === "string" ? warning : String((warning as Error)?.message ?? warning);
-    const kind = typeof rest[0] === "string" ? rest[0] : (rest[0] as { type?: string } | undefined)?.type;
-    if ((kind === "ExperimentalWarning" || msg.includes("ExperimentalWarning")) && msg.includes("SQLite")) {
-      return;
-    }
-    return (originalEmitWarning as (...args: unknown[]) => void)(warning, ...rest);
-  }) as typeof process.emitWarning;
-  try {
-    cachedSqliteModule = require("node:sqlite") as typeof import("node:sqlite");
-    return cachedSqliteModule;
-  } finally {
-    process.emitWarning = originalEmitWarning;
-  }
-}
+import { ensureKnowledgeBase, openLocalSqliteDb } from "./sqlite-schema.js";
+import { listLocalDomainContent, searchLocalCandidates } from "./sqlite-search.js";
+import { syncDomainIncrements } from "./sqlite-sync.js";
 
 /**
  * 基于 Node 22 原生 node:sqlite + FTS5 的零 Docker 个人默认 RAG 存储与增量同步驱动
@@ -63,85 +38,8 @@ export class LocalSqliteFtsDriver implements RagEngineDriver {
 
   private getDb(): DatabaseSyncType {
     if (this.db) return this.db;
-    fs.mkdirSync(path.dirname(this.dbPath), { recursive: true });
-    const { DatabaseSync } = loadSqliteModule();
-    const db = new DatabaseSync(this.dbPath);
-    db.exec(`
-      PRAGMA journal_mode = WAL;
-      CREATE TABLE IF NOT EXISTS knowledge_bases (
-        id TEXT PRIMARY KEY,
-        domain TEXT NOT NULL UNIQUE,
-        embedding_model_id TEXT,
-        created_at TEXT NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS documents (
-        id TEXT PRIMARY KEY,
-        kb_id TEXT NOT NULL,
-        domain TEXT NOT NULL,
-        source_path TEXT NOT NULL,
-        content_hash TEXT NOT NULL,
-        raw_content TEXT NOT NULL,
-        parse_status TEXT NOT NULL,
-        process_config_json TEXT NOT NULL,
-        embedding_model_id TEXT,
-        degraded TEXT,
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL,
-        UNIQUE(domain, content_hash)
-      );
-      CREATE TABLE IF NOT EXISTS chunks (
-        id TEXT PRIMARY KEY,
-        doc_id TEXT NOT NULL,
-        domain TEXT NOT NULL,
-        chunk_index INTEGER NOT NULL,
-        chunk_type TEXT NOT NULL,
-        text TEXT NOT NULL,
-        token_count INTEGER NOT NULL,
-        metadata_json TEXT NOT NULL,
-        embedding_json TEXT,
-        parent_chunk_id TEXT
-      );
-      CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
-        chunk_id UNINDEXED,
-        domain UNINDEXED,
-        text
-      );
-      CREATE TABLE IF NOT EXISTS sync_events (
-        seq INTEGER PRIMARY KEY AUTOINCREMENT,
-        domain TEXT NOT NULL,
-        doc_id TEXT NOT NULL,
-        action TEXT NOT NULL,
-        content_hash TEXT NOT NULL,
-        created_at TEXT NOT NULL
-      );
-    `);
-    this.db = db;
-    return db;
-  }
-
-  private ensureKnowledgeBase(
-    db: DatabaseSyncType,
-    domain: string,
-    embeddingModelId?: string,
-  ): string {
-    const existing = db
-      .prepare("SELECT id, embedding_model_id FROM knowledge_bases WHERE domain = ?")
-      .get(domain) as { id: string; embedding_model_id: string | null } | undefined;
-
-    if (existing) {
-      if (embeddingModelId && existing.embedding_model_id !== embeddingModelId) {
-        db.prepare(
-          "UPDATE knowledge_bases SET embedding_model_id = ? WHERE id = ?",
-        ).run(embeddingModelId, existing.id);
-      }
-      return existing.id;
-    }
-
-    const kbId = `kb-${domain}`;
-    db.prepare(
-      "INSERT INTO knowledge_bases (id, domain, embedding_model_id, created_at) VALUES (?, ?, ?, ?)",
-    ).run(kbId, domain, embeddingModelId ?? null, new Date().toISOString());
-    return kbId;
+    this.db = openLocalSqliteDb(this.dbPath);
+    return this.db;
   }
 
   public async ingest(
@@ -157,11 +55,7 @@ export class LocalSqliteFtsDriver implements RagEngineDriver {
         : JSON.stringify(input.rawContent);
     const contentHash = computeContentHash(input.rawContent);
     const db = this.getDb();
-    const kbId = this.ensureKnowledgeBase(
-      db,
-      input.domain,
-      input.processConfig.embeddingModelId,
-    );
+    const kbId = ensureKnowledgeBase(db, input.domain, input.processConfig.embeddingModelId);
 
     const existing = db
       .prepare(
@@ -218,9 +112,10 @@ export class LocalSqliteFtsDriver implements RagEngineDriver {
         now,
       );
     } else {
-      db.prepare(
-        "UPDATE documents SET parse_status = 'parsing', updated_at = ? WHERE id = ?",
-      ).run(now, docId);
+      db.prepare("UPDATE documents SET parse_status = 'parsing', updated_at = ? WHERE id = ?").run(
+        now,
+        docId,
+      );
     }
 
     return this.executeChunkAndPersist({
@@ -278,9 +173,10 @@ export class LocalSqliteFtsDriver implements RagEngineDriver {
       }
     }
 
-    db.prepare(
-      "UPDATE documents SET parse_status = 'parsing', updated_at = ? WHERE id = ?",
-    ).run(new Date().toISOString(), docId);
+    db.prepare("UPDATE documents SET parse_status = 'parsing', updated_at = ? WHERE id = ?").run(
+      new Date().toISOString(),
+      docId,
+    );
 
     return this.executeChunkAndPersist({
       db,
@@ -322,16 +218,12 @@ export class LocalSqliteFtsDriver implements RagEngineDriver {
         rawProv && typeof rawProv.snapshotPath === "string"
           ? pathToFileURL(rawProv.snapshotPath).href
           : undefined;
-      const splitOut = params.chunker.splitWithDiagnostics(
-        params.rawContent,
-        params.sourcePath,
-        {
-          domain,
-          strategy: processConfig.strategy,
-          parentChild: processConfig.parentChild,
-          withRetrievalHints: processConfig.withRetrievalHints ?? true,
-        },
-      );
+      const splitOut = params.chunker.splitWithDiagnostics(params.rawContent, params.sourcePath, {
+        domain,
+        strategy: processConfig.strategy,
+        parentChild: processConfig.parentChild,
+        withRetrievalHints: processConfig.withRetrievalHints ?? true,
+      });
 
       let chunks: readonly ChunkRecord[] = splitOut.chunks;
       if (processConfig.chunkTypes && processConfig.chunkTypes.length > 0) {
@@ -344,9 +236,7 @@ export class LocalSqliteFtsDriver implements RagEngineDriver {
 
       const embOut = await params.embeddingStrategy.embedBatch({
         texts: chunks.map((c) => c.text),
-        ...(processConfig.embeddingModelId
-          ? { modelId: processConfig.embeddingModelId }
-          : {}),
+        ...(processConfig.embeddingModelId ? { modelId: processConfig.embeddingModelId } : {}),
       });
 
       const now = new Date().toISOString();
@@ -374,7 +264,7 @@ export class LocalSqliteFtsDriver implements RagEngineDriver {
         for (let i = 0; i < chunks.length; i += 1) {
           const c = chunks[i]!;
           const chunkPk = `${docId}::${i}::${c.contentHash.slice("sha256:".length, "sha256:".length + 8)}`;
-          const vec = embOut.embeddings ? embOut.embeddings[i] ?? null : null;
+          const vec = embOut.embeddings ? (embOut.embeddings[i] ?? null) : null;
           const meta = {
             ...(snapshotUrl ? { snapshotUrl } : {}),
             sourcePath: c.sourcePath,
@@ -426,14 +316,13 @@ export class LocalSqliteFtsDriver implements RagEngineDriver {
         reparsed: params.reparsed,
         processConfig,
         degraded: embOut.degraded,
-        ...(embOut.degradedReason !== undefined
-          ? { degradedReason: embOut.degradedReason }
-          : {}),
+        ...(embOut.degradedReason !== undefined ? { degradedReason: embOut.degradedReason } : {}),
       };
     } catch (err) {
-      db.prepare(
-        "UPDATE documents SET parse_status = 'failed', updated_at = ? WHERE id = ?",
-      ).run(new Date().toISOString(), docId);
+      db.prepare("UPDATE documents SET parse_status = 'failed', updated_at = ? WHERE id = ?").run(
+        new Date().toISOString(),
+        docId,
+      );
       throw err;
     }
   }
@@ -443,308 +332,15 @@ export class LocalSqliteFtsDriver implements RagEngineDriver {
     targetDir: string,
     sinceCursor?: string,
   ): Promise<SyncResult> {
-    const db = this.getDb();
-    const safeTarget = assertWithinWorkdir(this.workdir, targetDir);
-    await fsp.mkdir(safeTarget, { recursive: true });
-
-    let sinceSeq = 0;
-    if (sinceCursor !== undefined && sinceCursor.trim().length > 0) {
-      const parsed = Number(sinceCursor);
-      if (!Number.isFinite(parsed) || parsed < 0) {
-        throw new WireError(
-          "INVALID_ARGUMENT",
-          `Invalid --since cursor '${sinceCursor}'`,
-        );
-      }
-      sinceSeq = Math.floor(parsed);
-    }
-
-    const events = db
-      .prepare(
-        "SELECT seq, doc_id, action, content_hash, created_at FROM sync_events WHERE domain = ? AND seq > ? ORDER BY seq ASC",
-      )
-      .all(domain, sinceSeq) as Array<{
-      seq: number;
-      doc_id: string;
-      action: "added" | "updated" | "invalidated";
-      content_hash: string;
-      created_at: string;
-    }>;
-
-    let added = 0;
-    let updated = 0;
-    let invalidated = 0;
-    let maxSeq = sinceSeq;
-    const touchedDocIds = new Set<string>();
-
-    for (const ev of events) {
-      if (ev.seq > maxSeq) maxSeq = ev.seq;
-      if (ev.action === "added") added += 1;
-      else if (ev.action === "updated") updated += 1;
-      else if (ev.action === "invalidated") invalidated += 1;
-      touchedDocIds.add(ev.doc_id);
-    }
-
-    const exportedLines: string[] = [];
-    for (const dId of touchedDocIds) {
-      const rows = db
-        .prepare(
-          "SELECT id, chunk_type, text, metadata_json, parent_chunk_id FROM chunks WHERE doc_id = ? AND domain = ? ORDER BY chunk_index ASC",
-        )
-        .all(dId, domain) as Array<{
-        id: string;
-        chunk_type: string;
-        text: string;
-        metadata_json: string;
-        parent_chunk_id: string | null;
-      }>;
-      for (const r of rows) {
-        exportedLines.push(
-          JSON.stringify({
-            id: r.id,
-            domain,
-            docId: dId,
-            chunkType: r.chunk_type,
-            text: r.text,
-            ...(r.parent_chunk_id ? { parentChunkId: r.parent_chunk_id } : {}),
-            metadata: JSON.parse(r.metadata_json),
-          }),
-        );
-      }
-    }
-
-    const degradedRow = db
-      .prepare(
-        "SELECT COUNT(*) AS cnt FROM documents WHERE domain = ? AND degraded = 'bm25'",
-      )
-      .get(domain) as { cnt: number };
-    const degraded: "bm25" | null = Number(degradedRow.cnt) > 0 ? "bm25" : null;
-
-    const cursor = String(maxSeq);
-    await fsp.writeFile(
-      path.join(safeTarget, "sync-chunks.jsonl"),
-      exportedLines.length > 0 ? `${exportedLines.join("\n")}\n` : "",
-      "utf8",
-    );
-    await fsp.writeFile(
-      path.join(safeTarget, "sync-manifest.json"),
-      `${JSON.stringify(
-        {
-          schemaVersion: "1.0",
-          domain,
-          cursor,
-          added,
-          updated,
-          invalidated,
-          degraded,
-          syncedAt: new Date().toISOString(),
-        },
-        null,
-        2,
-      )}\n`,
-      "utf8",
-    );
-
-    return {
-      domain,
-      targetDir: safeTarget,
-      added,
-      updated,
-      invalidated,
-      cursor,
-      degraded,
-    };
+    return syncDomainIncrements(this.getDb(), this.workdir, domain, targetDir, sinceCursor);
   }
 
   public async searchCandidates(req: SearchRequest): Promise<SearchCandidatesResult> {
-    if (!fs.existsSync(this.dbPath)) {
-      throw new WireError(
-        "KB_UNAVAILABLE",
-        `Knowledge base for domain '${req.domain}' not found (nothing ingested)`,
-        { retryable: true, hint: "Run `api-forge ingest` first" },
-      );
-    }
-    try {
-      const db = this.getDb();
-      const kb = db
-        .prepare("SELECT id FROM knowledge_bases WHERE domain = ?")
-        .get(req.domain) as { id: string } | undefined;
-      if (!kb) {
-        throw new WireError(
-          "KB_UNAVAILABLE",
-          `Knowledge base for domain '${req.domain}' not found (nothing ingested)`,
-          { retryable: true, hint: "Run `api-forge ingest` first" },
-        );
-      }
-
-      type Row = {
-        id: string;
-        doc_id: string;
-        chunk_type: string;
-        text: string;
-        metadata_json: string;
-        embedding_json?: string | null;
-      };
-      const typeFilter =
-        req.chunkTypes && req.chunkTypes.length > 0
-          ? ` AND c.chunk_type IN (${req.chunkTypes.map(() => "?").join(",")})`
-          : "";
-      const typeParams = req.chunkTypes ? [...req.chunkTypes] : [];
-      const toCand = (r: Row, rawScore: number): SearchCandidate => {
-        const meta = JSON.parse(r.metadata_json) as {
-          sourcePath?: string;
-          pageOrLineRef?: string;
-          snapshotUrl?: string;
-        };
-        return {
-          chunkId: r.id,
-          docId: r.doc_id,
-          domain: req.domain,
-          chunkType: r.chunk_type,
-          text: r.text,
-          sourcePath: meta.sourcePath ?? "unknown",
-          ...(meta.pageOrLineRef ? { pageOrLineRef: meta.pageOrLineRef } : {}),
-          ...(meta.snapshotUrl ? { snapshotUrl: meta.snapshotUrl } : {}),
-          rawScore,
-        };
-      };
-
-      // 关键词路：FTS5 bm25（词元转义 + 长度与去重上限，防 FTS 语法注入与大查询 DoS）；无命中时对 CJK 回退受限 LIKE
-      const rawTokens = req.query.slice(0, 2048).match(/[\p{L}\p{N}_]+/gu) ?? [];
-      const tokens = [...new Set(rawTokens)].slice(0, 64);
-      let keyword: SearchCandidate[] = [];
-      if (tokens.length > 0) {
-        const match = tokens.map((t) => `"${t.replace(/"/g, '""')}"`).join(" OR ");
-        const rows = db
-          .prepare(
-            `SELECT c.id, c.doc_id, c.chunk_type, c.text, c.metadata_json, bm25(chunks_fts) AS s
-             FROM chunks_fts f JOIN chunks c ON c.id = f.chunk_id
-             WHERE chunks_fts MATCH ? AND f.domain = ?${typeFilter}
-             ORDER BY s ASC LIMIT ?`,
-          )
-          .all(match, req.domain, ...typeParams, req.limit) as Array<Row & { s: number }>;
-        keyword = rows.map((r) => toCand(r, -r.s));
-        if (keyword.length === 0) {
-          const likeRows = db
-            .prepare(
-              `SELECT c.id, c.doc_id, c.chunk_type, c.text, c.metadata_json FROM chunks c
-               WHERE c.domain = ?${typeFilter} LIMIT 10000`,
-            )
-            .all(req.domain, ...typeParams) as Row[];
-          keyword = likeRows
-            .map((r) => ({
-              r,
-              hit: tokens.filter((t) => r.text.toLowerCase().includes(t.toLowerCase())).length,
-            }))
-            .filter((x) => x.hit > 0)
-            .sort((a, b) => b.hit - a.hit || a.r.id.localeCompare(b.r.id))
-            .slice(0, req.limit)
-            .map((x) => toCand(x.r, x.hit));
-        }
-      }
-
-      // 向量路：仅在提供查询向量且库内存在同维度嵌入时启用
-      let vector: SearchCandidate[] = [];
-      let vectorAvailable = false;
-      if (req.queryEmbedding && req.queryEmbedding.length > 0) {
-        const q = req.queryEmbedding;
-        const rows = db
-          .prepare(
-            `SELECT c.id, c.doc_id, c.chunk_type, c.text, c.metadata_json, c.embedding_json
-             FROM chunks c WHERE c.domain = ? AND c.embedding_json IS NOT NULL${typeFilter} LIMIT 10000`,
-          )
-          .all(req.domain, ...typeParams) as Row[];
-        const scored: Array<{ r: Row; sim: number }> = [];
-        for (const r of rows) {
-          const v = JSON.parse(r.embedding_json as string) as number[];
-          if (v.length !== q.length) continue;
-          let dot = 0;
-          let na = 0;
-          let nb = 0;
-          for (let i = 0; i < q.length; i += 1) {
-            dot += q[i]! * v[i]!;
-            na += q[i]! * q[i]!;
-            nb += v[i]! * v[i]!;
-          }
-          const denom = Math.sqrt(na) * Math.sqrt(nb);
-          if (denom > 0) scored.push({ r, sim: dot / denom });
-        }
-        if (scored.length > 0) {
-          vectorAvailable = true;
-          scored.sort((a, b) => b.sim - a.sim || a.r.id.localeCompare(b.r.id));
-          vector = scored.slice(0, req.limit).map((x) => toCand(x.r, x.sim));
-        }
-      }
-
-      return { keyword, vector, vectorAvailable };
-    } catch (err) {
-      if (err instanceof WireError) throw err;
-      throw new WireError(
-        "KB_UNAVAILABLE",
-        `Local FTS retrieval failed: ${err instanceof Error ? err.message : String(err)}`,
-        { retryable: true },
-      );
-    }
+    return searchLocalCandidates(() => this.getDb(), this.dbPath, req);
   }
 
   public async listDomainContent(domain: string): Promise<DomainContent> {
-    if (!fs.existsSync(this.dbPath)) {
-      throw new WireError("KB_UNAVAILABLE", `Knowledge base for domain '${domain}' not found`, {
-        retryable: true,
-      });
-    }
-    const db = this.getDb();
-    const docRows = db
-      .prepare(
-        "SELECT id, source_path, raw_content, process_config_json FROM documents WHERE domain = ? AND parse_status = 'indexed' ORDER BY id",
-      )
-      .all(domain) as Array<{
-      id: string;
-      source_path: string;
-      raw_content: string;
-      process_config_json: string;
-    }>;
-    const documents = docRows.map((r) => {
-      let raw: unknown = r.raw_content;
-      if (r.raw_content.trim().startsWith("{")) {
-        try {
-          raw = JSON.parse(r.raw_content);
-        } catch {
-          raw = r.raw_content;
-        }
-      }
-      return {
-        docId: r.id,
-        sourcePath: r.source_path,
-        rawContent: raw,
-        processConfig: JSON.parse(r.process_config_json) as ProcessConfig,
-      };
-    });
-    const chunkRows = db
-      .prepare(
-        "SELECT id, doc_id, chunk_type, text, metadata_json FROM chunks WHERE domain = ? ORDER BY doc_id, chunk_index",
-      )
-      .all(domain) as Array<{
-      id: string;
-      doc_id: string;
-      chunk_type: string;
-      text: string;
-      metadata_json: string;
-    }>;
-    const chunks: SearchCandidate[] = chunkRows.map((r) => {
-      const meta = JSON.parse(r.metadata_json) as { sourcePath?: string; pageOrLineRef?: string };
-      return {
-        chunkId: r.id,
-        docId: r.doc_id,
-        domain,
-        chunkType: r.chunk_type,
-        text: r.text,
-        sourcePath: meta.sourcePath ?? "unknown",
-        ...(meta.pageOrLineRef ? { pageOrLineRef: meta.pageOrLineRef } : {}),
-        rawScore: 0,
-      };
-    });
-    return { documents, chunks };
+    return listLocalDomainContent(() => this.getDb(), this.dbPath, domain);
   }
 
   public async close(): Promise<void> {

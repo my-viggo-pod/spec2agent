@@ -8,6 +8,7 @@ import type {
 } from "../../dispatcher/command-dispatcher.js";
 import { runPackagePipeline } from "../../assets/packager/package-pipeline.js";
 import type { PackageResult } from "../../assets/packager/types.js";
+import { parseFlags } from "./arg-utils.js";
 
 interface PackageCliArgs {
   readonly inputPath: string;
@@ -18,83 +19,30 @@ interface PackageCliArgs {
   readonly baseUrl?: string;
 }
 
-function readFlagValue(
-  argv: readonly string[],
-  index: number,
-  flag: string,
-): { value: string; nextIndex: number } {
-  const token = argv[index]!;
-  const eqIdx = token.indexOf("=");
-  if (eqIdx > 0) {
-    return { value: token.slice(eqIdx + 1), nextIndex: index };
-  }
-  const next = argv[index + 1];
-  if (next === undefined || next.startsWith("-")) {
-    throw new WireError("INVALID_ARGUMENT", `Flag '${flag}' requires a value`);
-  }
-  return { value: next, nextIndex: index + 1 };
-}
-
 function parsePackageArgs(argv: readonly string[]): PackageCliArgs {
-  let inputPath: string | undefined;
-  let outputDir = "./assets";
-  let skillFlag = false;
-  let mcpFlag = false;
-  let slug: string | undefined;
-  let baseUrl: string | undefined;
-
-  for (let i = 0; i < argv.length; i += 1) {
-    const token = argv[i]!;
-    if (token === "--input" || token === "-i" || token.startsWith("--input=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--input");
-      inputPath = value;
-      i = nextIndex;
-      continue;
-    }
-    if (token.startsWith("-i") && token.length > 2) {
-      inputPath = token.slice(2);
-      continue;
-    }
-    if (token === "--output" || token === "-o" || token.startsWith("--output=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--output");
-      outputDir = value;
-      i = nextIndex;
-      continue;
-    }
-    if (token.startsWith("-o") && token.length > 2) {
-      outputDir = token.slice(2);
-      continue;
-    }
-    if (token === "--name" || token.startsWith("--name=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--name");
-      slug = value;
-      i = nextIndex;
-      continue;
-    }
-    if (token === "--base-url" || token.startsWith("--base-url=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--base-url");
-      baseUrl = value;
-      i = nextIndex;
-      continue;
-    }
-    if (token === "--skill") {
-      skillFlag = true;
-      continue;
-    }
-    if (token === "--mcp") {
-      mcpFlag = true;
-      continue;
-    }
-    throw new WireError("INVALID_ARGUMENT", `Unknown flag '${token}' for package`, {
+  const f = parseFlags(
+    argv,
+    {
+      value: ["--input", "--output", "--name", "--base-url"],
+      bool: ["--skill", "--mcp"],
+      aliases: { "-i": "--input", "-o": "--output" },
       hint: "Usage: api-forge package --input <openapi.json> [--name <slug>] [--base-url <url>] [--skill] [--mcp] [--output <dir>]",
-    });
-  }
+    },
+    "package",
+  );
 
+  const inputPath = f.values.get("--input");
   if (!inputPath || inputPath.trim().length === 0) {
     throw new WireError("INVALID_ARGUMENT", "Missing required --input <openapi.json>");
   }
 
+  const outputDir = f.values.get("--output") ?? "./assets";
+  const slug = f.values.get("--name");
+  const baseUrl = f.values.get("--base-url");
+  const skillFlag = f.bools.has("--skill");
+  const mcpFlag = f.bools.has("--mcp");
   const emitAll = !skillFlag && !mcpFlag;
+
   return {
     inputPath,
     outputDir,

@@ -49,9 +49,9 @@ describe("Dispatcher ExecutionHook seam", () => {
       beforeExecute(ctx) {
         events.push(`before:first:${ctx.command}`);
       },
-      transformOutput(data) {
+      transformOutput<T>(data: T): T {
         events.push("transform:first");
-        return { ...(data as Record<string, unknown>), redacted: true };
+        return { ...(data as Record<string, unknown>), redacted: true } as T;
       },
       afterExecute(_ctx, result) {
         events.push(`after:first:${result.exitCode}`);
@@ -65,9 +65,9 @@ describe("Dispatcher ExecutionHook seam", () => {
       beforeExecute() {
         events.push("before:second");
       },
-      transformOutput(data) {
+      transformOutput<T>(data: T): T {
         events.push("transform:second");
-        return { ...(data as Record<string, unknown>), audited: true };
+        return { ...(data as Record<string, unknown>), audited: true } as T;
       },
       afterExecute() {
         events.push("after:second");
@@ -226,8 +226,8 @@ describe("Dispatcher ExecutionHook seam", () => {
       hooks: [
         {
           name: "redactor",
-          transformOutput(data) {
-            return { ...(data as Record<string, unknown>), secret: "[REDACTED]" };
+          transformOutput<T>(data: T): T {
+            return { ...(data as Record<string, unknown>), secret: "[REDACTED]" } as T;
           },
           afterExecute() {
             throw new Error("non-blocking audit warn");

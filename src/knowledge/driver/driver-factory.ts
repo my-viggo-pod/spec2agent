@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolvePackageRoot } from "../../core/package-root.js";
 import type { RagEngineDriver } from "../types.js";
 import { LocalSqliteFtsDriver } from "./local-sqlite-fts-driver.js";
 import { WeKnoraLiteDriver } from "./weknora-lite-driver.js";
@@ -12,9 +12,7 @@ function resolveDefaultWeKnoraLiteBinary(): string | undefined {
   if (fromEnv && fs.existsSync(fromEnv)) {
     return fromEnv;
   }
-  const currentFile = fileURLToPath(import.meta.url);
-  const repoRoot = path.resolve(path.dirname(currentFile), "../../..");
-  const candidate = path.join(repoRoot, ".tools/bin/WeKnora-lite");
+  const candidate = path.join(resolvePackageRoot(), ".tools/bin/WeKnora-lite");
   if (fs.existsSync(candidate)) {
     return candidate;
   }

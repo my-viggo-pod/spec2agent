@@ -28,6 +28,7 @@ export async function exportChromaBundle(params: {
   readonly embeddingResult: EmbeddingBatchResult;
   readonly collectionName?: string;
   readonly materialize?: boolean;
+  readonly runner?: SubprocessRunner;
 }): Promise<ChromaExportResult> {
   await fs.mkdir(params.outputDir, { recursive: true });
 
@@ -77,7 +78,7 @@ export async function exportChromaBundle(params: {
 
   let materializedPath: string | undefined;
   if (params.materialize) {
-    const runner = new SubprocessRunner();
+    const runner = params.runner ?? new SubprocessRunner();
     const sqliteOutDir = path.join(params.outputDir, "chroma-db");
     const pyScript = [
       "import json, sys, chromadb",

@@ -1,5 +1,4 @@
 import fs from "node:fs/promises";
-import path from "node:path";
 import { computeContentHash } from "../../../ir/hash.js";
 import { validateDocumentIR } from "../../../ir/document-ir.js";
 import {

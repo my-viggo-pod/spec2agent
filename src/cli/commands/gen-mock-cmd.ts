@@ -7,23 +7,13 @@ import type {
   CommandDefinition,
   CommandDispatcher,
 } from "../../dispatcher/command-dispatcher.js";
-import { DefaultMockGenStrategy } from "../../verification/mock-generator.js";
-import { startLocalMockServer } from "../../verification/mock-server.js";
-import { loadApiSpecFile } from "../../verification/schema-resolver.js";
-import { DEFAULT_PREVIEW_SERVE_PORT } from "../../verification/types.js";
-import { parseFlags, parseIntFlag } from "./arg-utils.js";
-
-async function waitForShutdownSignal(): Promise<void> {
-  await new Promise<void>((resolve) => {
-    const onStop = () => {
-      process.off("SIGINT", onStop);
-      process.off("SIGTERM", onStop);
-      resolve();
-    };
-    process.on("SIGINT", onStop);
-    process.on("SIGTERM", onStop);
-  });
-}
+import {
+  DEFAULT_PREVIEW_SERVE_PORT,
+  DefaultMockGenStrategy,
+  loadApiSpecFile,
+  startLocalMockServer,
+} from "../../verification/index.js";
+import { parseFlags, parseIntFlag, waitForShutdownSignal } from "./arg-utils.js";
 
 export const genMockCommand: CommandDefinition<Record<string, unknown>> = {
   name: "gen-mock",
@@ -42,7 +32,9 @@ export const genMockCommand: CommandDefinition<Record<string, unknown>> = {
     );
     const input = f.values.get("--input");
     if (!input) throw new WireError("INVALID_ARGUMENT", "Missing required --input <openapi>");
-    const port = parseIntFlag(f.values.get("--port"), "--port") ?? DEFAULT_PREVIEW_SERVE_PORT;
+    const port =
+      parseIntFlag(f.values.get("--port"), "--port", { min: 0, max: 65535 }) ??
+      DEFAULT_PREVIEW_SERVE_PORT;
     const safeInput = ctx.assertPathWithinWorkdir(input);
     const spec = await loadApiSpecFile(safeInput);
 

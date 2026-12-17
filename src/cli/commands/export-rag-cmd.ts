@@ -12,6 +12,7 @@ import {
   runExportRagPipeline,
 } from "../../knowledge/exporter/export-rag-pipeline.js";
 import type { ChunkingConfig } from "../../knowledge/types.js";
+import { parseEnumFlag, parseFlags } from "./arg-utils.js";
 
 interface ExportRagCliArgs {
   readonly inputPath: string;
@@ -27,120 +28,45 @@ interface ExportRagCliArgs {
   readonly strategy?: ChunkingConfig["strategy"];
 }
 
-const VALID_EMITS = new Set<RagExportEmit>(["chroma", "jsonl", "both"]);
-
-function readFlagValue(
-  argv: readonly string[],
-  index: number,
-  flag: string,
-): { value: string; nextIndex: number } {
-  const token = argv[index]!;
-  const eqIdx = token.indexOf("=");
-  if (eqIdx > 0) {
-    return { value: token.slice(eqIdx + 1), nextIndex: index };
-  }
-  const next = argv[index + 1];
-  if (next === undefined || next.startsWith("-")) {
-    throw new WireError("INVALID_ARGUMENT", `Flag '${flag}' requires a value`);
-  }
-  return { value: next, nextIndex: index + 1 };
-}
+const VALID_EMITS: readonly RagExportEmit[] = ["chroma", "jsonl", "both"];
 
 function parseExportRagArgs(argv: readonly string[]): ExportRagCliArgs {
-  let inputPath: string | undefined;
-  let emit: RagExportEmit = "both";
-  let outputDir = "./rag-output";
-  let domain: string | undefined;
-  let embeddingModelId: string | undefined;
-  let embeddingEndpoint = process.env.APIFORGE_EMBEDDING_URL?.trim();
-  let previewChunks = false;
-  let parentChild = false;
-  let withRetrievalHints = false;
-  let materializeChroma = false;
-  let strategy: ChunkingConfig["strategy"] | undefined;
-
-  for (let i = 0; i < argv.length; i += 1) {
-    const token = argv[i]!;
-    if (token === "--input" || token === "-i" || token.startsWith("--input=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--input");
-      inputPath = value;
-      i = nextIndex;
-      continue;
-    }
-    if (token.startsWith("-i") && token.length > 2) {
-      inputPath = token.slice(2);
-      continue;
-    }
-    if (token === "--emit" || token.startsWith("--emit=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--emit");
-      if (!VALID_EMITS.has(value as RagExportEmit)) {
-        throw new WireError(
-          "INVALID_ARGUMENT",
-          `Invalid --emit '${value}'. Expected chroma, jsonl, or both`,
-        );
-      }
-      emit = value as RagExportEmit;
-      i = nextIndex;
-      continue;
-    }
-    if (token === "--output" || token === "-o" || token.startsWith("--output=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--output");
-      outputDir = value;
-      i = nextIndex;
-      continue;
-    }
-    if (token.startsWith("-o") && token.length > 2) {
-      outputDir = token.slice(2);
-      continue;
-    }
-    if (token === "--domain" || token.startsWith("--domain=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--domain");
-      domain = value;
-      i = nextIndex;
-      continue;
-    }
-    if (token === "--embedding" || token.startsWith("--embedding=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--embedding");
-      embeddingModelId = value;
-      i = nextIndex;
-      continue;
-    }
-    if (token === "--embedding-url" || token.startsWith("--embedding-url=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--embedding-url");
-      embeddingEndpoint = value;
-      i = nextIndex;
-      continue;
-    }
-    if (token === "--strategy" || token.startsWith("--strategy=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--strategy");
-      strategy = value as ChunkingConfig["strategy"];
-      i = nextIndex;
-      continue;
-    }
-    if (token === "--preview-chunks") {
-      previewChunks = true;
-      continue;
-    }
-    if (token === "--parent-child") {
-      parentChild = true;
-      continue;
-    }
-    if (token === "--with-retrieval-hints") {
-      withRetrievalHints = true;
-      continue;
-    }
-    if (token === "--materialize-chroma") {
-      materializeChroma = true;
-      continue;
-    }
-    throw new WireError("INVALID_ARGUMENT", `Unknown flag '${token}' for export-rag`, {
+  const f = parseFlags(
+    argv,
+    {
+      value: [
+        "--input",
+        "--emit",
+        "--output",
+        "--domain",
+        "--embedding",
+        "--embedding-url",
+        "--strategy",
+      ],
+      bool: [
+        "--preview-chunks",
+        "--parent-child",
+        "--with-retrieval-hints",
+        "--materialize-chroma",
+      ],
+      aliases: { "-i": "--input", "-o": "--output" },
       hint: "Usage: api-forge export-rag --input <path> [--emit chroma|jsonl|both] [--output <dir>] [--domain <domain>] [--strategy <tier>] [--parent-child] [--with-retrieval-hints] [--preview-chunks] [--materialize-chroma] [--embedding <id>] [--embedding-url <url>]",
-    });
-  }
+    },
+    "export-rag",
+  );
 
+  const inputPath = f.values.get("--input");
   if (!inputPath || inputPath.trim().length === 0) {
     throw new WireError("INVALID_ARGUMENT", "Missing required --input <path>");
   }
+
+  const emit = parseEnumFlag(f.values.get("--emit"), "--emit", VALID_EMITS, "both");
+  const outputDir = f.values.get("--output") ?? "./rag-output";
+  const domain = f.values.get("--domain");
+  const embeddingModelId = f.values.get("--embedding");
+  const embeddingEndpoint =
+    f.values.get("--embedding-url") ?? process.env.APIFORGE_EMBEDDING_URL?.trim();
+  const strategy = f.values.get("--strategy") as ChunkingConfig["strategy"] | undefined;
 
   return {
     inputPath,
@@ -149,10 +75,10 @@ function parseExportRagArgs(argv: readonly string[]): ExportRagCliArgs {
     ...(domain !== undefined ? { domain } : {}),
     ...(embeddingModelId !== undefined ? { embeddingModelId } : {}),
     ...(embeddingEndpoint ? { embeddingEndpoint } : {}),
-    previewChunks,
-    parentChild,
-    withRetrievalHints,
-    materializeChroma,
+    previewChunks: f.bools.has("--preview-chunks"),
+    parentChild: f.bools.has("--parent-child"),
+    withRetrievalHints: f.bools.has("--with-retrieval-hints"),
+    materializeChroma: f.bools.has("--materialize-chroma"),
     ...(strategy !== undefined ? { strategy } : {}),
   };
 }

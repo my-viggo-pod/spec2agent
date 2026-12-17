@@ -72,8 +72,10 @@ describe("InMemoryUsageMeterStore", () => {
     }
     const cappedSummary = await capped.query();
     expect(cappedSummary.records).toHaveLength(2);
-    expect(cappedSummary.byModel.toString?.calls).toBe(1);
-    expect(cappedSummary.byTenant.constructor?.calls).toBe(2);
+    const toStringKey = "toString";
+    const ctorKey = "constructor";
+    expect(cappedSummary.byModel[toStringKey]?.calls).toBe(1);
+    expect(cappedSummary.byTenant[ctorKey]?.calls).toBe(2);
     capped.clear();
     expect((await capped.query()).totals.calls).toBe(0);
 

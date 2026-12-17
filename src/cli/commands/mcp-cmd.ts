@@ -13,36 +13,7 @@ import {
   type SelfMcpTransportMode,
 } from "../../assets/self-mcp/transports.js";
 import { SELF_MCP_TOOLS } from "../../assets/self-mcp/tool-registry.js";
-import { parseFlags, parseIntFlag } from "./arg-utils.js";
-
-function waitForShutdownSignal(
-  extraPromises: readonly Promise<void>[] = [],
-  watchStdinEof = false,
-): Promise<void> {
-  return new Promise<void>((resolve) => {
-    let settled = false;
-    const onStop = () => {
-      if (settled) return;
-      settled = true;
-      process.off("SIGINT", onStop);
-      process.off("SIGTERM", onStop);
-      if (watchStdinEof) {
-        process.stdin.off("end", onStop);
-        process.stdin.off("close", onStop);
-      }
-      resolve();
-    };
-    process.on("SIGINT", onStop);
-    process.on("SIGTERM", onStop);
-    if (watchStdinEof) {
-      process.stdin.on("end", onStop);
-      process.stdin.on("close", onStop);
-    }
-    for (const p of extraPromises) {
-      void p.then(onStop, onStop);
-    }
-  });
-}
+import { parseFlags, parseIntFlag, waitForShutdownSignal } from "./arg-utils.js";
 
 export function createMcpCommand(
   dispatcher: CommandDispatcher,
@@ -89,7 +60,8 @@ export function createMcpCommand(
       }
 
       const host = f.values.get("--host") ?? DEFAULT_MCP_HOST;
-      const port = parseIntFlag(f.values.get("--port"), "--port") ?? DEFAULT_MCP_PORT;
+      const port =
+        parseIntFlag(f.values.get("--port"), "--port", { min: 0, max: 65535 }) ?? DEFAULT_MCP_PORT;
       const authToken =
         f.values.get("--auth-token") ?? process.env.APIFORGE_MCP_TOKEN?.trim();
 

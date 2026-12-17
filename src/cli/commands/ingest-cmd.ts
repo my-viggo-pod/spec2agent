@@ -5,21 +5,17 @@ import type {
   CommandDefinition,
   CommandDispatcher,
 } from "../../dispatcher/command-dispatcher.js";
-import { AdaptiveChunkingStrategy } from "../../knowledge/chunker/adaptive-chunker.js";
-import {
-  createRagEngineDriver,
-  type RagDriverKind,
-} from "../../knowledge/driver/driver-factory.js";
+import type { RagDriverKind } from "../../knowledge/driver/driver-factory.js";
 import { loadQaDataset } from "../../knowledge/eval/dataset.js";
 import { runRecallTest } from "../../knowledge/eval/recall-service.js";
-import { LoopbackEmbeddingStrategy } from "../../knowledge/embedding/loopback-embedding-strategy.js";
-import { NoopBm25EmbeddingStrategy } from "../../knowledge/embedding/noop-bm25-embedding-strategy.js";
 import { loadStructuredOrTextInput } from "../../knowledge/exporter/export-rag-pipeline.js";
 import {
   type ChunkType,
   type IngestResult,
   validateChunkTypesForDomain,
 } from "../../knowledge/types.js";
+import { parseCsvFlag, parseDriverKind, parseFlags } from "./arg-utils.js";
+import { withKnowledgeRuntime } from "./knowledge-factory.js";
 
 interface IngestCliArgs {
   readonly sourcePath?: string;
@@ -34,103 +30,37 @@ interface IngestCliArgs {
   readonly parentChild: boolean;
 }
 
-function readFlagValue(
-  argv: readonly string[],
-  index: number,
-  flag: string,
-): { value: string; nextIndex: number } {
-  const token = argv[index]!;
-  const eqIdx = token.indexOf("=");
-  if (eqIdx > 0) {
-    return { value: token.slice(eqIdx + 1), nextIndex: index };
-  }
-  const next = argv[index + 1];
-  if (next === undefined || next.startsWith("-")) {
-    throw new WireError("INVALID_ARGUMENT", `Flag '${flag}' requires a value`);
-  }
-  return { value: next, nextIndex: index + 1 };
-}
-
 function parseIngestArgs(argv: readonly string[]): IngestCliArgs {
-  let sourcePath: string | undefined;
-  let domain = "api";
-  let rawChunkTypes: string[] | undefined;
-  let embeddingModelId: string | undefined;
-  let recallDataset: string | undefined;
-  let embeddingEndpoint = process.env.APIFORGE_EMBEDDING_URL?.trim();
-  let reparseDocId: string | undefined;
-  let driver: RagDriverKind = "auto";
-  let dbPath: string | undefined;
-  let parentChild = false;
+  const f = parseFlags(
+    argv,
+    {
+      value: [
+        "--source",
+        "--domain",
+        "--chunk-types",
+        "--embedding",
+        "--embedding-url",
+        "--reparse",
+        "--driver",
+        "--db",
+        "--recall-dataset",
+      ],
+      bool: ["--parent-child"],
+    },
+    "ingest",
+  );
 
-  for (let i = 0; i < argv.length; i += 1) {
-    const token = argv[i]!;
-    if (token === "--source" || token.startsWith("--source=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--source");
-      sourcePath = value;
-      i = nextIndex;
-      continue;
-    }
-    if (token === "--domain" || token.startsWith("--domain=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--domain");
-      domain = value;
-      i = nextIndex;
-      continue;
-    }
-    if (token === "--chunk-types" || token.startsWith("--chunk-types=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--chunk-types");
-      rawChunkTypes = value
-        .split(",")
-        .map((s) => s.trim())
-        .filter((s) => s.length > 0);
-      i = nextIndex;
-      continue;
-    }
-    if (token === "--embedding" || token.startsWith("--embedding=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--embedding");
-      embeddingModelId = value;
-      i = nextIndex;
-      continue;
-    }
-    if (token === "--embedding-url" || token.startsWith("--embedding-url=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--embedding-url");
-      embeddingEndpoint = value;
-      i = nextIndex;
-      continue;
-    }
-    if (token === "--reparse" || token.startsWith("--reparse=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--reparse");
-      reparseDocId = value;
-      i = nextIndex;
-      continue;
-    }
-    if (token === "--driver" || token.startsWith("--driver=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--driver");
-      if (value !== "auto" && value !== "weknora-lite" && value !== "local-sqlite") {
-        throw new WireError("INVALID_ARGUMENT", `Unknown --driver '${value}'`);
-      }
-      driver = value;
-      i = nextIndex;
-      continue;
-    }
-    if (token === "--db" || token.startsWith("--db=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--db");
-      dbPath = value;
-      i = nextIndex;
-      continue;
-    }
-    if (token === "--recall-dataset" || token.startsWith("--recall-dataset=")) {
-      const { value, nextIndex } = readFlagValue(argv, i, "--recall-dataset");
-      recallDataset = value;
-      i = nextIndex;
-      continue;
-    }
-    if (token === "--parent-child") {
-      parentChild = true;
-      continue;
-    }
-    throw new WireError("INVALID_ARGUMENT", `Unknown flag '${token}' for ingest`);
-  }
+  const sourcePath = f.values.get("--source");
+  const domain = f.values.get("--domain") ?? "api";
+  const rawChunkTypes = parseCsvFlag(f.values.get("--chunk-types"));
+  const embeddingModelId = f.values.get("--embedding");
+  const embeddingEndpoint =
+    f.values.get("--embedding-url") ?? process.env.APIFORGE_EMBEDDING_URL?.trim();
+  const recallDataset = f.values.get("--recall-dataset");
+  const reparseDocId = f.values.get("--reparse");
+  const driver = parseDriverKind(f.values.get("--driver"));
+  const dbPath = f.values.get("--db");
+  const parentChild = f.bools.has("--parent-child");
 
   if (!reparseDocId && (!sourcePath || sourcePath.trim().length === 0)) {
     throw new WireError(
@@ -194,79 +124,70 @@ export const ingestCommand: CommandDefinition<Record<string, unknown>> = {
   wave: "Wave 1 (C06)",
   handler: async (ctx: CommandContext) => {
     const parsed = parseIngestArgs(ctx.argv);
-    const workdir = ctx.workdir ?? process.cwd();
-    const safeDbPath =
-      parsed.dbPath !== undefined
-        ? ctx.assertPathWithinWorkdir(parsed.dbPath)
-        : undefined;
 
-    const driver = createRagEngineDriver({
-      driver: parsed.driver,
-      workdir,
-      ...(safeDbPath !== undefined ? { dbPath: safeDbPath } : {}),
-    });
-
-    const chunker = new AdaptiveChunkingStrategy();
-    const embeddingStrategy =
-      parsed.embeddingEndpoint && parsed.embeddingModelId
-        ? new LoopbackEmbeddingStrategy({
-            baseUrl: parsed.embeddingEndpoint,
-            modelId: parsed.embeddingModelId,
-          })
-        : new NoopBm25EmbeddingStrategy(parsed.embeddingModelId);
-
-    try {
-      let res: IngestResult;
-      if (parsed.reparseDocId) {
-        res = await driver.reparse(parsed.reparseDocId, embeddingStrategy, chunker);
-      } else {
-        const safeSource = ctx.assertPathWithinWorkdir(parsed.sourcePath!);
-        const rawContent = await loadStructuredOrTextInput(safeSource);
-        res = await driver.ingest(
-          {
-            sourcePath: safeSource,
-            domain: parsed.domain,
-            rawContent,
-            processConfig: {
-              ...(parsed.chunkTypes ? { chunkTypes: parsed.chunkTypes } : {}),
-              parentChild: parsed.parentChild,
-              withRetrievalHints: true,
-              ...(parsed.embeddingModelId
-                ? { embeddingModelId: parsed.embeddingModelId }
-                : {}),
+    return withKnowledgeRuntime(
+      ctx,
+      {
+        driver: parsed.driver,
+        ...(parsed.dbPath !== undefined ? { dbPath: parsed.dbPath } : {}),
+        ...(parsed.embeddingModelId !== undefined
+          ? { embeddingModelId: parsed.embeddingModelId }
+          : {}),
+        ...(parsed.embeddingEndpoint !== undefined
+          ? { embeddingEndpoint: parsed.embeddingEndpoint }
+          : {}),
+      },
+      async ({ driver, embedding, chunker }) => {
+        let res: IngestResult;
+        if (parsed.reparseDocId) {
+          res = await driver.reparse(parsed.reparseDocId, embedding, chunker);
+        } else {
+          const safeSource = ctx.assertPathWithinWorkdir(parsed.sourcePath!);
+          const rawContent = await loadStructuredOrTextInput(safeSource);
+          res = await driver.ingest(
+            {
+              sourcePath: safeSource,
+              domain: parsed.domain,
+              rawContent,
+              processConfig: {
+                ...(parsed.chunkTypes ? { chunkTypes: parsed.chunkTypes } : {}),
+                parentChild: parsed.parentChild,
+                withRetrievalHints: true,
+                ...(parsed.embeddingModelId
+                  ? { embeddingModelId: parsed.embeddingModelId }
+                  : {}),
+              },
             },
-          },
-          embeddingStrategy,
-          chunker,
-        );
-      }
+            embedding,
+            chunker,
+          );
+        }
 
-      const payload: Record<string, unknown> = buildPayload(res);
-      if (parsed.recallDataset) {
-        // 建库后自动触发 F10 召回评测（只读）
-        const records = loadQaDataset(ctx.assertPathWithinWorkdir(parsed.recallDataset));
-        const report = await runRecallTest({
-          driver,
-          embedding: embeddingStrategy,
-          chunker,
-          domain: parsed.domain,
-          dataset: records,
-        });
-        payload.recallTest = {
-          totalQueries: report.totalQueries,
-          metrics: report.metrics,
-          missed: report.missed.length,
+        const payload: Record<string, unknown> = buildPayload(res);
+        if (parsed.recallDataset) {
+          // 建库后自动触发 F10 召回评测（只读）
+          const records = loadQaDataset(ctx.assertPathWithinWorkdir(parsed.recallDataset));
+          const report = await runRecallTest({
+            driver,
+            embedding,
+            chunker,
+            domain: parsed.domain,
+            dataset: records,
+          });
+          payload.recallTest = {
+            totalQueries: report.totalQueries,
+            metrics: report.metrics,
+            missed: report.missed.length,
+          };
+        }
+        return {
+          data: payload,
+          textRenderer: (d) =>
+            `Ingested ${String(d.docId)} (domain=${String(d.domain)}, status=${String(d.parseStatus)}, chunks=${String(d.chunkCount)}, dedup=${String(d.deduplicated)}, degraded=${String(d.degraded)})`,
+          ndjsonRenderer: renderNdjson,
         };
-      }
-      return {
-        data: payload,
-        textRenderer: (d) =>
-          `Ingested ${String(d.docId)} (domain=${String(d.domain)}, status=${String(d.parseStatus)}, chunks=${String(d.chunkCount)}, dedup=${String(d.deduplicated)}, degraded=${String(d.degraded)})`,
-        ndjsonRenderer: renderNdjson,
-      };
-    } finally {
-      await driver.close?.();
-    }
+      },
+    );
   },
 };
 

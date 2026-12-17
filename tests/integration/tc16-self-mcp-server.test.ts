@@ -23,7 +23,7 @@ afterEach(async () => {
   );
 });
 
-function parseToolEnvelope(res: { content?: unknown; isError?: unknown }): Record<string, any> {
+function parseToolEnvelope(res: Record<string, unknown>): Record<string, any> {
   const items = res.content as Array<{ type: string; text: string }>;
   expect(Array.isArray(items)).toBe(true);
   expect(items.length).toBeGreaterThan(0);
