@@ -1,13 +1,30 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { assertWithinWorkdir } from "../../core/workdir-guard.js";
 import { validateCallGraphIR, type CallGraphEdge, type CallGraphNode } from "../../ir/call-graph-ir.js";
 import { computeContentHash } from "../../ir/hash.js";
+import { buildSanitizedEnv } from "../../runtime/subprocess-runner.js";
 import type { AstSymbol, GraphEnrichmentResult, GraphRouteBinding } from "./types.js";
 
-const DEFAULT_CBM_BIN = "/root/.local/bin/codebase-memory-mcp";
+function resolveDefaultCbmBin(): string {
+  const fromHome = path.join(os.homedir(), ".local/bin/codebase-memory-mcp");
+  if (fs.existsSync(fromHome)) return fromHome;
+  const pathEnv = process.env.PATH ?? "";
+  for (const dir of pathEnv.split(path.delimiter)) {
+    if (!dir) continue;
+    const candidate = path.join(dir, "codebase-memory-mcp");
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return fromHome;
+}
+
+function parsePositiveLine(raw: string | undefined, fallback = 1): number {
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 1 ? n : fallback;
+}
 
 function extractToolText(result: unknown): string {
   const res = result as { content?: Array<{ type?: string; text?: string }> };
@@ -170,10 +187,10 @@ export async function queryCbmGraphEnrichment(
   const command =
     opts.cbmCommand ??
     process.env.APIFORGE_CBM_BIN?.trim() ??
-    DEFAULT_CBM_BIN;
+    resolveDefaultCbmBin();
   const safeRoot = assertWithinWorkdir(opts.workdir, opts.rootDir);
 
-  if (!path.isAbsolute(command) || !fs.existsSync(command)) {
+  if (command.includes("\0") || !path.isAbsolute(command) || !fs.existsSync(command)) {
     return {
       routeBindings: [],
       implementsRelations: [],
@@ -185,6 +202,8 @@ export async function queryCbmGraphEnrichment(
   const transport = new StdioClientTransport({
     command,
     args: opts.cbmArgs ? [...opts.cbmArgs] : [],
+    cwd: safeRoot,
+    env: buildSanitizedEnv(["PATH", "LANG", "LC_ALL", "HOME"]),
     stderr: "pipe",
   });
   const client = new Client(
@@ -193,17 +212,23 @@ export async function queryCbmGraphEnrichment(
   );
 
   const callTimeoutMs = opts.timeoutMs ?? 15_000;
-  const withTimeout = <T>(promise: Promise<T>, label: string): Promise<T> =>
-    Promise.race([
-      promise,
-      new Promise<never>((_resolve, reject) => {
-        const timer = setTimeout(
-          () => reject(new Error(`${label} timed out after ${callTimeoutMs}ms`)),
-          callTimeoutMs,
-        );
-        timer.unref?.();
-      }),
-    ]);
+  const withTimeout = async <T>(promise: Promise<T>, label: string): Promise<T> => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([
+        promise,
+        new Promise<never>((_resolve, reject) => {
+          timer = setTimeout(
+            () => reject(new Error(`${label} timed out after ${callTimeoutMs}ms`)),
+            callTimeoutMs,
+          );
+          timer.unref?.();
+        }),
+      ]);
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
+    }
+  };
 
   try {
     await withTimeout(client.connect(transport), "MCP connect");
@@ -299,12 +324,13 @@ export async function queryCbmGraphEnrichment(
       const handlerQn = row["h.qualified_name"] || row.handlerQualifiedName || handlerName;
       const routeId = `route:${urlPath}`;
       if (handlerQn) {
+        const startLine = parsePositiveLine(row["h.start_line"], 1);
         ensureNode(
           routeId,
           urlPath,
           "route",
           row["h.file_path"] || "routes",
-          Number(row["h.start_line"] || 1),
+          startLine,
           urlPath,
         );
         ensureNode(
@@ -312,7 +338,7 @@ export async function queryCbmGraphEnrichment(
           handlerQn,
           "function",
           row["h.file_path"] || "unknown",
-          Number(row["h.start_line"] || 1),
+          startLine,
           handlerName || handlerQn,
         );
         edges.push({ from: routeId, to: handlerQn, type: "HANDLES" });
@@ -323,7 +349,7 @@ export async function queryCbmGraphEnrichment(
         ...(handlerName ? { handlerName } : {}),
         ...(handlerQn ? { handlerQualifiedName: handlerQn } : {}),
         ...(row["h.file_path"] ? { filePath: row["h.file_path"] } : {}),
-        ...(row["h.start_line"] ? { line: Number(row["h.start_line"]) } : {}),
+        ...(row["h.start_line"] ? { line: parsePositiveLine(row["h.start_line"], 1) } : {}),
       });
     }
 

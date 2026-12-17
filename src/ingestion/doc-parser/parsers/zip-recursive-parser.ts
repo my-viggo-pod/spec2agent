@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { WireError } from "../../../core/exit-codes.js";
@@ -32,26 +31,39 @@ export class ZipRecursiveParserStrategy implements ParserStrategy {
       throw new WireError("INTERNAL_ERROR", "ZIP parser requires nested parse callback");
     }
     const t0 = Date.now();
-    const hash = createHash("sha256").update(req.inputPath).update(String(depth)).digest("hex").slice(0, 12);
-    const destDir = path.join(req.workdir, ".api-forge/tmp", `zip-${hash}`);
-    await fs.rm(destDir, { recursive: true, force: true });
+    const tmpRoot = path.join(req.workdir, ".api-forge/tmp");
+    await fs.mkdir(tmpRoot, { recursive: true });
+    // 使用独立随机临时目录，并将 worker 执行完整纳入 try/finally 防止并发竞争与异常泄漏
+    const destDir = await fs.mkdtemp(path.join(tmpRoot, `zip-d${depth}-`));
 
-    const res = await this.runner.run({
-      command: "python3",
-      args: [resolveWorkerScript("zip_worker.py")],
-      workdir: req.workdir,
-      stdin: JSON.stringify({ zipPath: req.inputPath, destDir }),
-      timeoutMs: 30_000,
-      envAllowlist: ["PATH", "LANG", "LC_ALL"],
-    });
     try {
+      const res = await this.runner.run({
+        command: "python3",
+        args: [resolveWorkerScript("zip_worker.py")],
+        workdir: req.workdir,
+        stdin: JSON.stringify({ zipPath: req.inputPath, destDir }),
+        timeoutMs: 30_000,
+        envAllowlist: ["PATH", "LANG", "LC_ALL"],
+      });
       if (res.exitCode === 5) {
         throw new WireError("PERMISSION_DENIED", `Unsafe ZIP entry: ${res.stderr.trim().slice(0, 200)}`);
       }
       if (res.exitCode !== 0) {
         throw new WireError("INVALID_INPUT", `ZIP extraction failed: ${res.stderr.trim().slice(0, 200)}`);
       }
-      const { entries } = JSON.parse(res.stdout) as { entries: string[] };
+      let entries: string[];
+      try {
+        const parsed = JSON.parse(res.stdout) as { entries?: unknown };
+        if (!Array.isArray(parsed.entries) || !parsed.entries.every((e) => typeof e === "string")) {
+          throw new Error("Missing 'entries' string array");
+        }
+        entries = parsed.entries;
+      } catch (err) {
+        throw new WireError(
+          "PARSE_FAILED",
+          `Invalid JSON from zip worker: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
       const parts: string[] = [`# ${path.basename(req.inputPath)}`, ""];
       const skipped: string[] = [];
       for (const rel of entries) {

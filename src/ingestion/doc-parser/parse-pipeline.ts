@@ -11,6 +11,7 @@ import { MarkItDownParserStrategy } from "./parsers/markitdown-parser.js";
 import { MediaMetadataParserStrategy } from "./parsers/media-metadata-parser.js";
 import { NativeXmlParserStrategy } from "./parsers/native-xml-parser.js";
 import { ZipRecursiveParserStrategy } from "./parsers/zip-recursive-parser.js";
+import { buildApiSpecFromDocument } from "./markdown-structurer.js";
 import { fetchRemotePage, isHttpUrl, isYoutubeUrl, saveSnapshot } from "./snapshot.js";
 import { AnydocOfficeParserStrategy } from "./parsers/anydoc-office-parser.js";
 import { NativeConfigParserStrategy } from "./parsers/native-config-parser.js";
@@ -102,7 +103,8 @@ export async function runParsePipeline(
   }
 
   const depth = req.depth ?? 0;
-  const parseNested = async (entryPath: string) => {
+  // 逐层递增递归深度，确保嵌套 ZIP 严格受 MAX_ZIP_DEPTH 限制
+  const makeNested = (currentDepth: number) => async (entryPath: string) => {
     const entryFormat = detectDocumentFormat(entryPath);
     const entryStrategy = registry.resolve(entryPath, entryFormat);
     return entryStrategy.parse({
@@ -110,8 +112,8 @@ export async function runParsePipeline(
       workdir: req.workdir,
       detectedFormat: entryFormat,
       ocrMode: req.ocrMode,
-      depth: depth + 1,
-      nested: parseNested,
+      depth: currentDepth + 1,
+      nested: makeNested(currentDepth + 1),
       ...(req.ocrBackend !== undefined ? { ocrBackend: req.ocrBackend } : {}),
     });
   };
@@ -123,7 +125,7 @@ export async function runParsePipeline(
     detectedFormat: format,
     ocrMode: req.ocrMode,
     depth,
-    nested: parseNested,
+    nested: makeNested(depth),
     ...(sourceUrl !== undefined ? { sourceUrl } : {}),
     ...(req.ocrBackend !== undefined ? { ocrBackend: req.ocrBackend } : {}),
   });
@@ -166,7 +168,9 @@ export async function runParsePipeline(
   const validatedSpec =
     strategyOutput.apiSpec !== undefined
       ? validateApiSpecIR(strategyOutput.apiSpec)
-      : undefined;
+      : req.emit === "openapi"
+        ? validateApiSpecIR(buildApiSpecFromDocument(validatedDoc))
+        : undefined;
 
   const writtenFiles: string[] = [];
   if (req.outputDir) {

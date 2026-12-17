@@ -42,7 +42,14 @@ export async function startLocalMockServer(
 
   const server = http.createServer((req, res) => {
     const method = (req.method ?? "GET").toUpperCase();
-    const parsedUrl = new URL(req.url ?? "/", "http://127.0.0.1");
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(req.url ?? "/", "http://127.0.0.1");
+    } catch {
+      res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ error: "BAD_REQUEST", message: "Malformed request URL" }));
+      return;
+    }
     const pathname = parsedUrl.pathname;
 
     res.setHeader("Access-Control-Allow-Origin", "*");
@@ -60,7 +67,10 @@ export async function startLocalMockServer(
     }
 
     const matched = compiled.find(
-      (entry) => entry.endpoint.method === method && entry.regex.test(pathname),
+      (entry) =>
+        (entry.endpoint.method === method ||
+          (method === "HEAD" && entry.endpoint.method === "GET")) &&
+        entry.regex.test(pathname),
     );
     if (!matched) {
       res.writeHead(404, { "Content-Type": "application/json; charset=utf-8" });
@@ -72,7 +82,12 @@ export async function startLocalMockServer(
     const preferMatch = /code=(\d{3})/i.exec(preferHeader);
     const preferCode = preferMatch ? Number(preferMatch[1]) : undefined;
 
-    let scenario = matched.endpoint.scenarios[0]!;
+    let scenario = matched.endpoint.scenarios[0];
+    if (!scenario) {
+      res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ error: "NO_SCENARIO", message: "Endpoint has no mock scenarios" }));
+      return;
+    }
     if (preferCode !== undefined) {
       const exact = matched.endpoint.scenarios.find((s) => s.statusCode === preferCode);
       if (exact) {
@@ -104,9 +119,12 @@ export async function startLocalMockServer(
   return {
     port: addr.port,
     url: `http://127.0.0.1:${addr.port}`,
-    close: () =>
-      new Promise<void>((resolve, reject) => {
+    close: async () => {
+      const p = new Promise<void>((resolve, reject) => {
         server.close((err) => (err ? reject(err) : resolve()));
-      }),
+      });
+      server.closeAllConnections?.();
+      await p;
+    },
   };
 }

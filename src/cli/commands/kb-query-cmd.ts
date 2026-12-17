@@ -57,7 +57,8 @@ export function parseKbQueryArgs(argv: readonly string[]): KbQueryArgs {
       case "--domain": domain = value; break;
       case "--chunk-types": chunkTypes = value.split(",").map((s) => s.trim()).filter(Boolean); break;
       case "--top-k": {
-        const n = Number(value);
+        const trimmed = value.trim();
+        const n = trimmed.length === 0 ? Number.NaN : Number(trimmed);
         if (!Number.isInteger(n)) throw new WireError("INVALID_ARGUMENT", "--top-k must be an integer");
         topK = n;
         break;

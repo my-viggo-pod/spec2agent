@@ -134,7 +134,7 @@ function parseExportRagArgs(argv: readonly string[]): ExportRagCliArgs {
       continue;
     }
     throw new WireError("INVALID_ARGUMENT", `Unknown flag '${token}' for export-rag`, {
-      hint: "Usage: api-forge export-rag --input <path> [--emit chroma|jsonl|both] [--output <dir>] [--with-retrieval-hints] [--preview-chunks]",
+      hint: "Usage: api-forge export-rag --input <path> [--emit chroma|jsonl|both] [--output <dir>] [--domain <domain>] [--strategy <tier>] [--parent-child] [--with-retrieval-hints] [--preview-chunks] [--materialize-chroma] [--embedding <id>] [--embedding-url <url>]",
     });
   }
 

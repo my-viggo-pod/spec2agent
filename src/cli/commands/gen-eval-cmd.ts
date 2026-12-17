@@ -1,5 +1,6 @@
 import type { NdjsonRecord } from "../../core/envelope.js";
 import { WireError } from "../../core/exit-codes.js";
+import { isMetadataOrLinkLocalHost } from "../../core/network-guard.js";
 import type {
   CommandContext,
   CommandDefinition,
@@ -44,11 +45,25 @@ export const genEvalCommand: CommandDefinition<Record<string, unknown>> = {
     const target: EvalTarget = targetRaw;
 
     const baseUrl = f.values.get("--base-url");
-    if (target === "live" && (!baseUrl || !/^https?:\/\//i.test(baseUrl))) {
-      throw new WireError(
-        "INVALID_ARGUMENT",
-        "--target live requires an explicit http(s) --base-url <url>",
-      );
+    if (target === "live") {
+      if (!baseUrl || !/^https?:\/\//i.test(baseUrl)) {
+        throw new WireError(
+          "INVALID_ARGUMENT",
+          "--target live requires an explicit http(s) --base-url <url>",
+        );
+      }
+      let parsedBase: URL;
+      try {
+        parsedBase = new URL(baseUrl);
+      } catch {
+        throw new WireError("INVALID_ARGUMENT", `Invalid --base-url '${baseUrl}'`);
+      }
+      if (isMetadataOrLinkLocalHost(parsedBase.hostname)) {
+        throw new WireError(
+          "PERMISSION_DENIED",
+          `Cloud metadata or link-local --base-url '${baseUrl}' is forbidden`,
+        );
+      }
     }
 
     const gateRaw = f.values.get("--gate-mode") ?? "off";

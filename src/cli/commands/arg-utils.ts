@@ -45,11 +45,25 @@ export function parseFlags(argv: readonly string[], spec: FlagSpec, command: str
   return { values, bools };
 }
 
-export function parseIntFlag(raw: string | undefined, flag: string): number | undefined {
+export function parseIntFlag(
+  raw: string | undefined,
+  flag: string,
+  bounds?: { readonly min?: number; readonly max?: number },
+): number | undefined {
   if (raw === undefined) return undefined;
-  const n = Number(raw);
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) {
+    throw new WireError("INVALID_ARGUMENT", `${flag} must be an integer`);
+  }
+  const n = Number(trimmed);
   if (!Number.isInteger(n)) {
     throw new WireError("INVALID_ARGUMENT", `${flag} must be an integer`);
+  }
+  if (bounds?.min !== undefined && n < bounds.min) {
+    throw new WireError("INVALID_ARGUMENT", `${flag} must be >= ${bounds.min}`);
+  }
+  if (bounds?.max !== undefined && n > bounds.max) {
+    throw new WireError("INVALID_ARGUMENT", `${flag} must be <= ${bounds.max}`);
   }
   return n;
 }

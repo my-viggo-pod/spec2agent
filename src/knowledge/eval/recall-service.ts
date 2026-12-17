@@ -20,6 +20,9 @@ export interface RecallTestInput {
  */
 export async function runRecallTest(input: RecallTestInput): Promise<RecallReport> {
   const topK = input.topK ?? 5;
+  if (!Number.isInteger(topK) || topK < 1 || topK > 100) {
+    throw new WireError("INVALID_ARGUMENT", "--top-k must be an integer between 1 and 100");
+  }
   const fetchK = Math.max(topK, 10);
 
   let content;

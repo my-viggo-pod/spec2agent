@@ -14,7 +14,7 @@
     "api-forge": "./bin/api-forge"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.13.0"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

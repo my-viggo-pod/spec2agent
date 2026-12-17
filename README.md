@@ -1,21 +1,95 @@
 # ApiForge — API Intelligence & RAG Knowledge Base Builder
 
-ApiForge（API 熔炉）将多格式技术文档与源码解析为标准 OpenAPI 3.0 Schema、结构化 RAG 知识库、Mock/Eval 验证资产与可调用 Skill/MCP 插件，并支持打包导出为 EvoSim 项目格式。
+ApiForge（API 熔炉）是一个以 TypeScript / Node.js 为控制面的离线优先 API 智能解析与 RAG 知识库构建工具链：将多格式技术文档与多语言源码解析为规范 OpenAPI 3.0.3 Schema、本地隔离 RAG 知识库、离线 HTML 预览 / Mock / Pytest 契约验证资产，以及可供 AI Agent 直接调用的 Skill/MCP 封装与自身 MCP Server。
+
+## 环境要求
+
+- **Node.js**：`>= 22.13.0`（默认本地 RAG 驱动依赖 Node 22 内置 `node:sqlite` + FTS5）。
+- **个人离线零 Docker 运行**：无需 Docker、无需外网、无需外部 LLM Key 即可运行核心链路（文档解析、代码读取、本地 SQLite+FTS5 入库/查询/召回评测、Skill/MCP 封装、离线 Preview/Mock/Eval 与自身 MCP Server）。
+- **可选异构 Worker 运行时**：
+  - Python 3（ZIP 安全解压、Python AST 提取、`pytest` + `jsonschema` 契约冒烟、可选 MarkItDown / PaddleOCR 隔离 venv）。
+  - Go >= 1.21（编译 Go AST Worker；编译可选 `WeKnora-lite` 需 Go >= 1.26.0 + CGO）。
+  - Rust / Cargo（编译本地 `pdf-inspector` 二进制 `detect-pdf` / `pdf2md`）。
 
 ## 架构概览
 
-- **Control Plane 主壳**：TypeScript / Node.js（CLI Wire Contract、Canonical IR、Command Dispatcher、F4 Skill/MCP 封装、F5 Preview/Mock/Eval 编排、F7 EvoSim 导出、F16 自身 MCP Server、A7/B7 LLM 适配）。
-- **文档解析 Worker**：Rust `pdf-inspector` / `anydoc` + Python 隔离进程（`PaddleOCR` / `MinerU` / `MarkItDown`）。
-- **RAG 引擎（WeKnora 复用）**：基于 `bridge-rag: 1.0` 契约，个人零 Docker 版复用官方 `WeKnora-lite`（SQLite + `sqlite-vec` + `FTS5`），订阅/企业版切换完整 WeKnora 服务端。
+- **Control Plane 主壳（TypeScript / Node.js）**：CLI Wire 契约（`0..9` 规范退出码、`--json`/`--ndjson` 信封、stderr 隔离、`--workdir` 路径沙箱）、Canonical IR（`DocumentIR` / `ApiSpecIR` / `CallGraphIR` / `ProvenanceEnvelope`）、`CommandDispatcher` 与 `ExecutionHook` 接缝、`SubprocessRunner` 窄 IO 进程隔离、BYOK `bridge-llm: 1.0` 内核（无 Key 时 `completeOptional()` 静默跳过）。
+- **多格式文档解析（F1）**：
+  - 核心 7 类离线解析：Rust `pdf-inspector`（PDF 智能分类与文本抽取）+ 本地隔离 `PaddleOCR`（按需选择性 OCR 与编码损坏回退）、`@firecrawl/anydoc`（Office 14 格式转 Markdown）、原生 Markdown / YAML / JSON / CSV 解析器。
+  - 扩展 8–15 类源：隔离 Python `MarkItDown`（HTML、`.ipynb`、`.msg`、YouTube URL，强制 `enable_plugins=False` 零云 OCR）、原生 XML / 图片音频离线元数据（含 SHA-256）、安全递归 ZIP（防路径穿越/符号链接/Zip Bomb，限 200 条目 / 64 MiB / 深度 <= 3）、网页快照留存（`.api-forge/snapshots/` + SSRF 拦截）。
+- **代码智能读取（F2）**：TS/JS（`ts-morph`，`.d.ts` 优先）、Python（标准库 `ast.parse`，`.pyi` 优先，含 FastAPI/Flask 路由）、Go（标准库 `go/parser` + `go/ast`，含 `net/http`/Gin/Echo/Chi 路由）、只读 `codebase-memory-mcp` 图谱增强（不可达时降级 `"no_call_graph"`；无原生 AST 语言自动回退 `"ast_fallback_graph"`），融合产出 `ApiSpecIR`、`api.md`、`CallGraphIR` 与 `mindmap.json`。
+- **RAG 知识库与召回评测（F3 / F9 / F10 / F11 / F15）**：`RagEngineDriver` 同契约双驱动（默认零 Docker `LocalSqliteFtsDriver` + 可选本地受控 `WeKnoraLiteDriver`）、6 档自适应切分与父子分块、`--with-retrieval-hints`、ChromaDB/JSONL 导出、单域隔离加权 RRF（`k=60`，`keyword_weight=0.3`）+ BM25 降级、只读 QA 召回评测与 OHR-Bench 级联归因（`ocr_error` / `chunking_loss` / `embedding_miss` / `unknown`）。
+- **资产封装、验证与自身 MCP Server（F4 / F5 / F16）**：离线生成目标 API 的 `SKILL.md` / `mcp-server.json` / `skills-batch.json`；离线单文件 `preview.html`（零 CDN、双主题、`@zh`/`@en` 回退）、每端点 3 套确定性 Mock（`200`/`4xx`/`5xx`）与 `127.0.0.1` Mock Server、Python `pytest` 契约套件与 `smoke` 门禁；内置无 Redis 的自身 MCP Server（`stdio` / `http` / `sse`）。
+- **可选扩展路线（未在本仓实现）**：多 App 联动与订阅门控（F7 EvoSim 导出、A7/A8 平台调度、4-of-4 Gate）、企业级审计/加密/容器隔离（B3–B8、GPU MinerU）及插件生态（C1–C4）归档于规格仓可选清单 `roadmap/optional-waves/`，按需启用。
+
+## 安装与构建
+
+```bash
+npm install
+npm run typecheck
+npm run build
+npm test
+```
+
+### 本地 Worker 与运行环境准备脚本（`scripts/`）
+
+| 脚本 | 作用 | 目标产物（位于 `.tools/`，已 gitignore） |
+| :--- | :--- | :--- |
+| `scripts/build-doc-workers.sh` | 编译 Rust `pdf-inspector` | `.tools/bin/detect-pdf`, `.tools/bin/pdf2md` |
+| `scripts/build-code-workers.sh` | 编译 Go AST 提取器 | `.tools/bin/go-ast-extractor` |
+| `scripts/setup-markitdown-venv.sh` | 创建隔离 MarkItDown Python venv | `.tools/venv-markitdown/bin/python` |
+| `scripts/setup-paddleocr-venv.sh` | 创建隔离 PaddleOCR Python venv | `.tools/paddleocr-venv/bin/python` |
+| `scripts/build-weknora-lite.sh` | 编译本地 `WeKnora-lite`（需 Go >= 1.26 + CGO） | `.tools/bin/WeKnora-lite` |
+
+## CLI 命令总览
+
+全部命令均支持全局标志 `--workdir <dir>`、`--json`、`--ndjson`、`--format text|json|ndjson` 与 `--dry-run`：
+
+| 命令 | 说明 |
+| :--- | :--- |
+| `api-forge exit-codes` | 输出规范 `0..9` 退出码与错误码注册表 |
+| `api-forge parse` | 解析多格式文档或远程 URL 为 `DocumentIR` / Markdown / OpenAPI（`--input`/`--url`, `--emit`, `--ocr`, `--output`, `--prefer-engine`, `--enhance`） |
+| `api-forge read-code` | 提取 TS/JS/Python/Go 或图谱降级代码库为 `ApiSpecIR` / `api.md` / `CallGraphIR` / `mindmap.json`（`--entry`, `--lang`, `--emit`, `--with-call-graph`/`--no-call-graph`, `--with-mindmap`, `--out`, `--out-dir`） |
+| `api-forge export-rag` | 离线切分并导出 ChromaDB 与/或 JSONL RAG 资产包（`--input`, `--output`, `--emit`, `--domain`, `--strategy`, `--parent-child`, `--with-retrieval-hints`, `--preview-chunks`, `--materialize-chroma`） |
+| `api-forge ingest` | 幂等入库本地知识库，支持 `--reparse` 与 `--recall-dataset`（`--source`, `--domain`, `--driver`, `--db`, `--strategy`, `--parent-child`, `--with-retrieval-hints`, `--embedding`, `--embedding-url`） |
+| `api-forge kb sync` | 按内容哈希对目标目录执行增量同步（`--domain`, `--target`, `--since`, `--driver`, `--db`） |
+| `api-forge kb query` | 单域隔离加权 RRF 检索与 BM25 降级，返回强制非空 `citations`（`--q`, `--domain`, `--chunk-types`, `--top-k`, `--driver`, `--db`） |
+| `api-forge kb recall-test` | 基于 QA JSONL 执行只读召回指标评测与可选 `--with-attribution` 级联归因（`--domain`, `--dataset`, `--top-k`, `--driver`, `--db`） |
+| `api-forge package` | 将目标 OpenAPI 3.0.3 离线封装为 `SKILL.md`、`mcp-server.json` 与 `skills-batch.json`（`--input`, `--output`, `--name`, `--base-url`, `--skill`, `--mcp`） |
+| `api-forge preview` | 生成自包含离线 `preview.html`，可选 `--serve` 启动本地服务（`--input`, `--output`, `--category`, `--lang`, `--port`, `--serve`） |
+| `api-forge gen-mock` | 为每个端点生成 `200`/`4xx`/`5xx` 确定性 Mock，可选 `--serve` 启动 `127.0.0.1` Mock Server（`--input`, `--output`, `--port`, `--serve`, `--enhance`） |
+| `api-forge gen-eval` | 生成 Python `pytest` 契约测试套件并可选运行 `--run-smoke` 门禁回环（`--input`, `--output`, `--target mock|live`, `--base-url`, `--run-smoke`, `--gate-mode off|smoke`, `--max-retries`, `--timeout-ms`） |
+| `api-forge mcp` | 启动 ApiForge 自身 MCP Server，暴露全部 8 个真实业务工具（`--transport stdio|http|sse`, `--host`, `--port`, `--auth-token`） |
+
+保留占位命令：`publish`（Optional Wave O2/O3，当前返回 `NOT_IMPLEMENTED` / 退出码 `9`）。
+
+## 自身 MCP Server（`api-forge mcp`）
+
+- **暴露的 8 个工具**：`apiforge_parse`、`apiforge_read_code`、`apiforge_export_rag`、`apiforge_kb_query`、`apiforge_gen_mock`、`apiforge_gen_eval`、`apiforge_preview`、`apiforge_package`。
+- **传输与鉴权**：
+  - 默认 `stdio`（零端口监听、零 stdout 协议污染）。
+  - `http`（Streamable HTTP `POST /mcp`）与 `sse`（`GET /sse` + `POST /messages`）默认绑定 `127.0.0.1:3800`，强制校验 `--auth-token` / `APIFORGE_MCP_TOKEN`（缺失时以 `AUTH_REQUIRED` / 退出码 `8` 拒绝启动，未授权请求返回 HTTP `401`）。
+
+## 常用环境变量
+
+| 环境变量 | 用途 |
+| :--- | :--- |
+| `MCP_TRANSPORT` / `APIFORGE_MCP_TOKEN` | `api-forge mcp` 默认传输模式（`stdio`/`http`/`sse`）与 Bearer Token |
+| `APIFORGE_EMBEDDING_URL` | 本地环回自托管嵌入服务地址（如 Ollama / OpenAI-compatible 环回端点） |
+| `APIFORGE_WEKNORA_LITE_URL` / `APIFORGE_PREFER_WEKNORA_LITE` | 指定或优先启用本地 `WeKnora-lite` 驱动 |
+| `APIFORGE_CBM_BIN` | 指定 `codebase-memory-mcp` 可执行文件路径 |
+| `APIFORGE_PYTHON_BIN` / `APIFORGE_GO_AST_BIN` / `APIFORGE_GO_BIN` | 覆盖 Python 解释器或 Go AST Worker 路径 |
+| `APIFORGE_MARKITDOWN_PYTHON` / `APIFORGE_OCR_CMD` / `APIFORGE_ANYDOC_CMD` / `APIFORGE_DETECT_PDF_BIN` / `APIFORGE_PDF2MD_BIN` | 覆盖对应文档解析 Worker 路径 |
+| `APIFORGE_ALLOW_LOOPBACK_FETCH` | 设为 `1` 时允许 `parse --url` 抓取本地环回 HTTP（默认出于 SSRF 防护禁止） |
 
 ## OpenSpec 协同开发
 
-本仓库已通过 `openspec/config.yaml`（`store: api-forge-spec`）绑定至 `/root/codespace/workspace/api-forge-spec`。在本仓库根目录下可直接执行 OpenSpec 命令查看与校验规格：
+本仓库通过 `openspec/config.yaml`（`store: api-forge-spec`）绑定至 `/root/codespace/workspace/api-forge-spec`：
 
 ```bash
 openspec doctor
 openspec list
-openspec validate --all
+openspec validate --all --strict
 ```
 
-全量研发路线图（核心主线 Wave 0–2 聚焦 ApiForge 本体；多 App/企业/扩展归入可选清单 `roadmap/optional-waves/`）见 `/root/codespace/workspace/api-forge-spec/roadmap/ROADMAP.md`。
+全量研发路线图（核心主线 Wave 0–2 与可选扩展清单 `roadmap/optional-waves/`）见 `/root/codespace/workspace/api-forge-spec/roadmap/ROADMAP.md`。

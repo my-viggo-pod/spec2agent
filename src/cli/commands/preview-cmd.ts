@@ -47,7 +47,9 @@ export const previewCommand: CommandDefinition<Record<string, unknown>> = {
     if (langRaw !== "zh" && langRaw !== "en") {
       throw new WireError("INVALID_ARGUMENT", `Invalid --lang '${langRaw}'. Expected zh or en`);
     }
-    const port = parseIntFlag(f.values.get("--port"), "--port") ?? DEFAULT_PREVIEW_SERVE_PORT;
+    const port =
+      parseIntFlag(f.values.get("--port"), "--port", { min: 0, max: 65535 }) ??
+      DEFAULT_PREVIEW_SERVE_PORT;
     const safeInput = ctx.assertPathWithinWorkdir(input);
     const spec = await loadApiSpecFile(safeInput);
 
@@ -56,7 +58,31 @@ export const previewCommand: CommandDefinition<Record<string, unknown>> = {
     if (catRaw) {
       const safeCat = ctx.assertPathWithinWorkdir(catRaw);
       try {
-        category = JSON.parse(await fs.readFile(safeCat, "utf8")) as PreviewCategoryMap;
+        const parsedCat = JSON.parse(await fs.readFile(safeCat, "utf8")) as unknown;
+        if (!parsedCat || typeof parsedCat !== "object" || Array.isArray(parsedCat)) {
+          throw new Error("Root JSON value must be an object");
+        }
+        const rec = parsedCat as Record<string, unknown>;
+        if (
+          rec.groups !== undefined &&
+          (!rec.groups || typeof rec.groups !== "object" || Array.isArray(rec.groups))
+        ) {
+          throw new Error("'groups' must be an object");
+        }
+        if (rec.groups && typeof rec.groups === "object") {
+          for (const [k, v] of Object.entries(rec.groups as Record<string, unknown>)) {
+            if (!v || typeof v !== "object" || Array.isArray(v)) {
+              throw new Error(`groups['${k}'] must be an object`);
+            }
+          }
+        }
+        if (
+          rec.mapping !== undefined &&
+          (!rec.mapping || typeof rec.mapping !== "object" || Array.isArray(rec.mapping))
+        ) {
+          throw new Error("'mapping' must be an object");
+        }
+        category = parsedCat as PreviewCategoryMap;
       } catch (err) {
         throw new WireError(
           "INVALID_INPUT",

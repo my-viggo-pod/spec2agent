@@ -15,15 +15,32 @@ import {
 import { SELF_MCP_TOOLS } from "../../assets/self-mcp/tool-registry.js";
 import { parseFlags, parseIntFlag } from "./arg-utils.js";
 
-function waitForShutdownSignal(): Promise<void> {
+function waitForShutdownSignal(
+  extraPromises: readonly Promise<void>[] = [],
+  watchStdinEof = false,
+): Promise<void> {
   return new Promise<void>((resolve) => {
+    let settled = false;
     const onStop = () => {
+      if (settled) return;
+      settled = true;
       process.off("SIGINT", onStop);
       process.off("SIGTERM", onStop);
+      if (watchStdinEof) {
+        process.stdin.off("end", onStop);
+        process.stdin.off("close", onStop);
+      }
       resolve();
     };
     process.on("SIGINT", onStop);
     process.on("SIGTERM", onStop);
+    if (watchStdinEof) {
+      process.stdin.on("end", onStop);
+      process.stdin.on("close", onStop);
+    }
+    for (const p of extraPromises) {
+      void p.then(onStop, onStop);
+    }
   });
 }
 
@@ -61,10 +78,11 @@ export function createMcpCommand(
 
       if (transport === "stdio") {
         const running = await startSelfMcpStdioServer({ dispatcher, workdir });
-        await waitForShutdownSignal();
+        await waitForShutdownSignal([running.closed], true);
         await running.close();
         return {
           data: { transport: "stdio", tools: SELF_MCP_TOOLS.map((t) => t.name) },
+          silent: true,
           textRenderer: () => "",
           ndjsonRenderer: (): readonly NdjsonRecord[] => [],
         };

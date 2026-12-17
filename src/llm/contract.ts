@@ -1,55 +1,13 @@
 import { z } from "zod";
+import {
+  isMetadataOrLinkLocalHost,
+  isPrivateOrLoopbackHost,
+} from "../core/network-guard.js";
 import { validateSchema } from "../core/schema-validation.js";
 
 export const parseBridgeInput = validateSchema;
 
 const MAX_TIMEOUT_MS = 2_147_483_647;
-
-function stripIpv6Brackets(host: string): string {
-  return host.startsWith("[") && host.endsWith("]")
-    ? host.slice(1, -1).toLowerCase()
-    : host.toLowerCase();
-}
-
-function isMetadataOrLinkLocalHost(hostname: string): boolean {
-  const host = stripIpv6Brackets(hostname);
-  if (
-    host === "metadata.google.internal" ||
-    host === "metadata" ||
-    host === "fd00:ec2::254"
-  ) {
-    return true;
-  }
-  if (host.startsWith("169.254.") || host.startsWith("fe80:")) {
-    return true;
-  }
-  return false;
-}
-
-function isPrivateOrLoopbackHost(hostname: string): boolean {
-  const host = stripIpv6Brackets(hostname);
-  if (
-    host === "localhost" ||
-    host.endsWith(".localhost") ||
-    host === "0.0.0.0" ||
-    host === "::1" ||
-    host === "::"
-  ) {
-    return true;
-  }
-  if (host.startsWith("127.") || host.startsWith("10.") || host.startsWith("192.168.")) {
-    return true;
-  }
-  const m172 = /^172\.(\d{1,3})\./.exec(host);
-  if (m172) {
-    const second = Number(m172[1]);
-    if (second >= 16 && second <= 31) return true;
-  }
-  if (host.startsWith("fc") || host.startsWith("fd")) {
-    return true;
-  }
-  return false;
-}
 
 /**
  * bridge-llm: 1.0 单价定价配置（预留给 3.x/4.x 按量计费）

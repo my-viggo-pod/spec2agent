@@ -77,7 +77,7 @@ function buildOperationFromSymbol(
     binding.method === "PUT" ||
     binding.method === "PATCH";
 
-  for (const param of symbol.parameters) {
+  for (const param of symbol.parameters ?? []) {
     if (pathParamNames.has(param.name)) {
       parameters.push({
         name: param.name,

@@ -7,12 +7,17 @@ function pyIdent(raw: string): string {
   return /^[0-9]/.test(cleaned) ? `op_${cleaned}` : cleaned || "endpoint";
 }
 
+function escapeRegExp(raw: string): string {
+  return raw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 function materializePath(ep: EndpointMockSet): string {
   let resolved = ep.path;
   for (const p of ep.parameters) {
     if (p.in !== "path") continue;
     const val = encodeURIComponent(String(p.example ?? "sample-1"));
-    resolved = resolved.replace(new RegExp(`\\{${p.name}\\}|:${p.name}\\b`, "g"), val);
+    const safeName = escapeRegExp(p.name);
+    resolved = resolved.replace(new RegExp(`\\{${safeName}\\}|:${safeName}\\b`, "g"), val);
   }
   resolved = resolved.replace(/\{[^}]+\}/g, "sample-1");
   const queryParts: string[] = [];

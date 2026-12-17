@@ -1,18 +1,31 @@
-import { timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import http, { type IncomingMessage, type ServerResponse } from "node:http";
 import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/sse.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { WireError } from "../../core/exit-codes.js";
+import { WireError, redactSecrets } from "../../core/exit-codes.js";
 import { createSelfMcpServer, type SelfMcpServerOptions } from "./self-mcp-server.js";
 
 export type SelfMcpTransportMode = "stdio" | "http" | "sse";
 
 export const DEFAULT_MCP_HOST = "127.0.0.1";
 export const DEFAULT_MCP_PORT = 3800;
+const MAX_SSE_SESSIONS = 64;
+
+class HttpRequestError extends Error {
+  public readonly statusCode: number;
+  public constructor(statusCode: number, message: string) {
+    super(message);
+    this.statusCode = statusCode;
+  }
+}
+
+function formatHostForUrl(host: string): string {
+  return host.includes(":") && !host.startsWith("[") ? `[${host}]` : host;
+}
 
 /**
- * 常量时间 Bearer Token 校验（非 stdio 传输强制启用）
+ * 定长 SHA-256 常量时间 Bearer Token 校验（消除长度时序侧信道，非 stdio 传输强制启用）
  */
 export function verifyBearerToken(
   authHeader: string | undefined,
@@ -21,10 +34,9 @@ export function verifyBearerToken(
   if (!authHeader || !expectedToken) return false;
   const match = /^Bearer\s+(.+)$/i.exec(authHeader.trim());
   if (!match?.[1]) return false;
-  const provided = Buffer.from(match[1], "utf8");
-  const expected = Buffer.from(expectedToken, "utf8");
-  if (provided.length !== expected.length) return false;
-  return timingSafeEqual(provided, expected);
+  const providedDigest = createHash("sha256").update(match[1], "utf8").digest();
+  const expectedDigest = createHash("sha256").update(expectedToken, "utf8").digest();
+  return timingSafeEqual(providedDigest, expectedDigest);
 }
 
 function sendUnauthorized(res: ServerResponse): void {
@@ -51,12 +63,17 @@ async function readJsonBody(req: IncomingMessage): Promise<unknown> {
     const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
     total += buf.length;
     if (total > 2 * 1024 * 1024) {
-      throw new Error("Request body exceeds 2 MiB limit");
+      throw new HttpRequestError(413, "Request body exceeds 2 MiB limit");
     }
     chunks.push(buf);
   }
   const text = Buffer.concat(chunks).toString("utf8").trim();
-  return text.length > 0 ? JSON.parse(text) : undefined;
+  if (text.length === 0) return undefined;
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new HttpRequestError(400, "Invalid JSON request body");
+  }
 }
 
 export interface RunningMcpHttpServer {
@@ -72,13 +89,21 @@ export interface RunningMcpHttpServer {
  */
 export async function startSelfMcpStdioServer(
   options: SelfMcpServerOptions,
-): Promise<{ close(): Promise<void> }> {
+): Promise<{ readonly closed: Promise<void>; close(): Promise<void> }> {
   const server = createSelfMcpServer(options);
   const transport = new StdioServerTransport();
+  let resolveClosed!: () => void;
+  const closed = new Promise<void>((resolve) => {
+    resolveClosed = resolve;
+  });
+  const onTransportClose = () => resolveClosed();
+  transport.onclose = onTransportClose;
   await server.connect(transport);
   return {
+    closed,
     close: async () => {
       await server.close().catch(() => {});
+      resolveClosed();
     },
   };
 }
@@ -113,46 +138,78 @@ export async function startSelfMcpHttpServer(
   }
 
   const sseSessions = new Map<string, { transport: SSEServerTransport; close: () => Promise<void> }>();
+  const urlHost = formatHostForUrl(host);
 
   const server = http.createServer(async (req, res) => {
-    if (!verifyBearerToken(req.headers.authorization, authToken)) {
-      sendUnauthorized(res);
-      return;
-    }
-
-    const parsedUrl = new URL(req.url ?? "/", `http://${host}`);
-    const pathname = parsedUrl.pathname;
-
     try {
+      if (!verifyBearerToken(req.headers.authorization, authToken)) {
+        sendUnauthorized(res);
+        return;
+      }
+
+      let parsedUrl: URL;
+      try {
+        parsedUrl = new URL(req.url ?? "/", `http://${urlHost}`);
+      } catch {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Malformed request URL" }));
+        return;
+      }
+      const pathname = parsedUrl.pathname;
+
       if (options.transport === "http" && pathname === "/mcp") {
         const mcpServer = createSelfMcpServer(options);
         const transport = new StreamableHTTPServerTransport({
           sessionIdGenerator: undefined,
         });
-        await mcpServer.connect(transport);
-        const body = req.method === "POST" ? await readJsonBody(req) : undefined;
-        await transport.handleRequest(req, res, body);
-        res.on("close", () => {
-          void transport.close();
-          void mcpServer.close();
-        });
+        let cleaned = false;
+        const cleanup = () => {
+          if (cleaned) return;
+          cleaned = true;
+          void transport.close().catch(() => {});
+          void mcpServer.close().catch(() => {});
+        };
+        res.once("close", cleanup);
+        try {
+          await mcpServer.connect(transport);
+          const body = req.method === "POST" ? await readJsonBody(req) : undefined;
+          await transport.handleRequest(req, res, body);
+        } catch (err) {
+          cleanup();
+          throw err;
+        }
         return;
       }
 
       if (options.transport === "sse" && req.method === "GET" && pathname === "/sse") {
+        if (sseSessions.size >= MAX_SSE_SESSIONS) {
+          res.writeHead(429, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: `Max concurrent SSE sessions (${MAX_SSE_SESSIONS}) reached` }));
+          return;
+        }
         const mcpServer = createSelfMcpServer(options);
         const transport = new SSEServerTransport("/messages", res);
+        let cleaned = false;
+        const cleanup = () => {
+          if (cleaned) return;
+          cleaned = true;
+          sseSessions.delete(transport.sessionId);
+          void mcpServer.close().catch(() => {});
+        };
         sseSessions.set(transport.sessionId, {
           transport,
           close: async () => {
+            cleaned = true;
             await mcpServer.close().catch(() => {});
           },
         });
-        res.on("close", () => {
-          sseSessions.delete(transport.sessionId);
-          void mcpServer.close();
-        });
-        await mcpServer.connect(transport);
+        res.once("close", cleanup);
+        try {
+          await mcpServer.connect(transport);
+        } catch (err) {
+          cleanup();
+          throw err;
+        }
         return;
       }
 
@@ -173,10 +230,12 @@ export async function startSelfMcpHttpServer(
       res.end(JSON.stringify({ error: "Not Found" }));
     } catch (err) {
       if (!res.headersSent) {
-        res.writeHead(500, { "Content-Type": "application/json" });
+        const statusCode = err instanceof HttpRequestError ? err.statusCode : 500;
+        const rawMsg = err instanceof Error ? err.message : String(err);
+        res.writeHead(statusCode, { "Content-Type": "application/json" });
         res.end(
           JSON.stringify({
-            error: err instanceof Error ? err.message : String(err),
+            error: redactSecrets(rawMsg),
           }),
         );
       }
@@ -197,15 +256,17 @@ export async function startSelfMcpHttpServer(
     transport: options.transport,
     host,
     port: addr.port,
-    url: `http://${host}:${addr.port}${endpoint}`,
+    url: `http://${urlHost}:${addr.port}${endpoint}`,
     close: async () => {
       for (const s of sseSessions.values()) {
         await s.close();
       }
       sseSessions.clear();
-      await new Promise<void>((resolve, reject) => {
+      const closePromise = new Promise<void>((resolve, reject) => {
         server.close((err) => (err ? reject(err) : resolve()));
       });
+      server.closeAllConnections?.();
+      await closePromise;
     },
   };
 }

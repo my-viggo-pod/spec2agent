@@ -188,10 +188,21 @@ func collectGoFiles(entry string) (string, []string, error) {
 		}
 		return filepath.Dir(entry), []string{}, nil
 	}
+	realRoot, err := filepath.EvalSymlinks(entry)
+	if err != nil {
+		realRoot = entry
+	}
 	var files []string
 	err = filepath.WalkDir(entry, func(p string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
+		}
+		// 严禁跟随符号链接，防止读取工作区外部 Go 源码
+		if d.Type()&fs.ModeSymlink != 0 {
+			if d.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
 		}
 		if d.IsDir() {
 			name := d.Name()
@@ -203,6 +214,14 @@ func collectGoFiles(entry string) (string, []string, error) {
 			return nil
 		}
 		if strings.HasSuffix(d.Name(), ".go") && !strings.HasSuffix(d.Name(), "_test.go") {
+			realFile, evalErr := filepath.EvalSymlinks(p)
+			if evalErr != nil {
+				return nil
+			}
+			rel, relErr := filepath.Rel(realRoot, realFile)
+			if relErr != nil || strings.HasPrefix(rel, "..") || filepath.IsAbs(rel) {
+				return nil
+			}
 			files = append(files, p)
 		}
 		return nil
@@ -420,7 +439,7 @@ func main() {
 				if recvName != "" {
 					qn = pkg + "." + recvName + "." + d.Name.Name
 				}
-				var params []AstParameter
+				params := []AstParameter{}
 				var sigParams []string
 				if d.Type.Params != nil {
 					for _, field := range d.Type.Params.List {

@@ -198,10 +198,20 @@ export {
 } from "./ingestion/doc-parser/markdown-structurer.js";
 export { PaddleOcrSubprocessBackend } from "./ingestion/doc-parser/ocr/paddle-ocr-backend.js";
 export { AnydocOfficeParserStrategy } from "./ingestion/doc-parser/parsers/anydoc-office-parser.js";
+export { MarkItDownParserStrategy } from "./ingestion/doc-parser/parsers/markitdown-parser.js";
+export { MediaMetadataParserStrategy } from "./ingestion/doc-parser/parsers/media-metadata-parser.js";
 export { NativeConfigParserStrategy } from "./ingestion/doc-parser/parsers/native-config-parser.js";
 export { NativeCsvBuiltinParserStrategy } from "./ingestion/doc-parser/parsers/native-csv-parser.js";
 export { NativeMarkdownParserStrategy } from "./ingestion/doc-parser/parsers/native-markdown-parser.js";
+export { NativeXmlParserStrategy } from "./ingestion/doc-parser/parsers/native-xml-parser.js";
 export { PdfInspectorParserStrategy } from "./ingestion/doc-parser/parsers/pdf-inspector-parser.js";
+export { ZipRecursiveParserStrategy } from "./ingestion/doc-parser/parsers/zip-recursive-parser.js";
+export {
+  fetchRemotePage,
+  isHttpUrl,
+  isYoutubeUrl,
+  saveSnapshot,
+} from "./ingestion/doc-parser/snapshot.js";
 export type {
   OcrBackend,
   OcrMode,

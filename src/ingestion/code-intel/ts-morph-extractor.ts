@@ -181,6 +181,18 @@ function extractParameters(
   });
 }
 
+function isWithinRealRoot(realRoot: string, candidatePath: string): boolean {
+  try {
+    const lstat = fs.lstatSync(candidatePath);
+    if (lstat.isSymbolicLink() || !lstat.isFile()) return false;
+    const realCandidate = fs.realpathSync(candidatePath);
+    const rel = path.relative(realRoot, realCandidate);
+    return rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel);
+  } catch {
+    return false;
+  }
+}
+
 function collectTargetFiles(entryPath: string, lang: CodeIntelLang): {
   rootDir: string;
   files: string[];
@@ -188,15 +200,21 @@ function collectTargetFiles(entryPath: string, lang: CodeIntelLang): {
   const stat = fs.statSync(entryPath);
   if (stat.isFile()) {
     const dir = path.dirname(entryPath);
+    const realDir = fs.realpathSync(dir);
     const base = path.basename(entryPath).replace(/\.(d\.ts|tsx?|jsx?|mts|cts|mjs|cjs)$/i, "");
     const dtsSibling = path.join(dir, `${base}.d.ts`);
-    if (!entryPath.endsWith(".d.ts") && fs.existsSync(dtsSibling)) {
-      // .d.ts 与源码并存时同载，供 .d.ts 优先签名并保留源码静态路由
+    if (
+      !entryPath.endsWith(".d.ts") &&
+      fs.existsSync(dtsSibling) &&
+      isWithinRealRoot(realDir, dtsSibling)
+    ) {
+      // .d.ts 与源码并存且位于同一工作边界内时同载，供 .d.ts 优先签名并保留源码静态路由
       return { rootDir: dir, files: [dtsSibling, entryPath] };
     }
     return { rootDir: dir, files: [entryPath] };
   }
 
+  const realRoot = fs.realpathSync(entryPath);
   const collected: string[] = [];
   const walk = (dir: string) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -208,9 +226,16 @@ function collectTargetFiles(entryPath: string, lang: CodeIntelLang): {
       ) {
         continue;
       }
+      // 严禁跟随工作区内的符号链接，防止读取 --workdir 之外的宿主机源码
+      if (entry.isSymbolicLink()) {
+        continue;
+      }
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
         walk(full);
+        continue;
+      }
+      if (!entry.isFile() || !isWithinRealRoot(realRoot, full)) {
         continue;
       }
       if (full.endsWith(".d.ts")) {

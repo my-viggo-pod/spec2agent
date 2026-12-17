@@ -4,6 +4,7 @@ import { WireError } from "../core/exit-codes.js";
 import { validateApiSpecIR, type ApiSpecIR } from "../ir/api-spec-ir.js";
 
 const MAX_REF_DEPTH = 10;
+const MAX_REF_NODES = 10_000;
 
 /**
  * 读取并校验 OpenAPI 3.0.3 JSON/YAML 文件为 ApiSpecIR
@@ -38,7 +39,7 @@ function lookupPointer(root: Record<string, unknown>, ref: string): unknown {
     .map((p) => p.replace(/~1/g, "/").replace(/~0/g, "~"));
   let cur: unknown = root;
   for (const part of parts) {
-    if (!cur || typeof cur !== "object" || !(part in (cur as Record<string, unknown>))) {
+    if (!cur || typeof cur !== "object" || !Object.hasOwn(cur as Record<string, unknown>, part)) {
       return undefined;
     }
     cur = (cur as Record<string, unknown>)[part];
@@ -54,13 +55,15 @@ export function resolveLocalSchema(
   rootSpec: ApiSpecIR,
   seen = new Set<string>(),
   depth = 0,
+  budget: { remaining: number } = { remaining: MAX_REF_NODES },
 ): Record<string, unknown> {
   if (!node || typeof node !== "object" || Array.isArray(node)) {
     return {};
   }
-  if (depth > MAX_REF_DEPTH) {
+  if (depth > MAX_REF_DEPTH || budget.remaining <= 0) {
     return { type: "object" };
   }
+  budget.remaining -= 1;
   const obj = node as Record<string, unknown>;
   if (typeof obj.$ref === "string") {
     const ref = obj.$ref;
@@ -73,7 +76,7 @@ export function resolveLocalSchema(
     }
     const nextSeen = new Set(seen);
     nextSeen.add(ref);
-    const resolved = resolveLocalSchema(target, rootSpec, nextSeen, depth + 1);
+    const resolved = resolveLocalSchema(target, rootSpec, nextSeen, depth + 1, budget);
     const { $ref: _ignored, ...rest } = obj;
     return { ...resolved, ...rest };
   }
@@ -83,15 +86,15 @@ export function resolveLocalSchema(
     if (k === "properties" && v && typeof v === "object" && !Array.isArray(v)) {
       const props: Record<string, unknown> = {};
       for (const [pk, pv] of Object.entries(v as Record<string, unknown>)) {
-        props[pk] = resolveLocalSchema(pv, rootSpec, seen, depth + 1);
+        props[pk] = resolveLocalSchema(pv, rootSpec, seen, depth + 1, budget);
       }
       out[k] = props;
     } else if (k === "items" && v && typeof v === "object") {
-      out[k] = resolveLocalSchema(v, rootSpec, seen, depth + 1);
+      out[k] = resolveLocalSchema(v, rootSpec, seen, depth + 1, budget);
     } else if ((k === "allOf" || k === "oneOf" || k === "anyOf") && Array.isArray(v)) {
-      out[k] = v.map((entry) => resolveLocalSchema(entry, rootSpec, seen, depth + 1));
+      out[k] = v.map((entry) => resolveLocalSchema(entry, rootSpec, seen, depth + 1, budget));
     } else if (k === "additionalProperties" && v && typeof v === "object") {
-      out[k] = resolveLocalSchema(v, rootSpec, seen, depth + 1);
+      out[k] = resolveLocalSchema(v, rootSpec, seen, depth + 1, budget);
     } else {
       out[k] = v;
     }

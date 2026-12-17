@@ -8,17 +8,25 @@ import zipfile
 
 MAX_ENTRIES = 200
 MAX_TOTAL = 64 * 1024 * 1024
+CHUNK_SIZE = 65536
 
 
 def main() -> int:
     req = json.loads(sys.stdin.read() or "{}")
     zip_path, dest = req["zipPath"], os.path.realpath(req["destDir"])
+    max_entries = int(req.get("maxEntries", MAX_ENTRIES))
+    max_total = int(req.get("maxTotalBytes", MAX_TOTAL))
     os.makedirs(dest, exist_ok=True)
     out = []
     total = 0
-    with zipfile.ZipFile(zip_path) as zf:
+    try:
+        zf = zipfile.ZipFile(zip_path)
+    except zipfile.BadZipFile as exc:
+        sys.stderr.write(f"invalid zip archive: {exc}\n")
+        return 6
+    with zf:
         infos = zf.infolist()
-        if len(infos) > MAX_ENTRIES:
+        if len(infos) > max_entries:
             sys.stderr.write(f"too many entries: {len(infos)}\n")
             return 6
         for info in infos:
@@ -36,15 +44,28 @@ def main() -> int:
             if info.is_dir():
                 os.makedirs(target, exist_ok=True)
                 continue
-            total += info.file_size
-            if total > MAX_TOTAL:
+            if total + max(0, info.file_size) > max_total:
                 sys.stderr.write("archive exceeds size limit\n")
                 return 6
             os.makedirs(os.path.dirname(target), exist_ok=True)
+            # 流式解压并按实际解压字节计数，防御伪造 file_size 头的 Zip Bomb
             with zf.open(info) as src, open(target, "wb") as dst:
-                dst.write(src.read())
+                while True:
+                    chunk = src.read(CHUNK_SIZE)
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    if total > max_total:
+                        dst.close()
+                        try:
+                            os.remove(target)
+                        except OSError:
+                            pass
+                        sys.stderr.write("archive exceeds size limit\n")
+                        return 6
+                    dst.write(chunk)
             out.append(os.path.relpath(target, dest))
-    sys.stdout.write(json.dumps({"entries": sorted(out)}))
+    sys.stdout.write(json.dumps({"entries": sorted(out), "totalBytes": total}))
     return 0
 
 

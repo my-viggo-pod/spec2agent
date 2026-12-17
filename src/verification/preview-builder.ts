@@ -122,7 +122,7 @@ export function buildOfflinePreviewHtml(
             `<div class="try-it">` +
             `<input class="try-url" value="${escapeHtml(baseUrl + ep.path)}" />` +
             `<select class="try-prefer"><option value="">200 Mock</option><option value="code=400">4xx Mock</option><option value="code=500">5xx Mock</option></select>` +
-            `<button type="button" onclick="window.__apiForgeTry(this,'${escapeHtml(ep.method)}')">Try It</button>` +
+            `<button type="button" class="try-btn" data-try-method="${escapeHtml(ep.method)}">Try It</button>` +
             `<pre class="try-out">${escapeHtml(JSON.stringify(okScenario?.body ?? {}, null, 2))}</pre>` +
             `</div></article>`
           );
@@ -176,7 +176,10 @@ document.getElementById('filter-input').addEventListener('input',function(e){
     li.style.display=li.textContent.toLowerCase().indexOf(q)>=0?'':'none';
   });
 });
-window.__apiForgeTry=async function(btn,method){
+document.addEventListener('click',async function(e){
+  var btn=e.target&&e.target.closest?e.target.closest('.try-btn'):null;
+  if(!btn)return;
+  var method=btn.getAttribute('data-try-method')||'GET';
   var box=btn.parentElement;
   var url=box.querySelector('.try-url').value;
   var prefer=box.querySelector('.try-prefer').value;
@@ -188,7 +191,7 @@ window.__apiForgeTry=async function(btn,method){
     var txt=await res.text();
     out.textContent='HTTP '+res.status+'\\n'+txt;
   }catch(err){out.textContent='Request error: '+String(err);}
-};
+});
 </script>
 </body>
 </html>

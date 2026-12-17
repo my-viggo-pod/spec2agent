@@ -51,7 +51,7 @@ function resolveAnydocWorkerPath(): string {
     "PARSE_FAILED",
     "Compiled anydoc worker not found; run 'npm run build' first",
     {
-      hint: "Run `npm run build` in /root/codespace/workspace/api-forge to emit dist/ingestion/doc-parser/workers/anydoc-worker.js",
+      hint: "Run `npm run build` in the api-forge workspace to emit dist/ingestion/doc-parser/workers/anydoc-worker.js",
     },
   );
 }

@@ -106,6 +106,7 @@ export class LoopbackEmbeddingStrategy implements EmbeddingStrategy {
           model,
           input: req.texts,
         }),
+        redirect: "error",
         signal: controller.signal,
       });
 

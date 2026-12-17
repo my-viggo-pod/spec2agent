@@ -118,7 +118,7 @@ function parseParseArgs(argv: readonly string[]): ParseCliArgs {
       continue;
     }
     throw new WireError("INVALID_ARGUMENT", `Unknown flag '${token}' for parse`, {
-      hint: "Usage: api-forge parse --input <path> [--emit markdown|ir|openapi] [--ocr auto|force|off] [--output <dir>]",
+      hint: "Usage: api-forge parse (--input <path> | --url <http(s)://...>) [--emit markdown|ir|openapi] [--ocr auto|force|off] [--output <dir>] [--prefer-engine <id>] [--enhance]",
     });
   }
 
@@ -127,7 +127,7 @@ function parseParseArgs(argv: readonly string[]): ParseCliArgs {
   }
   if (sourceUrl === undefined && (!inputPath || inputPath.trim().length === 0)) {
     throw new WireError("INVALID_ARGUMENT", "Missing required --input <path> (or --url <http(s)://...>)", {
-      hint: "Usage: api-forge parse --input <path> [--emit markdown|ir|openapi]",
+      hint: "Usage: api-forge parse (--input <path> | --url <http(s)://...>) [--emit markdown|ir|openapi] [--prefer-engine <id>] [--enhance]",
     });
   }
 
@@ -223,10 +223,10 @@ function renderParseNdjson(data: Record<string, unknown>): readonly NdjsonRecord
 
 export const parseCommand: CommandDefinition<Record<string, unknown>> = {
   name: "parse",
-  description: "Parse core documents into canonical DocumentIR, Markdown, or OpenAPI",
+  description: "Parse core and extended documents/URLs into canonical DocumentIR, Markdown, or OpenAPI",
   implemented: true,
   mutatingOrIo: true,
-  wave: "Wave 1 (C04)",
+  wave: "Wave 1-2 (C04/C10)",
   handler: async (ctx: CommandContext) => {
     const parsed = parseParseArgs(ctx.argv);
     const workdir = ctx.workdir ?? process.cwd();

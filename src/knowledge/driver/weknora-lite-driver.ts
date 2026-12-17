@@ -1,4 +1,5 @@
 import { type ChildProcess, spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { WireError } from "../../core/exit-codes.js";
@@ -83,26 +84,62 @@ export class WeKnoraLiteDriver implements RagEngineDriver {
     );
     this.token = options.apiToken;
     this.email = options.email ?? "apiforge@localhost";
-    this.password = options.password ?? "ApiForgeLite!2026";
+    this.password = options.password ?? "";
     this.requestTimeoutMs = options.requestTimeoutMs ?? 30_000;
   }
 
+  /** 为当前数据目录加载或生成独立随机密钥（0600 权限），避免硬编码静态 JWT/AES/密码 */
+  private async resolveLocalSecrets(): Promise<{
+    jwtSecret: string;
+    aesKey: string;
+    password: string;
+  }> {
+    const secretFile = path.join(this.dataDir, ".secrets.json");
+    try {
+      const raw = await fsp.readFile(secretFile, "utf8");
+      const parsed = JSON.parse(raw) as Partial<{
+        jwtSecret: string;
+        aesKey: string;
+        password: string;
+      }>;
+      if (parsed.jwtSecret && parsed.aesKey && parsed.password) {
+        return {
+          jwtSecret: parsed.jwtSecret,
+          aesKey: parsed.aesKey,
+          password: this.password || parsed.password,
+        };
+      }
+    } catch {
+      // 首次初始化时生成随机密钥
+    }
+    await fsp.mkdir(this.dataDir, { recursive: true });
+    const generated = {
+      jwtSecret: randomBytes(32).toString("hex"),
+      aesKey: randomBytes(16).toString("hex"),
+      password: this.password || `Af!${randomBytes(16).toString("hex")}`,
+    };
+    await fsp.writeFile(secretFile, `${JSON.stringify(generated)}\n`, { mode: 0o600 });
+    return generated;
+  }
+
   private async ensureServerAndToken(): Promise<string> {
+    const secrets = await this.resolveLocalSecrets();
     if (!this.childProcess && this.binaryPath && !this.token) {
-      await this.startManagedProcess();
+      await this.startManagedProcess(secrets);
     }
     if (this.token) return this.token;
 
+    const effectivePassword = this.password || secrets.password;
     // 尝试 register（幂等忽略冲突）后 login 获取 Bearer token，对齐 lite_e2e_test.go
     await this.requestJson("POST", "/api/v1/auth/register", {
       username: "apiforge-lite",
       email: this.email,
-      password: this.password,
+      password: effectivePassword,
     }).catch(() => undefined);
 
     const loginRes = (await this.requestJson("POST", "/api/v1/auth/login", {
       email: this.email,
-      password: this.password,
+      password: effectivePassword,
     })) as { token?: string; data?: { token?: string } };
 
     const token = loginRes.token ?? loginRes.data?.token;
@@ -116,7 +153,10 @@ export class WeKnoraLiteDriver implements RagEngineDriver {
     return token;
   }
 
-  private async startManagedProcess(): Promise<void> {
+  private async startManagedProcess(secrets: {
+    jwtSecret: string;
+    aesKey: string;
+  }): Promise<void> {
     if (!this.binaryPath) return;
     await fsp.mkdir(path.join(this.dataDir, "files"), { recursive: true });
     const env = buildSanitizedEnv(["PATH", "LANG", "LC_ALL"], {
@@ -131,30 +171,59 @@ export class WeKnoraLiteDriver implements RagEngineDriver {
       STORAGE_TYPE: "local",
       LOCAL_STORAGE_BASE_DIR: path.join(this.dataDir, "files"),
       STREAM_MANAGER_TYPE: "memory",
-      JWT_SECRET: "apiforge-lite-local-jwt-secret-32chars!",
-      SYSTEM_AES_KEY: "0123456789abcdef0123456789abcdef",
+      JWT_SECRET: secrets.jwtSecret,
+      SYSTEM_AES_KEY: secrets.aesKey,
       NEO4J_ENABLE: "false",
       ENABLE_GRAPH_RAG: "false",
       WEKNORA_SANDBOX_MODE: "disabled",
     });
 
-    this.childProcess = spawn(this.binaryPath, [], {
+    let spawnError: Error | undefined;
+    let exitedEarly = false;
+    // 使用 stdio: "ignore" 防止未消费管道填满 64KiB 导致子进程死锁
+    const child = spawn(this.binaryPath, [], {
       cwd: this.dataDir,
       env,
-      stdio: ["ignore", "pipe", "pipe"],
+      stdio: "ignore",
       detached: process.platform !== "win32",
+    });
+    this.childProcess = child;
+    child.on("error", (err) => {
+      spawnError = err;
+    });
+    child.on("exit", () => {
+      exitedEarly = true;
     });
 
     const deadline = Date.now() + 15_000;
     while (Date.now() < deadline) {
+      if (spawnError) {
+        await this.close();
+        throw new WireError(
+          "KB_UNAVAILABLE",
+          `Failed to spawn WeKnora-lite binary: ${spawnError.message}`,
+        );
+      }
+      if (exitedEarly) {
+        await this.close();
+        throw new WireError(
+          "KB_UNAVAILABLE",
+          "WeKnora-lite process exited before health endpoint became ready",
+        );
+      }
       try {
-        const res = await fetch(`${this.baseUrl}/api/v1/system/info`);
+        const res = await fetch(`${this.baseUrl}/api/v1/system/info`, {
+          redirect: "error",
+          signal: AbortSignal.timeout(1_000),
+        });
         if (res.ok) return;
       } catch {
         // 等待就绪
       }
       await new Promise((r) => setTimeout(r, 150));
     }
+    // 启动超时必须立即回收已拉起的 detached 子进程，避免孤儿进程泄漏
+    await this.close();
     throw new WireError(
       "KB_UNAVAILABLE",
       `Timed out waiting for WeKnora-lite health endpoint at ${this.baseUrl}`,
@@ -178,6 +247,7 @@ export class WeKnoraLiteDriver implements RagEngineDriver {
         method,
         headers,
         body: body !== undefined ? JSON.stringify(body) : undefined,
+        redirect: "error",
         signal: controller.signal,
       });
       const text = await res.text();
@@ -271,7 +341,7 @@ export class WeKnoraLiteDriver implements RagEngineDriver {
 
     const uploadRes = (await this.requestJson(
       "POST",
-      `/api/v1/knowledge-bases/${kbId}/knowledge/manual`,
+      `/api/v1/knowledge-bases/${encodeURIComponent(kbId)}/knowledge/manual`,
       {
         title: path.basename(input.sourcePath),
         content_hash: contentHash,
@@ -326,7 +396,7 @@ export class WeKnoraLiteDriver implements RagEngineDriver {
     const inherited = this.docProcessConfig.get(docId) ?? {};
     const res = (await this.requestJson(
       "POST",
-      `/api/v1/knowledge/${docId}/reparse`,
+      `/api/v1/knowledge/${encodeURIComponent(docId)}/reparse`,
       { process_config: inherited },
       token,
     )) as {

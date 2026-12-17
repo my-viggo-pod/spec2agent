@@ -21,57 +21,22 @@ import {
   type ParsedGlobalFlags,
 } from "./flag-parser.js";
 import { RESERVED_STUB_COMMANDS } from "./stub-commands.js";
+import type {
+  CommandContext,
+  CommandDefinition,
+  CommandHandlerResult,
+  DispatcherOptions,
+  DispatchOutcome,
+} from "./types.js";
 
 export { parseGlobalFlags, type ParsedGlobalFlags, assertWithinWorkdir };
-
-export interface CommandHandlerResult<T = unknown> {
-  readonly data: T;
-  readonly textRenderer?: (data: T) => string;
-  readonly ndjsonRecords?: readonly NdjsonRecord[];
-  readonly ndjsonRenderer?: (data: T) => readonly NdjsonRecord[];
-}
-
-export interface CommandContext {
-  readonly command: string;
-  readonly argv: readonly string[];
-  readonly rawArgv: readonly string[];
-  readonly format: OutputFormat;
-  readonly dryRun: boolean;
-  readonly workdir?: string;
-  readonly traceId: string;
-  readonly assertPathWithinWorkdir: (targetPath: string) => string;
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export interface CommandDefinition<T = any> {
-  readonly name: string;
-  readonly description: string;
-  readonly implemented: boolean;
-  readonly mutatingOrIo: boolean;
-  readonly wave?: string;
-  readonly handler?: (
-    ctx: CommandContext,
-  ) => Promise<CommandHandlerResult<T>> | CommandHandlerResult<T>;
-}
-
-export interface DispatcherOptions {
-  readonly formatter?: EnvelopeFormatter;
-  readonly now?: () => number;
-  readonly traceIdGenerator?: () => string;
-  readonly hooks?: readonly ExecutionHook[];
-  readonly strictAudit?: boolean;
-  readonly onHookError?: (hookName: string, err: unknown) => void;
-}
-
-export interface DispatchOutcome {
-  readonly exitCode: number;
-  readonly command?: string;
-  readonly format: OutputFormat;
-  readonly traceId: string;
-  readonly durationMs: number;
-  readonly data?: unknown;
-  readonly error?: WireError;
-}
+export type {
+  CommandContext,
+  CommandDefinition,
+  CommandHandlerResult,
+  DispatcherOptions,
+  DispatchOutcome,
+};
 
 /**
  * 中央命令分发器：负责命令注册路由、workdir 预检、--dry-run 拦截、Hook 编排与 Wire 信封输出
@@ -118,6 +83,24 @@ export class CommandDispatcher {
     return [...this.commands.values()];
   }
 
+  /**
+   * 派生独立输出流的只读副本：完整保留已注册命令、ExecutionHook、strictAudit、onHookError 与时钟/Trace 注入
+   */
+  public forkWithFormatter(formatter: EnvelopeFormatter): CommandDispatcher {
+    const forked = new CommandDispatcher({
+      formatter,
+      now: this.now,
+      traceIdGenerator: this.traceIdGenerator,
+      hooks: [...this.hooks],
+      strictAudit: this.strictAudit,
+      ...(this.onHookError !== undefined ? { onHookError: this.onHookError } : {}),
+    });
+    for (const cmd of this.commands.values()) {
+      forked.register(cmd);
+    }
+    return forked;
+  }
+
   /** 解析并路由执行单次 CLI 调用 */
   public async dispatch(argv: readonly string[]): Promise<DispatchOutcome> {
     const startMs = this.now();
@@ -129,8 +112,8 @@ export class CommandDispatcher {
 
     let hookContext: HookContext = {
       command: "",
-      argv,
-      rawArgv: argv,
+      argv: safeArgv,
+      rawArgv: safeArgv,
       format,
       dryRun: false,
       traceId,
@@ -150,8 +133,8 @@ export class CommandDispatcher {
       commandName = definition.name;
       hookContext = {
         command: definition.name,
-        argv: subArgv,
-        rawArgv: argv,
+        argv: redactArgv(subArgv),
+        rawArgv: safeArgv,
         format,
         dryRun: parsed.dryRun,
         ...(parsed.workdir !== undefined ? { workdir: parsed.workdir } : {}),
@@ -261,15 +244,17 @@ export class CommandDispatcher {
         }
       }
 
-      this.formatter.emitSuccess({
-        format,
-        command: definition.name,
-        data: transformedData,
-        durationMs,
-        traceId,
-        textRenderer: resultPayload.textRenderer,
-        ndjsonRecords: effectiveNdjsonRecords,
-      });
+      if (!resultPayload.silent) {
+        this.formatter.emitSuccess({
+          format,
+          command: definition.name,
+          data: transformedData,
+          durationMs,
+          traceId,
+          textRenderer: resultPayload.textRenderer,
+          ndjsonRecords: effectiveNdjsonRecords,
+        });
+      }
 
       finalOutcome = {
         exitCode: 0,

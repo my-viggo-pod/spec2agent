@@ -44,7 +44,23 @@ export async function extractPythonAst(
 
   let parsed: AstExtractionResult;
   try {
-    parsed = JSON.parse(res.stdout) as AstExtractionResult;
+    const raw = JSON.parse(res.stdout) as Partial<AstExtractionResult>;
+    if (
+      !raw ||
+      typeof raw !== "object" ||
+      !Array.isArray(raw.filesScanned) ||
+      !Array.isArray(raw.symbols) ||
+      !Array.isArray(raw.staticRoutes)
+    ) {
+      throw new Error("Missing required AST result arrays");
+    }
+    parsed = {
+      ...(raw as AstExtractionResult),
+      symbols: raw.symbols.map((s) => ({
+        ...s,
+        parameters: Array.isArray(s.parameters) ? s.parameters : [],
+      })),
+    };
   } catch (err) {
     throw new WireError(
       "PARSE_FAILED",

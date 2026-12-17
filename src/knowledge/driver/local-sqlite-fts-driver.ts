@@ -609,8 +609,9 @@ export class LocalSqliteFtsDriver implements RagEngineDriver {
         };
       };
 
-      // 关键词路：FTS5 bm25（词元转义，防 FTS 语法注入）；无命中时对 CJK 等无分词语言回退 LIKE
-      const tokens = req.query.match(/[\p{L}\p{N}_]+/gu) ?? [];
+      // 关键词路：FTS5 bm25（词元转义 + 长度与去重上限，防 FTS 语法注入与大查询 DoS）；无命中时对 CJK 回退受限 LIKE
+      const rawTokens = req.query.slice(0, 2048).match(/[\p{L}\p{N}_]+/gu) ?? [];
+      const tokens = [...new Set(rawTokens)].slice(0, 64);
       let keyword: SearchCandidate[] = [];
       if (tokens.length > 0) {
         const match = tokens.map((t) => `"${t.replace(/"/g, '""')}"`).join(" OR ");
@@ -627,7 +628,7 @@ export class LocalSqliteFtsDriver implements RagEngineDriver {
           const likeRows = db
             .prepare(
               `SELECT c.id, c.doc_id, c.chunk_type, c.text, c.metadata_json FROM chunks c
-               WHERE c.domain = ?${typeFilter}`,
+               WHERE c.domain = ?${typeFilter} LIMIT 10000`,
             )
             .all(req.domain, ...typeParams) as Row[];
           keyword = likeRows
@@ -650,7 +651,7 @@ export class LocalSqliteFtsDriver implements RagEngineDriver {
         const rows = db
           .prepare(
             `SELECT c.id, c.doc_id, c.chunk_type, c.text, c.metadata_json, c.embedding_json
-             FROM chunks c WHERE c.domain = ? AND c.embedding_json IS NOT NULL${typeFilter}`,
+             FROM chunks c WHERE c.domain = ? AND c.embedding_json IS NOT NULL${typeFilter} LIMIT 10000`,
           )
           .all(req.domain, ...typeParams) as Row[];
         const scored: Array<{ r: Row; sim: number }> = [];

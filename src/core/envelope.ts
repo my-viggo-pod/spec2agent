@@ -1,4 +1,4 @@
-import { WireError } from "./exit-codes.js";
+import { WireError, redactSecrets } from "./exit-codes.js";
 
 // CLI 支持的三种输出模式
 export type OutputFormat = "text" | "json" | "ndjson";
@@ -166,9 +166,11 @@ export class EnvelopeFormatter {
       return;
     }
 
-    const lines = [`Error [${error.code}] (exit ${error.exitCode}): ${error.message}`];
+    const lines = [
+      `Error [${error.code}] (exit ${error.exitCode}): ${redactSecrets(error.message)}`,
+    ];
     if (error.hint) {
-      lines.push(`Hint: ${error.hint}`);
+      lines.push(`Hint: ${redactSecrets(error.hint)}`);
     }
     this.stderr.write(`${lines.join("\n")}\n`);
   }

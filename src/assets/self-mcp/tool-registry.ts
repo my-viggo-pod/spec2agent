@@ -12,7 +12,8 @@ export interface SelfMcpToolSpec {
 
 function pushOpt(argv: string[], flag: string, val: unknown): void {
   if (val === undefined || val === null || val === "") return;
-  argv.push(flag, String(val));
+  // 统一采用 --flag=value 编码，避免参数值本身（如 "--" / "--dry-run"）被全局标志解析器误判为独立 flag
+  argv.push(`${flag}=${String(val)}`);
 }
 
 function pushBool(argv: string[], flag: string, val: unknown): void {
@@ -128,7 +129,7 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
       pushOpt(argv, "--q", a.q);
       pushOpt(argv, "--domain", a.domain);
       if (Array.isArray(a.chunkTypes) && a.chunkTypes.length > 0) {
-        argv.push("--chunk-types", a.chunkTypes.map(String).join(","));
+        argv.push(`--chunk-types=${a.chunkTypes.map(String).join(",")}`);
       }
       pushOpt(argv, "--top-k", a.topK);
       pushOpt(argv, "--driver", a.driver);

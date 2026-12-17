@@ -110,7 +110,7 @@ function parseReadCodeArgs(argv: readonly string[]): ReadCodeCliArgs {
       continue;
     }
     throw new WireError("INVALID_ARGUMENT", `Unknown flag '${token}' for read-code`, {
-      hint: "Usage: api-forge read-code --entry <path> [--lang ts|js|python|go|auto|other] [--emit openapi|md|all] [--with-call-graph] [--with-mindmap] [--out <file>] [--out-dir <dir>]",
+      hint: "Usage: api-forge read-code --entry <path> [--lang ts|js|python|go|auto|other] [--emit openapi|md|all] [--with-call-graph|--no-call-graph] [--with-mindmap] [--out <file>] [--out-dir <dir>]",
     });
   }
 
@@ -201,10 +201,10 @@ function renderReadCodeNdjson(data: Record<string, unknown>): readonly NdjsonRec
 
 export const readCodeCommand: CommandDefinition<Record<string, unknown>> = {
   name: "read-code",
-  description: "Analyze TS/JS codebase via AST and graph fusion into ApiSpecIR/CallGraphIR",
+  description: "Analyze TS/JS/Python/Go or graph-fallback codebase via AST and graph fusion into ApiSpecIR/CallGraphIR",
   implemented: true,
   mutatingOrIo: true,
-  wave: "Wave 1 (C05)",
+  wave: "Wave 1-2 (C05/C11)",
   handler: async (ctx: CommandContext) => {
     const parsed = parseReadCodeArgs(ctx.argv);
     const workdir = ctx.workdir ?? process.cwd();

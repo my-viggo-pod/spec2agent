@@ -40,12 +40,9 @@ export async function dispatchToolCaptured(
     },
   });
 
-  const isolated = new CommandDispatcher({ formatter });
-  for (const cmd of sourceDispatcher.listCommands()) {
-    isolated.register(cmd);
-  }
-
-  const outcome = await isolated.dispatch([...argv, "--workdir", workdir, "--json"]);
+  const isolated = sourceDispatcher.forkWithFormatter(formatter);
+  // 可信控制面参数必须前置，防止不可信工具参数中的 "--" 或 "--dry-run" 劫持全局标志解析
+  const outcome = await isolated.dispatch(["--workdir", workdir, "--json", ...argv]);
   return {
     exitCode: outcome.exitCode,
     stdout: stdout.trim(),

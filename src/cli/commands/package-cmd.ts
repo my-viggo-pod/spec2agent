@@ -86,7 +86,7 @@ function parsePackageArgs(argv: readonly string[]): PackageCliArgs {
       continue;
     }
     throw new WireError("INVALID_ARGUMENT", `Unknown flag '${token}' for package`, {
-      hint: "Usage: api-forge package --input <openapi.json> [--skill] [--mcp] [--output <dir>]",
+      hint: "Usage: api-forge package --input <openapi.json> [--name <slug>] [--base-url <url>] [--skill] [--mcp] [--output <dir>]",
     });
   }
 

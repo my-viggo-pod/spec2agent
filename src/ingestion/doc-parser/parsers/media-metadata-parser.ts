@@ -43,6 +43,7 @@ function wavInfo(buf: Buffer): { channels: number; sampleRate: number; durationS
     const id = buf.subarray(off, off + 4).toString("ascii");
     const size = buf.readUInt32LE(off + 4);
     if (id === "fmt ") {
+      if (off + 20 > buf.length) return null;
       channels = buf.readUInt16LE(off + 10);
       sampleRate = buf.readUInt32LE(off + 12);
       byteRate = buf.readUInt32LE(off + 16);
@@ -69,6 +70,7 @@ export class MediaMetadataParserStrategy implements ParserStrategy {
   public async parse(req: ParseRequest): Promise<ParserStrategyOutput> {
     const t0 = Date.now();
     const buf = await fs.readFile(req.inputPath);
+    const contentHash = await sha256OfFile(req.inputPath);
     const ext = path.extname(req.inputPath).toLowerCase();
     const lines = [
       `# ${path.basename(req.inputPath)}`,
@@ -76,6 +78,7 @@ export class MediaMetadataParserStrategy implements ParserStrategy {
       `- Type: ${req.detectedFormat}`,
       `- MIME: ${MIME[ext] ?? "application/octet-stream"}`,
       `- Size: ${buf.length} bytes`,
+      `- SHA-256: ${contentHash}`,
     ];
     if (req.detectedFormat === "image") {
       const size = imageSize(buf);
@@ -93,7 +96,7 @@ export class MediaMetadataParserStrategy implements ParserStrategy {
       format: req.detectedFormat,
       markdown,
       producer: `api-forge/${this.id}`,
-      contentHash: await sha256OfFile(req.inputPath),
+      contentHash,
       classification: "unstructured",
     });
     return {

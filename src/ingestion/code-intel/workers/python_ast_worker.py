@@ -17,26 +17,44 @@ IGNORED_DIRS = {
 HTTP_METHODS = {"get", "post", "put", "patch", "delete", "head", "options", "trace"}
 
 
+def _is_safe_regular_file(candidate: Path, real_root: str) -> bool:
+    # 拒绝符号链接与越出根目录的真实路径，阻断 --workdir 越界读取
+    if candidate.is_symlink() or not candidate.is_file():
+        return False
+    real_candidate = os.path.realpath(str(candidate))
+    return real_candidate == real_root or real_candidate.startswith(real_root + os.sep)
+
+
 def collect_python_files(entry_path: Path) -> Tuple[Path, List[Path]]:
     if entry_path.is_file():
+        real_parent = os.path.realpath(str(entry_path.parent))
         files = [entry_path] if entry_path.suffix in {".py", ".pyi"} else []
-        # 检查是否存在同名伴生 .pyi 或 .py
+        # 检查是否存在同名伴生 .pyi 或 .py（跳过符号链接）
         if entry_path.suffix == ".py":
             stub = entry_path.with_suffix(".pyi")
-            if stub.is_file():
+            if _is_safe_regular_file(stub, real_parent):
                 files.append(stub)
         elif entry_path.suffix == ".pyi":
             impl = entry_path.with_suffix(".py")
-            if impl.is_file():
+            if _is_safe_regular_file(impl, real_parent):
                 files.append(impl)
         return entry_path.parent, sorted(set(files))
 
+    real_root = os.path.realpath(str(entry_path))
     found: List[Path] = []
-    for root, dirs, filenames in os.walk(entry_path):
-        dirs[:] = [d for d in dirs if d not in IGNORED_DIRS and not d.startswith(".")]
+    for root, dirs, filenames in os.walk(entry_path, followlinks=False):
+        dirs[:] = [
+            d
+            for d in dirs
+            if d not in IGNORED_DIRS
+            and not d.startswith(".")
+            and not os.path.islink(os.path.join(root, d))
+        ]
         for fname in filenames:
             if fname.endswith((".py", ".pyi")):
-                found.append(Path(root) / fname)
+                fpath = Path(root) / fname
+                if _is_safe_regular_file(fpath, real_root):
+                    found.append(fpath)
     return entry_path, sorted(found)
 
 

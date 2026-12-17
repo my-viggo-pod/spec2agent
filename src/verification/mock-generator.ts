@@ -51,10 +51,12 @@ export function synthesizeFromSchema(
     return { value: schema.enum[0], source: "schema_faker" };
   }
   if (Array.isArray(schema.oneOf) && schema.oneOf.length > 0) {
-    return synthesizeFromSchema(schema.oneOf[0] as Record<string, unknown>, fieldHint, depth + 1);
+    const first = schema.oneOf.find((e) => e && typeof e === "object") as Record<string, unknown> | undefined;
+    if (first) return synthesizeFromSchema(first, fieldHint, depth + 1);
   }
   if (Array.isArray(schema.anyOf) && schema.anyOf.length > 0) {
-    return synthesizeFromSchema(schema.anyOf[0] as Record<string, unknown>, fieldHint, depth + 1);
+    const first = schema.anyOf.find((e) => e && typeof e === "object") as Record<string, unknown> | undefined;
+    if (first) return synthesizeFromSchema(first, fieldHint, depth + 1);
   }
 
   const type = typeof schema.type === "string"
@@ -74,10 +76,16 @@ export function synthesizeFromSchema(
       if (format === "date") return { value: "2026-01-01", source: "schema_faker" };
       if (format === "uri" || format === "url") return { value: "https://example.com/resource", source: "schema_faker" };
       if (format === "ipv4") return { value: "127.0.0.1", source: "schema_faker" };
-      const minLen = typeof schema.minLength === "number" ? Math.max(1, schema.minLength) : 0;
+      const minLen =
+        typeof schema.minLength === "number" && Number.isFinite(schema.minLength)
+          ? Math.min(256, Math.max(1, Math.floor(schema.minLength)))
+          : 0;
       const base = `sample_${fieldHint.replace(/[^a-zA-Z0-9_]/g, "_") || "str"}`;
       const val = minLen > base.length ? base.padEnd(minLen, "x") : base;
-      const maxLen = typeof schema.maxLength === "number" ? schema.maxLength : undefined;
+      const maxLen =
+        typeof schema.maxLength === "number" && Number.isFinite(schema.maxLength) && schema.maxLength >= 0
+          ? Math.floor(schema.maxLength)
+          : undefined;
       return { value: maxLen !== undefined ? val.slice(0, maxLen) : val, source: "schema_faker" };
     }
     case "integer": {
@@ -101,11 +109,15 @@ export function synthesizeFromSchema(
     }
     case "object":
     default: {
-      const props = (schema.properties as Record<string, Record<string, unknown>> | undefined) ?? {};
+      const props =
+        schema.properties && typeof schema.properties === "object" && !Array.isArray(schema.properties)
+          ? (schema.properties as Record<string, unknown>)
+          : {};
       const out: Record<string, unknown> = {};
       let prioritySource: MockValueSource = "schema_faker";
       for (const [k, propSchema] of Object.entries(props)) {
-        const sub = synthesizeFromSchema(propSchema, k, depth + 1);
+        if (!propSchema || typeof propSchema !== "object" || Array.isArray(propSchema)) continue;
+        const sub = synthesizeFromSchema(propSchema as Record<string, unknown>, k, depth + 1);
         out[k] = sub.value;
         if (sub.source === "example") prioritySource = "example";
         else if (sub.source === "default" && prioritySource === "schema_faker") prioritySource = "default";
