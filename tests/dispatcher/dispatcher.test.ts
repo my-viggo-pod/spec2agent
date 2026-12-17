@@ -1,0 +1,155 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { EnvelopeFormatter } from "../../src/cli/envelope.js";
+import {
+  CommandDispatcher,
+  assertWithinWorkdir,
+  parseGlobalFlags,
+} from "../../src/dispatcher/command-dispatcher.js";
+
+function createTestDispatcher() {
+  let stdout = "";
+  let stderr = "";
+  const formatter = new EnvelopeFormatter({
+    stdout: {
+      write(chunk: string | Uint8Array): boolean {
+        stdout += typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8");
+        return true;
+      },
+    },
+    stderr: {
+      write(chunk: string | Uint8Array): boolean {
+        stderr += typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8");
+        return true;
+      },
+    },
+  });
+  const dispatcher = new CommandDispatcher({
+    formatter,
+    now: () => 1000,
+    traceIdGenerator: () => "trace-test",
+  });
+  return { dispatcher, read: () => ({ stdout, stderr }) };
+}
+
+describe("CommandDispatcher & global flags", () => {
+  it("rejects conflicting format flags with exit code 2 and zero stdout", async () => {
+    const { dispatcher, read } = createTestDispatcher();
+    const outcome = await dispatcher.dispatch(["exit-codes", "--json", "--ndjson"]);
+
+    expect(outcome.exitCode).toBe(2);
+    expect(outcome.error?.code).toBe("INVALID_ARGUMENT");
+    const { stdout, stderr } = read();
+    expect(stdout).toBe("");
+    const errEnv = JSON.parse(stderr);
+    expect(errEnv.error.exit_code).toBe(2);
+  });
+
+  it("rejects unknown commands with exit code 2", async () => {
+    const { dispatcher, read } = createTestDispatcher();
+    const outcome = await dispatcher.dispatch(["nonexistent-cmd", "--json"]);
+
+    expect(outcome.exitCode).toBe(2);
+    expect(read().stdout).toBe("");
+    expect(JSON.parse(read().stderr).error.code).toBe("INVALID_ARGUMENT");
+  });
+
+  it("returns NOT_IMPLEMENTED (exit code 9) for registered later-wave stubs", async () => {
+    const { dispatcher, read } = createTestDispatcher();
+    const outcome = await dispatcher.dispatch(["kb", "query", "--json"]);
+
+    expect(outcome.exitCode).toBe(9);
+    expect(outcome.error?.code).toBe("NOT_IMPLEMENTED");
+    expect(outcome.error?.retryable).toBe(false);
+    expect(read().stdout).toBe("");
+    expect(JSON.parse(read().stderr).error.exit_code).toBe(9);
+  });
+
+  it("blocks paths escaping --workdir with PERMISSION_DENIED (exit code 8)", async () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "apiforge-wd-"));
+    try {
+      const { dispatcher, read } = createTestDispatcher();
+      const outcome = await dispatcher.dispatch([
+        "parse",
+        "--workdir",
+        tmpRoot,
+        "--output",
+        "../escape.json",
+        "--json",
+      ]);
+
+      expect(outcome.exitCode).toBe(8);
+      expect(outcome.error?.code).toBe("PERMISSION_DENIED");
+      expect(read().stdout).toBe("");
+      expect(JSON.parse(read().stderr).error.exit_code).toBe(8);
+
+      // 同时验证符号链接逃逸会被 assertWithinWorkdir 拦截
+      const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), "apiforge-out-"));
+      try {
+        const linkPath = path.join(tmpRoot, "symlink-out");
+        fs.symlinkSync(outsideDir, linkPath);
+        expect(() =>
+          assertWithinWorkdir(tmpRoot, path.join(linkPath, "secret.txt")),
+        ).toThrowError(/escapes workdir boundary/);
+      } finally {
+        fs.rmSync(outsideDir, { recursive: true, force: true });
+      }
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("executes --dry-run without mutating filesystem or invoking handler", async () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "apiforge-dry-"));
+    try {
+      const { dispatcher, read } = createTestDispatcher();
+      let handlerCalled = false;
+      dispatcher.register({
+        name: "parse",
+        description: "Test mutating parse command",
+        implemented: true,
+        mutatingOrIo: true,
+        handler: async () => {
+          handlerCalled = true;
+          fs.writeFileSync(path.join(tmpRoot, "side-effect.txt"), "bad");
+          return { data: { done: true } };
+        },
+      });
+
+      const outcome = await dispatcher.dispatch([
+        "parse",
+        "--dry-run",
+        "--workdir",
+        tmpRoot,
+        "--output",
+        "result.json",
+        "--json",
+      ]);
+
+      expect(outcome.exitCode).toBe(0);
+      expect(handlerCalled).toBe(false);
+      expect(fs.existsSync(path.join(tmpRoot, "side-effect.txt"))).toBe(false);
+      expect(fs.existsSync(path.join(tmpRoot, "result.json"))).toBe(false);
+      const env = JSON.parse(read().stdout);
+      expect(env.ok).toBe(true);
+      expect(env.data.dryRun).toBe(true);
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("accepts --format=<mode> and --workdir=<path> forms", () => {
+    const parsed = parseGlobalFlags([
+      "parse",
+      "--format=json",
+      "--workdir=/tmp/demo",
+      "--dry-run",
+    ]);
+    expect(parsed.format).toBe("json");
+    expect(parsed.dryRun).toBe(true);
+    expect(parsed.workdir).toBe(path.resolve("/tmp/demo"));
+    expect(parsed.restArgv).toEqual(["parse"]);
+  });
+});

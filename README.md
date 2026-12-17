@@ -6,7 +6,7 @@ ApiForge（API 熔炉）将多格式技术文档与源码解析为标准 OpenAPI
 
 - **Control Plane 主壳**：TypeScript / Node.js（CLI Wire Contract、Canonical IR、Command Dispatcher、F4 Skill/MCP 封装、F5 Preview/Mock/Eval 编排、F7 EvoSim 导出、F16 自身 MCP Server、A7/B7 LLM 适配）。
 - **文档解析 Worker**：Rust `pdf-inspector` / `anydoc` + Python 隔离进程（`PaddleOCR` / `MinerU` / `MarkItDown`）。
-- **RAG 引擎（WeKnora 改造）**：基于 `bridge-rag: 1.0` 契约提供轻量本地二进制 `api-forge-ragd`（个人版免 Docker）与完整 WeKnora 服务端（订阅/企业版）双形态。
+- **RAG 引擎（WeKnora 复用）**：基于 `bridge-rag: 1.0` 契约，个人零 Docker 版复用官方 `WeKnora-lite`（SQLite + `sqlite-vec` + `FTS5`），订阅/企业版切换完整 WeKnora 服务端。
 
 ## OpenSpec 协同开发
 
@@ -18,4 +18,4 @@ openspec list
 openspec validate --all
 ```
 
-全量研发路线图（Wave 0–6）与能力域规划见 `/root/codespace/workspace/api-forge-spec/roadmap/ROADMAP.md`。
+全量研发路线图（核心主线 Wave 0–2 聚焦 ApiForge 本体；多 App/企业/扩展归入可选清单 `roadmap/optional-waves/`）见 `/root/codespace/workspace/api-forge-spec/roadmap/ROADMAP.md`。

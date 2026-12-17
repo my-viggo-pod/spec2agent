@@ -1,0 +1,28 @@
+{
+  "name": "api-forge",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "description": "ApiForge Control Plane CLI and canonical pipeline foundation",
+  "bin": {
+    "api-forge": "./bin/api-forge"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@ai-sdk/openai-compatible": "^3.0.107",
+    "ai": "^7.1.10",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}
