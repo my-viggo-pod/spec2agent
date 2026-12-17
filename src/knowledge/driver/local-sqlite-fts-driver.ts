@@ -2,12 +2,17 @@ import fs from "node:fs";
 import fsp from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import type { DatabaseSync as DatabaseSyncType } from "node:sqlite";
 import { WireError } from "../../core/exit-codes.js";
 import { assertWithinWorkdir } from "../../core/workdir-guard.js";
 import { computeContentHash } from "../../ir/hash.js";
 import { validateChunkTypesForDomain } from "../types.js";
 import type {
+  DomainContent,
+  SearchCandidate,
+  SearchCandidatesResult,
+  SearchRequest,
   ChunkingStrategy,
   ChunkRecord,
   EmbeddingStrategy,
@@ -310,6 +315,13 @@ export class LocalSqliteFtsDriver implements RagEngineDriver {
     const { db, docId, domain, processConfig } = params;
 
     try {
+      // C10：DocumentIR 带网页快照时，chunk 元数据回填 snapshotUrl 供 citations 回溯
+      const rawProv = (params.rawContent as { provenance?: { snapshotPath?: unknown } } | null)
+        ?.provenance;
+      const snapshotUrl =
+        rawProv && typeof rawProv.snapshotPath === "string"
+          ? pathToFileURL(rawProv.snapshotPath).href
+          : undefined;
       const splitOut = params.chunker.splitWithDiagnostics(
         params.rawContent,
         params.sourcePath,
@@ -364,6 +376,7 @@ export class LocalSqliteFtsDriver implements RagEngineDriver {
           const chunkPk = `${docId}::${i}::${c.contentHash.slice("sha256:".length, "sha256:".length + 8)}`;
           const vec = embOut.embeddings ? embOut.embeddings[i] ?? null : null;
           const meta = {
+            ...(snapshotUrl ? { snapshotUrl } : {}),
             sourcePath: c.sourcePath,
             contentHash: c.contentHash,
             chunkType: c.chunkType,
@@ -541,6 +554,196 @@ export class LocalSqliteFtsDriver implements RagEngineDriver {
       cursor,
       degraded,
     };
+  }
+
+  public async searchCandidates(req: SearchRequest): Promise<SearchCandidatesResult> {
+    if (!fs.existsSync(this.dbPath)) {
+      throw new WireError(
+        "KB_UNAVAILABLE",
+        `Knowledge base for domain '${req.domain}' not found (nothing ingested)`,
+        { retryable: true, hint: "Run `api-forge ingest` first" },
+      );
+    }
+    try {
+      const db = this.getDb();
+      const kb = db
+        .prepare("SELECT id FROM knowledge_bases WHERE domain = ?")
+        .get(req.domain) as { id: string } | undefined;
+      if (!kb) {
+        throw new WireError(
+          "KB_UNAVAILABLE",
+          `Knowledge base for domain '${req.domain}' not found (nothing ingested)`,
+          { retryable: true, hint: "Run `api-forge ingest` first" },
+        );
+      }
+
+      type Row = {
+        id: string;
+        doc_id: string;
+        chunk_type: string;
+        text: string;
+        metadata_json: string;
+        embedding_json?: string | null;
+      };
+      const typeFilter =
+        req.chunkTypes && req.chunkTypes.length > 0
+          ? ` AND c.chunk_type IN (${req.chunkTypes.map(() => "?").join(",")})`
+          : "";
+      const typeParams = req.chunkTypes ? [...req.chunkTypes] : [];
+      const toCand = (r: Row, rawScore: number): SearchCandidate => {
+        const meta = JSON.parse(r.metadata_json) as {
+          sourcePath?: string;
+          pageOrLineRef?: string;
+          snapshotUrl?: string;
+        };
+        return {
+          chunkId: r.id,
+          docId: r.doc_id,
+          domain: req.domain,
+          chunkType: r.chunk_type,
+          text: r.text,
+          sourcePath: meta.sourcePath ?? "unknown",
+          ...(meta.pageOrLineRef ? { pageOrLineRef: meta.pageOrLineRef } : {}),
+          ...(meta.snapshotUrl ? { snapshotUrl: meta.snapshotUrl } : {}),
+          rawScore,
+        };
+      };
+
+      // 关键词路：FTS5 bm25（词元转义，防 FTS 语法注入）；无命中时对 CJK 等无分词语言回退 LIKE
+      const tokens = req.query.match(/[\p{L}\p{N}_]+/gu) ?? [];
+      let keyword: SearchCandidate[] = [];
+      if (tokens.length > 0) {
+        const match = tokens.map((t) => `"${t.replace(/"/g, '""')}"`).join(" OR ");
+        const rows = db
+          .prepare(
+            `SELECT c.id, c.doc_id, c.chunk_type, c.text, c.metadata_json, bm25(chunks_fts) AS s
+             FROM chunks_fts f JOIN chunks c ON c.id = f.chunk_id
+             WHERE chunks_fts MATCH ? AND f.domain = ?${typeFilter}
+             ORDER BY s ASC LIMIT ?`,
+          )
+          .all(match, req.domain, ...typeParams, req.limit) as Array<Row & { s: number }>;
+        keyword = rows.map((r) => toCand(r, -r.s));
+        if (keyword.length === 0) {
+          const likeRows = db
+            .prepare(
+              `SELECT c.id, c.doc_id, c.chunk_type, c.text, c.metadata_json FROM chunks c
+               WHERE c.domain = ?${typeFilter}`,
+            )
+            .all(req.domain, ...typeParams) as Row[];
+          keyword = likeRows
+            .map((r) => ({
+              r,
+              hit: tokens.filter((t) => r.text.toLowerCase().includes(t.toLowerCase())).length,
+            }))
+            .filter((x) => x.hit > 0)
+            .sort((a, b) => b.hit - a.hit || a.r.id.localeCompare(b.r.id))
+            .slice(0, req.limit)
+            .map((x) => toCand(x.r, x.hit));
+        }
+      }
+
+      // 向量路：仅在提供查询向量且库内存在同维度嵌入时启用
+      let vector: SearchCandidate[] = [];
+      let vectorAvailable = false;
+      if (req.queryEmbedding && req.queryEmbedding.length > 0) {
+        const q = req.queryEmbedding;
+        const rows = db
+          .prepare(
+            `SELECT c.id, c.doc_id, c.chunk_type, c.text, c.metadata_json, c.embedding_json
+             FROM chunks c WHERE c.domain = ? AND c.embedding_json IS NOT NULL${typeFilter}`,
+          )
+          .all(req.domain, ...typeParams) as Row[];
+        const scored: Array<{ r: Row; sim: number }> = [];
+        for (const r of rows) {
+          const v = JSON.parse(r.embedding_json as string) as number[];
+          if (v.length !== q.length) continue;
+          let dot = 0;
+          let na = 0;
+          let nb = 0;
+          for (let i = 0; i < q.length; i += 1) {
+            dot += q[i]! * v[i]!;
+            na += q[i]! * q[i]!;
+            nb += v[i]! * v[i]!;
+          }
+          const denom = Math.sqrt(na) * Math.sqrt(nb);
+          if (denom > 0) scored.push({ r, sim: dot / denom });
+        }
+        if (scored.length > 0) {
+          vectorAvailable = true;
+          scored.sort((a, b) => b.sim - a.sim || a.r.id.localeCompare(b.r.id));
+          vector = scored.slice(0, req.limit).map((x) => toCand(x.r, x.sim));
+        }
+      }
+
+      return { keyword, vector, vectorAvailable };
+    } catch (err) {
+      if (err instanceof WireError) throw err;
+      throw new WireError(
+        "KB_UNAVAILABLE",
+        `Local FTS retrieval failed: ${err instanceof Error ? err.message : String(err)}`,
+        { retryable: true },
+      );
+    }
+  }
+
+  public async listDomainContent(domain: string): Promise<DomainContent> {
+    if (!fs.existsSync(this.dbPath)) {
+      throw new WireError("KB_UNAVAILABLE", `Knowledge base for domain '${domain}' not found`, {
+        retryable: true,
+      });
+    }
+    const db = this.getDb();
+    const docRows = db
+      .prepare(
+        "SELECT id, source_path, raw_content, process_config_json FROM documents WHERE domain = ? AND parse_status = 'indexed' ORDER BY id",
+      )
+      .all(domain) as Array<{
+      id: string;
+      source_path: string;
+      raw_content: string;
+      process_config_json: string;
+    }>;
+    const documents = docRows.map((r) => {
+      let raw: unknown = r.raw_content;
+      if (r.raw_content.trim().startsWith("{")) {
+        try {
+          raw = JSON.parse(r.raw_content);
+        } catch {
+          raw = r.raw_content;
+        }
+      }
+      return {
+        docId: r.id,
+        sourcePath: r.source_path,
+        rawContent: raw,
+        processConfig: JSON.parse(r.process_config_json) as ProcessConfig,
+      };
+    });
+    const chunkRows = db
+      .prepare(
+        "SELECT id, doc_id, chunk_type, text, metadata_json FROM chunks WHERE domain = ? ORDER BY doc_id, chunk_index",
+      )
+      .all(domain) as Array<{
+      id: string;
+      doc_id: string;
+      chunk_type: string;
+      text: string;
+      metadata_json: string;
+    }>;
+    const chunks: SearchCandidate[] = chunkRows.map((r) => {
+      const meta = JSON.parse(r.metadata_json) as { sourcePath?: string; pageOrLineRef?: string };
+      return {
+        chunkId: r.id,
+        docId: r.doc_id,
+        domain,
+        chunkType: r.chunk_type,
+        text: r.text,
+        sourcePath: meta.sourcePath ?? "unknown",
+        ...(meta.pageOrLineRef ? { pageOrLineRef: meta.pageOrLineRef } : {}),
+        rawScore: 0,
+      };
+    });
+    return { documents, chunks };
   }
 
   public async close(): Promise<void> {

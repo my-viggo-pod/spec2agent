@@ -32,6 +32,10 @@ export const DocumentFormatSchema = z.enum([
   "zip",
   "webpage",
   "image",
+  "msg",
+  "ipynb",
+  "xml",
+  "youtube",
 ]);
 
 export type DocumentFormat = z.infer<typeof DocumentFormatSchema>;

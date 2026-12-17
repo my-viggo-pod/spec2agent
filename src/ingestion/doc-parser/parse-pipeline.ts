@@ -1,10 +1,17 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { WireError } from "../../core/exit-codes.js";
 import { assertWithinWorkdir } from "../../core/workdir-guard.js";
 import { validateApiSpecIR } from "../../ir/api-spec-ir.js";
-import { validateDocumentIR } from "../../ir/document-ir.js";
+import { validateDocumentIR, type DocumentFormat } from "../../ir/document-ir.js";
+import { LlmAdapterFacade } from "../../llm/adapter-facade.js";
 import { SubprocessRunner } from "../../runtime/subprocess-runner.js";
+import { MarkItDownParserStrategy } from "./parsers/markitdown-parser.js";
+import { MediaMetadataParserStrategy } from "./parsers/media-metadata-parser.js";
+import { NativeXmlParserStrategy } from "./parsers/native-xml-parser.js";
+import { ZipRecursiveParserStrategy } from "./parsers/zip-recursive-parser.js";
+import { fetchRemotePage, isHttpUrl, isYoutubeUrl, saveSnapshot } from "./snapshot.js";
 import { AnydocOfficeParserStrategy } from "./parsers/anydoc-office-parser.js";
 import { NativeConfigParserStrategy } from "./parsers/native-config-parser.js";
 import { NativeCsvBuiltinParserStrategy } from "./parsers/native-csv-parser.js";
@@ -29,6 +36,11 @@ export function createDefaultParserRegistry(
   registry.register(new NativeConfigParserStrategy(), { role: "type-default" });
   registry.register(new AnydocOfficeParserStrategy(runner), { role: "type-default" });
   registry.register(new NativeCsvBuiltinParserStrategy(), { role: "builtin" });
+  // C10：第 8–15 类扩展源
+  registry.register(new MarkItDownParserStrategy(runner), { role: "type-default" });
+  registry.register(new MediaMetadataParserStrategy(), { role: "type-default" });
+  registry.register(new NativeXmlParserStrategy(), { role: "type-default" });
+  registry.register(new ZipRecursiveParserStrategy(runner), { role: "type-default" });
   return registry;
 }
 
@@ -39,35 +51,115 @@ export async function runParsePipeline(
   req: ParsePipelineRequest,
   registry = createDefaultParserRegistry(),
 ): Promise<ParsePipelineResult> {
-  const safeInputPath = assertWithinWorkdir(req.workdir, req.inputPath);
+  let safeInputPath: string;
+  let format: DocumentFormat;
+  let sourceUrl: string | undefined;
+  let snapshotPath: string | undefined;
+  let sourceUri: string | undefined;
+  let remoteWebpage = false;
 
-  let stat;
-  try {
-    stat = await fs.stat(safeInputPath);
-  } catch {
-    throw new WireError(
-      "INVALID_INPUT",
-      `Input file does not exist: '${req.inputPath}'`,
-      { hint: "Check --input path and --workdir boundary" },
-    );
-  }
-  if (!stat.isFile()) {
-    throw new WireError(
-      "INVALID_INPUT",
-      `Input path is not a regular file: '${req.inputPath}'`,
-    );
+  if (req.sourceUrl) {
+    if (!isHttpUrl(req.sourceUrl)) {
+      throw new WireError("INVALID_ARGUMENT", `--url must be http(s): '${req.sourceUrl}'`);
+    }
+    sourceUri = req.sourceUrl;
+    if (isYoutubeUrl(req.sourceUrl)) {
+      safeInputPath = "";
+      format = "youtube";
+      sourceUrl = req.sourceUrl;
+    } else {
+      const fetched = await fetchRemotePage(req.sourceUrl, req.workdir);
+      safeInputPath = fetched.snapshotPath;
+      snapshotPath = fetched.snapshotPath;
+      sourceUri = fetched.finalUrl;
+      format = "html";
+      remoteWebpage = true;
+    }
+  } else {
+    safeInputPath = assertWithinWorkdir(req.workdir, req.inputPath);
+    let stat;
+    try {
+      stat = await fs.stat(safeInputPath);
+    } catch {
+      throw new WireError(
+        "INVALID_INPUT",
+        `Input file does not exist: '${req.inputPath}'`,
+        { hint: "Check --input path and --workdir boundary" },
+      );
+    }
+    if (!stat.isFile()) {
+      throw new WireError(
+        "INVALID_INPUT",
+        `Input path is not a regular file: '${req.inputPath}'`,
+      );
+    }
+    format = detectDocumentFormat(safeInputPath);
+    if (format === "html") {
+      // 本地 HTML 同样留存原始快照
+      snapshotPath = await saveSnapshot(req.workdir, await fs.readFile(safeInputPath));
+      sourceUri = pathToFileURL(safeInputPath).href;
+    }
   }
 
-  const format = detectDocumentFormat(safeInputPath);
+  const depth = req.depth ?? 0;
+  const parseNested = async (entryPath: string) => {
+    const entryFormat = detectDocumentFormat(entryPath);
+    const entryStrategy = registry.resolve(entryPath, entryFormat);
+    return entryStrategy.parse({
+      inputPath: entryPath,
+      workdir: req.workdir,
+      detectedFormat: entryFormat,
+      ocrMode: req.ocrMode,
+      depth: depth + 1,
+      nested: parseNested,
+      ...(req.ocrBackend !== undefined ? { ocrBackend: req.ocrBackend } : {}),
+    });
+  };
+
   const strategy = registry.resolve(safeInputPath, format, req.preferEngine);
-
-  const strategyOutput = await strategy.parse({
+  const rawOutput = await strategy.parse({
     inputPath: safeInputPath,
     workdir: req.workdir,
     detectedFormat: format,
     ocrMode: req.ocrMode,
+    depth,
+    nested: parseNested,
+    ...(sourceUrl !== undefined ? { sourceUrl } : {}),
     ...(req.ocrBackend !== undefined ? { ocrBackend: req.ocrBackend } : {}),
   });
+
+  // 回填网页快照溯源（sourceUri / snapshotPath），远程页面标记为 webpage
+  let strategyOutput = rawOutput;
+  if (sourceUri || snapshotPath) {
+    strategyOutput = {
+      ...rawOutput,
+      document: {
+        ...rawOutput.document,
+        ...(remoteWebpage ? { sourceFormat: "webpage" as const } : {}),
+        provenance: {
+          ...rawOutput.document.provenance,
+          ...(sourceUri ? { sourceUri } : {}),
+          ...(snapshotPath ? { snapshotPath } : {}),
+        },
+      },
+    };
+  }
+
+  // 可选 LLM 增强：无 Key 时 completeOptional() 静默跳过
+  let enhanced = false;
+  if (req.enhance) {
+    const out = await new LlmAdapterFacade().completeOptional({
+      prompt: `Summarize the following document in 3 sentences:\n\n${strategyOutput.markdown.slice(0, 6000)}`,
+      maxTokens: 256,
+    });
+    if (!out.skipped) {
+      enhanced = true;
+      strategyOutput = {
+        ...strategyOutput,
+        markdown: `${strategyOutput.markdown.trimEnd()}\n\n## AI Summary\n\n${out.result.text.trim()}\n`,
+      };
+    }
+  }
 
   const tEmitStart = Date.now();
   const validatedDoc = validateDocumentIR(strategyOutput.document);
@@ -80,10 +172,9 @@ export async function runParsePipeline(
   if (req.outputDir) {
     const safeOutDir = assertWithinWorkdir(req.workdir, req.outputDir);
     await fs.mkdir(safeOutDir, { recursive: true });
-    const baseName = path.basename(
-      safeInputPath,
-      path.extname(safeInputPath),
-    );
+    const baseName = safeInputPath
+      ? path.basename(safeInputPath, path.extname(safeInputPath))
+      : "youtube-source";
 
     if (req.emit === "markdown") {
       const target = path.join(safeOutDir, `${baseName}.md`);
@@ -119,7 +210,7 @@ export async function runParsePipeline(
   ];
 
   return {
-    inputPath: safeInputPath,
+    inputPath: req.sourceUrl ?? safeInputPath,
     format,
     engineId: strategy.id,
     emit: req.emit,
@@ -128,5 +219,6 @@ export async function runParsePipeline(
     ...(validatedSpec !== undefined ? { apiSpec: validatedSpec } : {}),
     spans,
     writtenFiles,
+    ...(enhanced ? { enhanced } : {}),
   };
 }

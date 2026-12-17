@@ -1,0 +1,75 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { WireError } from "../../core/exit-codes.js";
+import { SubprocessRunner } from "../../runtime/subprocess-runner.js";
+import type { AstExtractionResult } from "./types.js";
+
+function repoRoot(): string {
+  return path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+}
+
+function resolveGoWorkerTarget(): { command: string; args: string[] } {
+  const envBin = process.env.APIFORGE_GO_AST_BIN?.trim();
+  if (envBin && fs.existsSync(envBin)) {
+    return { command: envBin, args: [] };
+  }
+  const root = repoRoot();
+  const compiled = path.join(root, ".tools/bin/go-ast-extractor");
+  if (fs.existsSync(compiled)) {
+    return { command: compiled, args: [] };
+  }
+  const srcGo = path.join(root, "src/ingestion/code-intel/workers/go_ast_extractor.go");
+  if (fs.existsSync(srcGo)) {
+    return { command: process.env.APIFORGE_GO_BIN?.trim() || "go", args: ["run", srcGo] };
+  }
+  throw new WireError("PARSE_FAILED", "Go AST worker binary/source not found", {
+    hint: "Run scripts/build-code-workers.sh to compile .tools/bin/go-ast-extractor",
+  });
+}
+
+/**
+ * Go 原生 AST 提取器（隔离执行标准库 go/parser + go/ast，支持导出 struct/func 与 HTTP 路由线索）
+ */
+export async function extractGoAst(
+  entryPath: string,
+  workdir: string,
+  runner = new SubprocessRunner(),
+): Promise<AstExtractionResult> {
+  if (!fs.existsSync(entryPath)) {
+    throw new WireError("INVALID_INPUT", `Entry path does not exist: '${entryPath}'`);
+  }
+
+  const target = resolveGoWorkerTarget();
+  const res = await runner.run({
+    command: target.command,
+    args: target.args,
+    workdir,
+    stdin: JSON.stringify({ entryPath }),
+    timeoutMs: 30_000,
+    envAllowlist: ["PATH", "LANG", "LC_ALL", "HOME", "GOPATH", "GOCACHE", "GOMODCACHE"],
+  });
+
+  if (res.exitCode !== 0) {
+    throw new WireError(
+      "PARSE_FAILED",
+      `Go AST worker failed (exit ${res.exitCode}): ${res.stderr.trim().slice(0, 300) || "unknown error"}`,
+      { hint: "Ensure Go >= 1.21 is installed or run scripts/build-code-workers.sh" },
+    );
+  }
+
+  let parsed: AstExtractionResult;
+  try {
+    parsed = JSON.parse(res.stdout) as AstExtractionResult;
+  } catch (err) {
+    throw new WireError(
+      "PARSE_FAILED",
+      `Invalid JSON from Go AST worker: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+
+  if (!parsed.filesScanned || parsed.filesScanned.length === 0) {
+    throw new WireError("INVALID_INPUT", `No Go files found under '${entryPath}'`);
+  }
+  return parsed;
+}

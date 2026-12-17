@@ -58,7 +58,15 @@ describe("CommandDispatcher & global flags", () => {
 
   it("returns NOT_IMPLEMENTED (exit code 9) for registered later-wave stubs", async () => {
     const { dispatcher, read } = createTestDispatcher();
-    const outcome = await dispatcher.dispatch(["kb", "query", "--json"]);
+    // 合成占位命令，避免随各 Wave 落地耗尽真实 stub
+    dispatcher.register({
+      name: "future-cmd",
+      description: "synthetic reserved stub",
+      implemented: false,
+      mutatingOrIo: true,
+      wave: "Wave X",
+    });
+    const outcome = await dispatcher.dispatch(["future-cmd", "--json"]);
 
     expect(outcome.exitCode).toBe(9);
     expect(outcome.error?.code).toBe("NOT_IMPLEMENTED");
@@ -72,7 +80,7 @@ describe("CommandDispatcher & global flags", () => {
     try {
       const { dispatcher, read } = createTestDispatcher();
       const outcome = await dispatcher.dispatch([
-        "eval",
+        "publish",
         "--workdir",
         tmpRoot,
         "--output",
@@ -178,25 +186,32 @@ describe("CommandDispatcher & global flags", () => {
 
       const { dispatcher, read } = createTestDispatcher();
       for (const argv of [
-        ["eval", "--workdir", tmpRoot, "--output=../escape.json", "--json"],
-        ["eval", "--workdir", tmpRoot, "-o../escape.json", "--json"],
-        ["mcp", "--workdir", tmpRoot, "--entry", "../repo", "--out-dir", "ok", "--json"],
-        ["mcp", "--workdir", tmpRoot, "--out-dir", "../out", "--json"],
+        ["publish", "--workdir", tmpRoot, "--output=../escape.json", "--json"],
+        ["publish", "--workdir", tmpRoot, "-o../escape.json", "--json"],
+        ["publish", "--workdir", tmpRoot, "--entry", "../repo", "--out-dir", "ok", "--json"],
+        ["publish", "--workdir", tmpRoot, "--out-dir", "../out", "--json"],
       ]) {
         const res = await dispatcher.dispatch(argv);
         expect(res.exitCode).toBe(8);
         expect(res.error?.code).toBe("PERMISSION_DENIED");
       }
 
-      // 验证 Wave 2 占位 kb eval 返回 NOT_IMPLEMENTED (9)，kb unknown 与缺失命令返回 INVALID_ARGUMENT (2)
-      const evalRes = await dispatcher.dispatch(["kb", "eval", "--json"]);
+      // 验证未落地占位命令返回 NOT_IMPLEMENTED (9)，kb unknown 与缺失命令返回 INVALID_ARGUMENT (2)
+      dispatcher.register({
+        name: "future-cmd",
+        description: "synthetic reserved stub",
+        implemented: false,
+        mutatingOrIo: true,
+        wave: "Wave X",
+      });
+      const evalRes = await dispatcher.dispatch(["future-cmd", "--json"]);
       expect(evalRes.exitCode).toBe(9);
       expect((await dispatcher.dispatch(["kb", "unknown", "--json"])).exitCode).toBe(2);
       expect((await dispatcher.dispatch(["--json"])).exitCode).toBe(2);
 
-      // 验证 redact_argv 脱敏 --api-key，且 listCommands 包含后续 Wave 命令
+      // 验证 redact_argv 脱敏 --api-key，且 listCommands 包含保留命令
       const redactRes = await dispatcher.dispatch([
-        "eval",
+        "publish",
         "--api-key",
         "sk-secret-value-1234",
         "--json",
@@ -205,7 +220,7 @@ describe("CommandDispatcher & global flags", () => {
       expect(redactRes.error?.toErrorEnvelope().error.retry_argv).not.toContain(
         "sk-secret-value-1234",
       );
-      expect(dispatcher.listCommands().some((c) => c.name === "eval")).toBe(true);
+      expect(dispatcher.listCommands().some((c) => c.name === "publish")).toBe(true);
       expect(read().stdout).toBe("");
     } finally {
       fs.rmSync(tmpRoot, { recursive: true, force: true });

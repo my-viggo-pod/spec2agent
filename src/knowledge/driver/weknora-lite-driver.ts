@@ -7,6 +7,9 @@ import { computeContentHash } from "../../ir/hash.js";
 import { buildSanitizedEnv } from "../../runtime/subprocess-runner.js";
 import { validateChunkTypesForDomain } from "../types.js";
 import type {
+  SearchCandidate,
+  SearchCandidatesResult,
+  SearchRequest,
   ChunkingStrategy,
   EmbeddingStrategy,
   IngestDocumentInput,
@@ -405,6 +408,66 @@ export class WeKnoraLiteDriver implements RagEngineDriver {
       cursor,
       degraded,
     };
+  }
+
+  public async searchCandidates(req: SearchRequest): Promise<SearchCandidatesResult> {
+    const token = await this.ensureServerAndToken();
+    const listRes = (await this.requestJson(
+      "GET",
+      "/api/v1/knowledge-bases",
+      undefined,
+      token,
+    )) as { data?: Array<{ id?: string; name?: string }> };
+    const kb = listRes.data?.find((k) => k.name === `apiforge-${req.domain}`);
+    if (!kb?.id) {
+      throw new WireError(
+        "KB_UNAVAILABLE",
+        `Knowledge base for domain '${req.domain}' not found in WeKnora-lite`,
+        { retryable: true },
+      );
+    }
+    const res = (await this.requestJson(
+      "POST",
+      "/api/v1/knowledge-search",
+      { query: req.query, knowledge_base_id: kb.id },
+      token,
+    )) as {
+      data?: Array<{
+        id?: string;
+        content?: string;
+        knowledge_id?: string;
+        knowledge_filename?: string;
+        knowledge_title?: string;
+        chunk_index?: number;
+        chunk_type?: string;
+        score?: number;
+        match_type?: string;
+      }>;
+    };
+    const rows = res.data ?? [];
+    let vectorAvailable = false;
+    const fused: SearchCandidate[] = [];
+    for (const r of rows) {
+      if (!r.id || typeof r.content !== "string") continue;
+      const mt = (r.match_type ?? "").toLowerCase();
+      if (mt.includes("vector") || mt.includes("embedding")) vectorAvailable = true;
+      const chunkType = r.chunk_type ?? "doc";
+      if (req.chunkTypes && req.chunkTypes.length > 0 && !req.chunkTypes.some((t) => t === chunkType)) {
+        continue;
+      }
+      fused.push({
+        chunkId: r.id,
+        docId: r.knowledge_id ?? "unknown",
+        domain: req.domain,
+        chunkType,
+        text: r.content,
+        sourcePath: r.knowledge_filename ?? r.knowledge_title ?? "unknown",
+        ...(r.chunk_index !== undefined ? { pageOrLineRef: `chunk-${r.chunk_index}` } : {}),
+        rawScore: r.score ?? 0,
+      });
+    }
+    fused.sort((a, b) => b.rawScore - a.rawScore);
+    return { keyword: [], vector: [], fused, vectorAvailable };
   }
 
   public async close(): Promise<void> {

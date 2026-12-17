@@ -23,7 +23,7 @@ interface ReadCodeCliArgs {
   readonly outDir?: string;
 }
 
-const VALID_LANGS = new Set<CodeIntelLang>(["ts", "js", "auto"]);
+const VALID_LANGS = new Set<CodeIntelLang>(["ts", "js", "python", "go", "auto", "other"]);
 const VALID_EMITS = new Set<CodeIntelEmitFormat>(["openapi", "md", "all"]);
 
 function readFlagValue(
@@ -62,13 +62,14 @@ function parseReadCodeArgs(argv: readonly string[]): ReadCodeCliArgs {
     }
     if (token === "--lang" || token.startsWith("--lang=")) {
       const { value, nextIndex } = readFlagValue(argv, i, "--lang");
-      if (!VALID_LANGS.has(value as CodeIntelLang)) {
+      const normalized = value === "py" ? "python" : value;
+      if (!VALID_LANGS.has(normalized as CodeIntelLang)) {
         throw new WireError(
           "INVALID_ARGUMENT",
-          `Invalid --lang '${value}'. Expected ts, js, or auto`,
+          `Invalid --lang '${value}'. Expected ts, js, python, go, auto, or other`,
         );
       }
-      lang = value as CodeIntelLang;
+      lang = normalized as CodeIntelLang;
       i = nextIndex;
       continue;
     }
@@ -109,7 +110,7 @@ function parseReadCodeArgs(argv: readonly string[]): ReadCodeCliArgs {
       continue;
     }
     throw new WireError("INVALID_ARGUMENT", `Unknown flag '${token}' for read-code`, {
-      hint: "Usage: api-forge read-code --entry <path> [--lang ts|js|auto] [--emit openapi|md|all] [--with-call-graph] [--with-mindmap] [--out <file>] [--out-dir <dir>]",
+      hint: "Usage: api-forge read-code --entry <path> [--lang ts|js|python|go|auto|other] [--emit openapi|md|all] [--with-call-graph] [--with-mindmap] [--out <file>] [--out-dir <dir>]",
     });
   }
 

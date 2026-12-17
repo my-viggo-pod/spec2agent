@@ -10,6 +10,8 @@ import {
   createRagEngineDriver,
   type RagDriverKind,
 } from "../../knowledge/driver/driver-factory.js";
+import { loadQaDataset } from "../../knowledge/eval/dataset.js";
+import { runRecallTest } from "../../knowledge/eval/recall-service.js";
 import { LoopbackEmbeddingStrategy } from "../../knowledge/embedding/loopback-embedding-strategy.js";
 import { NoopBm25EmbeddingStrategy } from "../../knowledge/embedding/noop-bm25-embedding-strategy.js";
 import { loadStructuredOrTextInput } from "../../knowledge/exporter/export-rag-pipeline.js";
@@ -25,6 +27,7 @@ interface IngestCliArgs {
   readonly chunkTypes?: readonly ChunkType[];
   readonly embeddingModelId?: string;
   readonly embeddingEndpoint?: string;
+  readonly recallDataset?: string;
   readonly reparseDocId?: string;
   readonly driver: RagDriverKind;
   readonly dbPath?: string;
@@ -53,6 +56,7 @@ function parseIngestArgs(argv: readonly string[]): IngestCliArgs {
   let domain = "api";
   let rawChunkTypes: string[] | undefined;
   let embeddingModelId: string | undefined;
+  let recallDataset: string | undefined;
   let embeddingEndpoint = process.env.APIFORGE_EMBEDDING_URL?.trim();
   let reparseDocId: string | undefined;
   let driver: RagDriverKind = "auto";
@@ -115,6 +119,12 @@ function parseIngestArgs(argv: readonly string[]): IngestCliArgs {
       i = nextIndex;
       continue;
     }
+    if (token === "--recall-dataset" || token.startsWith("--recall-dataset=")) {
+      const { value, nextIndex } = readFlagValue(argv, i, "--recall-dataset");
+      recallDataset = value;
+      i = nextIndex;
+      continue;
+    }
     if (token === "--parent-child") {
       parentChild = true;
       continue;
@@ -139,6 +149,7 @@ function parseIngestArgs(argv: readonly string[]): IngestCliArgs {
     ...(chunkTypes !== undefined ? { chunkTypes } : {}),
     ...(embeddingModelId !== undefined ? { embeddingModelId } : {}),
     ...(embeddingEndpoint ? { embeddingEndpoint } : {}),
+    ...(recallDataset !== undefined ? { recallDataset } : {}),
     ...(reparseDocId !== undefined ? { reparseDocId } : {}),
     driver,
     ...(dbPath !== undefined ? { dbPath } : {}),
@@ -230,7 +241,23 @@ export const ingestCommand: CommandDefinition<Record<string, unknown>> = {
         );
       }
 
-      const payload = buildPayload(res);
+      const payload: Record<string, unknown> = buildPayload(res);
+      if (parsed.recallDataset) {
+        // 建库后自动触发 F10 召回评测（只读）
+        const records = loadQaDataset(ctx.assertPathWithinWorkdir(parsed.recallDataset));
+        const report = await runRecallTest({
+          driver,
+          embedding: embeddingStrategy,
+          chunker,
+          domain: parsed.domain,
+          dataset: records,
+        });
+        payload.recallTest = {
+          totalQueries: report.totalQueries,
+          metrics: report.metrics,
+          missed: report.missed.length,
+        };
+      }
       return {
         data: payload,
         textRenderer: (d) =>

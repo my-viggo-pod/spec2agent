@@ -37,8 +37,15 @@ export interface OcrBackend {
   recognizePages(req: OcrPageRequest): Promise<readonly OcrPageResult[]>;
 }
 
+/** ZIP 等容器格式回流解析条目的回调（由管线注入） */
+export type NestedParseFn = (entryPath: string) => Promise<ParserStrategyOutput>;
+
 export interface ParseRequest {
   readonly inputPath: string;
+  /** YouTube 等远程 URL 来源（无本地文件） */
+  readonly sourceUrl?: string;
+  readonly nested?: NestedParseFn;
+  readonly depth?: number;
   readonly workdir: string;
   readonly detectedFormat: DocumentFormat;
   readonly ocrMode: OcrMode;
@@ -71,6 +78,11 @@ export interface ParsePipelineRequest {
   readonly outputDir?: string;
   readonly preferEngine?: string;
   readonly ocrBackend?: OcrBackend;
+  /** C10：http/https 远程页面或 YouTube URL（与 inputPath 互斥） */
+  readonly sourceUrl?: string;
+  /** C10：经 completeOptional() 追加可选摘要（无 Key 静默跳过） */
+  readonly enhance?: boolean;
+  readonly depth?: number;
 }
 
 export interface ParsePipelineResult {
@@ -83,4 +95,5 @@ export interface ParsePipelineResult {
   readonly apiSpec?: ApiSpecIR;
   readonly spans: readonly ParseSpan[];
   readonly writtenFiles: readonly string[];
+  readonly enhanced?: boolean;
 }

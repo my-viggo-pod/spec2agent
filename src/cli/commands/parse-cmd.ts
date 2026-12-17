@@ -18,6 +18,8 @@ import type {
 
 interface ParseCliArgs {
   readonly inputPath: string;
+  readonly sourceUrl?: string;
+  readonly enhance: boolean;
   readonly emit: ParseEmitFormat;
   readonly ocrMode: OcrMode;
   readonly outputDir?: string;
@@ -50,6 +52,8 @@ function parseParseArgs(argv: readonly string[]): ParseCliArgs {
   let ocrMode: OcrMode = "auto";
   let outputDir: string | undefined;
   let preferEngine: string | undefined;
+  let sourceUrl: string | undefined;
+  let enhance = false;
 
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i]!;
@@ -61,6 +65,16 @@ function parseParseArgs(argv: readonly string[]): ParseCliArgs {
     }
     if (token.startsWith("-i") && token.length > 2) {
       inputPath = token.slice(2);
+      continue;
+    }
+    if (token === "--url" || token.startsWith("--url=")) {
+      const { value, nextIndex } = readFlagValue(argv, i, "--url");
+      sourceUrl = value;
+      i = nextIndex;
+      continue;
+    }
+    if (token === "--enhance") {
+      enhance = true;
       continue;
     }
     if (token === "--emit" || token.startsWith("--emit=")) {
@@ -108,14 +122,19 @@ function parseParseArgs(argv: readonly string[]): ParseCliArgs {
     });
   }
 
-  if (!inputPath || inputPath.trim().length === 0) {
-    throw new WireError("INVALID_ARGUMENT", "Missing required --input <path>", {
+  if (sourceUrl !== undefined && inputPath !== undefined) {
+    throw new WireError("INVALID_ARGUMENT", "--input and --url are mutually exclusive");
+  }
+  if (sourceUrl === undefined && (!inputPath || inputPath.trim().length === 0)) {
+    throw new WireError("INVALID_ARGUMENT", "Missing required --input <path> (or --url <http(s)://...>)", {
       hint: "Usage: api-forge parse --input <path> [--emit markdown|ir|openapi]",
     });
   }
 
   return {
-    inputPath,
+    inputPath: inputPath ?? "",
+    ...(sourceUrl !== undefined ? { sourceUrl } : {}),
+    enhance,
     emit,
     ocrMode,
     ...(outputDir !== undefined ? { outputDir } : {}),
@@ -131,6 +150,7 @@ function buildParsePayload(result: ParsePipelineResult): Record<string, unknown>
     emit: result.emit,
     spans: result.spans,
     writtenFiles: result.writtenFiles,
+    ...(result.enhanced ? { enhanced: true } : {}),
     document: result.document,
     markdown: result.markdown,
     ...(result.apiSpec !== undefined ? { apiSpec: result.apiSpec } : {}),
@@ -210,7 +230,7 @@ export const parseCommand: CommandDefinition<Record<string, unknown>> = {
   handler: async (ctx: CommandContext) => {
     const parsed = parseParseArgs(ctx.argv);
     const workdir = ctx.workdir ?? process.cwd();
-    const safeInputPath = ctx.assertPathWithinWorkdir(parsed.inputPath);
+    const safeInputPath = parsed.sourceUrl ? "" : ctx.assertPathWithinWorkdir(parsed.inputPath);
     const safeOutDir =
       parsed.outputDir !== undefined
         ? ctx.assertPathWithinWorkdir(parsed.outputDir)
@@ -223,6 +243,8 @@ export const parseCommand: CommandDefinition<Record<string, unknown>> = {
         workdir,
         emit: parsed.emit,
         ocrMode: parsed.ocrMode,
+        enhance: parsed.enhance,
+        ...(parsed.sourceUrl !== undefined ? { sourceUrl: parsed.sourceUrl } : {}),
         ...(safeOutDir !== undefined ? { outputDir: safeOutDir } : {}),
         ...(parsed.preferEngine !== undefined
           ? { preferEngine: parsed.preferEngine }

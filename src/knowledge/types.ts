@@ -221,5 +221,54 @@ export interface RagEngineDriver {
     chunker: ChunkingStrategy,
   ): Promise<IngestResult>;
   sync(domain: string, targetDir: string, sinceCursor?: string): Promise<SyncResult>;
+  /**
+   * C08 新增：检索候选召回（keyword/vector 双路或服务端已融合列表）
+   */
+  searchCandidates(req: SearchRequest): Promise<SearchCandidatesResult>;
+  /**
+   * C09 新增（可选）：导出域内文档原文与 chunk，用于召回评测级联归因
+   */
+  listDomainContent?(domain: string): Promise<DomainContent>;
   close?(): Promise<void>;
+}
+
+export interface DomainDocument {
+  readonly docId: string;
+  readonly sourcePath: string;
+  /** 原文：字符串，或结构化输入（DocumentIR / OpenAPI JSON） */
+  readonly rawContent: unknown;
+  readonly processConfig: ProcessConfig;
+}
+
+export interface DomainContent {
+  readonly documents: readonly DomainDocument[];
+  readonly chunks: readonly SearchCandidate[];
+}
+
+export interface SearchRequest {
+  readonly domain: string;
+  readonly query: string;
+  readonly chunkTypes?: readonly ChunkType[];
+  readonly limit: number;
+  readonly queryEmbedding?: readonly number[];
+}
+
+export interface SearchCandidate {
+  readonly chunkId: string;
+  readonly docId: string;
+  readonly domain: string;
+  readonly chunkType: string;
+  readonly text: string;
+  readonly sourcePath: string;
+  readonly pageOrLineRef?: string;
+  readonly snapshotUrl?: string;
+  readonly rawScore: number;
+}
+
+export interface SearchCandidatesResult {
+  readonly keyword: readonly SearchCandidate[];
+  readonly vector: readonly SearchCandidate[];
+  /** 服务端（WeKnora）已完成融合时给出，本地策略直接采用 */
+  readonly fused?: readonly SearchCandidate[];
+  readonly vectorAvailable: boolean;
 }

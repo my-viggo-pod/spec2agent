@@ -1,44 +1,192 @@
+import fsSync from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { WireError } from "../../core/exit-codes.js";
 import { assertWithinWorkdir } from "../../core/workdir-guard.js";
 import { queryCbmGraphEnrichment } from "./cbm-graph-client.js";
+import { extractGoAst } from "./go-ast-extractor.js";
 import { buildApiMindmap } from "./mindmap-builder.js";
 import { fuseToApiSpecAndMarkdown } from "./openapi-fusion-engine.js";
+import { extractPythonAst } from "./python-ast-extractor.js";
 import { extractTsJsAst } from "./ts-morph-extractor.js";
 import type {
+  AstExtractionResult,
+  CodeIntelDegraded,
+  CodeIntelLang,
   GraphEnrichmentResult,
   ReadCodeRequest,
   ReadCodeResult,
 } from "./types.js";
 
+const IGNORED_SCAN_DIRS = new Set([
+  "node_modules",
+  ".git",
+  "dist",
+  "build",
+  "__pycache__",
+  ".venv",
+  "venv",
+  "vendor",
+  "target",
+]);
+
+const TS_EXTS = new Set([".ts", ".tsx", ".mts", ".cts"]);
+const JS_EXTS = new Set([".js", ".jsx", ".mjs", ".cjs"]);
+const PY_EXTS = new Set([".py", ".pyi"]);
+const GO_EXTS = new Set([".go"]);
+const OTHER_SOURCE_EXTS = new Set([
+  ".rs",
+  ".java",
+  ".kt",
+  ".kts",
+  ".rb",
+  ".cs",
+  ".cpp",
+  ".cc",
+  ".cxx",
+  ".c",
+  ".h",
+  ".hpp",
+  ".php",
+  ".swift",
+  ".scala",
+  ".ex",
+  ".exs",
+  ".lua",
+]);
+
+function scanEntryFiles(entryPath: string): { rootDir: string; files: string[] } {
+  if (!fsSync.existsSync(entryPath)) {
+    throw new WireError("INVALID_INPUT", `Entry path does not exist: '${entryPath}'`);
+  }
+  const stat = fsSync.statSync(entryPath);
+  if (stat.isFile()) {
+    return { rootDir: path.dirname(entryPath), files: [entryPath] };
+  }
+  const files: string[] = [];
+  const walk = (dir: string): void => {
+    for (const ent of fsSync.readdirSync(dir, { withFileTypes: true })) {
+      if (ent.name.startsWith(".") || IGNORED_SCAN_DIRS.has(ent.name)) continue;
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) walk(full);
+      else if (ent.isFile()) files.push(full);
+    }
+  };
+  walk(entryPath);
+  files.sort();
+  return { rootDir: entryPath, files };
+}
+
+function detectEffectiveLang(
+  entryPath: string,
+  requested: CodeIntelLang,
+): { lang: Exclude<CodeIntelLang, "auto">; rootDir: string; files: string[] } {
+  const { rootDir, files } = scanEntryFiles(entryPath);
+  if (requested !== "auto") {
+    return { lang: requested, rootDir, files };
+  }
+
+  let hasTs = false;
+  let hasJs = false;
+  let hasPy = false;
+  let hasGo = false;
+  let hasOther = false;
+  for (const file of files) {
+    const ext = path.extname(file).toLowerCase();
+    if (TS_EXTS.has(ext)) hasTs = true;
+    else if (JS_EXTS.has(ext)) hasJs = true;
+    else if (PY_EXTS.has(ext)) hasPy = true;
+    else if (GO_EXTS.has(ext)) hasGo = true;
+    else if (OTHER_SOURCE_EXTS.has(ext)) hasOther = true;
+  }
+
+  if (hasTs) return { lang: "ts", rootDir, files };
+  if (hasJs) return { lang: "js", rootDir, files };
+  if (hasPy) return { lang: "python", rootDir, files };
+  if (hasGo) return { lang: "go", rootDir, files };
+  if (hasOther) return { lang: "other", rootDir, files };
+
+  throw new WireError(
+    "INVALID_INPUT",
+    `No supported source files found under '${entryPath}'`,
+  );
+}
+
 /**
- * 执行代码智能读取三层管线并按 --out / --out-dir 安全落盘
+ * 执行代码智能读取三层管线（TS/JS、Python、Go 原生 AST + 无原生 AST 通用图谱降级）并按 --out / --out-dir 安全落盘
  */
 export async function runReadCodePipeline(
   req: ReadCodeRequest,
 ): Promise<ReadCodeResult> {
   const safeEntry = assertWithinWorkdir(req.workdir, req.entryPath);
-  const ast = extractTsJsAst(safeEntry, req.lang);
+  const detected = detectEffectiveLang(safeEntry, req.lang);
 
+  let ast: AstExtractionResult;
   let graph: GraphEnrichmentResult;
-  if (req.withCallGraph) {
+  let degraded: CodeIntelDegraded;
+  let degradedReason: string | undefined;
+
+  if (detected.lang === "other") {
+    // 通用降级：无原生 AST 提取器的语言直接走第二层 codebase-memory-mcp 图谱索引
+    const scannedOther = detected.files.filter((f) =>
+      OTHER_SOURCE_EXTS.has(path.extname(f).toLowerCase()),
+    );
+    ast = {
+      entryPath: safeEntry,
+      rootDir: detected.rootDir,
+      lang: "other",
+      filesScanned: scannedOther.length > 0 ? scannedOther : detected.files,
+      symbols: [],
+      staticRoutes: [],
+    };
     graph = await queryCbmGraphEnrichment({
       rootDir: ast.rootDir,
       workdir: req.workdir,
-      symbols: ast.symbols,
+      symbols: [],
       ...(req.cbmCommand !== undefined ? { cbmCommand: req.cbmCommand } : {}),
       ...(req.cbmArgs !== undefined ? { cbmArgs: req.cbmArgs } : {}),
     });
+    degraded = "ast_fallback_graph";
+    degradedReason =
+      graph.degraded === "no_call_graph"
+        ? `No native AST extractor for entry; graph service also unavailable (${graph.degradedReason ?? "unreachable"})`
+        : "No native AST extractor for entry; fell back to codebase-memory-mcp graph index";
   } else {
-    graph = {
-      routeBindings: [],
-      implementsRelations: [],
-      degraded: "no_call_graph",
-      degradedReason: "Call-graph enrichment disabled",
-    };
+    if (detected.lang === "ts" || detected.lang === "js") {
+      ast = extractTsJsAst(safeEntry, detected.lang);
+    } else if (detected.lang === "python") {
+      ast = await extractPythonAst(safeEntry, req.workdir);
+    } else {
+      ast = await extractGoAst(safeEntry, req.workdir);
+    }
+
+    if (req.withCallGraph) {
+      graph = await queryCbmGraphEnrichment({
+        rootDir: ast.rootDir,
+        workdir: req.workdir,
+        symbols: ast.symbols,
+        ...(req.cbmCommand !== undefined ? { cbmCommand: req.cbmCommand } : {}),
+        ...(req.cbmArgs !== undefined ? { cbmArgs: req.cbmArgs } : {}),
+      });
+    } else {
+      graph = {
+        routeBindings: [],
+        implementsRelations: [],
+        degraded: "no_call_graph",
+        degradedReason: "Call-graph enrichment disabled",
+      };
+    }
+    degraded = graph.degraded;
+    degradedReason = graph.degradedReason;
   }
 
-  const { apiSpec, markdown } = fuseToApiSpecAndMarkdown(ast, graph);
+  const effectiveGraph: GraphEnrichmentResult = {
+    ...graph,
+    degraded,
+    ...(degradedReason !== undefined ? { degradedReason } : {}),
+  };
+
+  const { apiSpec, markdown } = fuseToApiSpecAndMarkdown(ast, effectiveGraph);
   const mindmap = req.withMindmap
     ? buildApiMindmap(apiSpec, graph.callGraph)
     : undefined;
@@ -85,12 +233,10 @@ export async function runReadCodePipeline(
 
   return {
     entryPath: safeEntry,
-    lang: req.lang,
+    lang: detected.lang,
     emit: req.emit,
-    degraded: graph.degraded,
-    ...(graph.degradedReason !== undefined
-      ? { degradedReason: graph.degradedReason }
-      : {}),
+    degraded,
+    ...(degradedReason !== undefined ? { degradedReason } : {}),
     apiSpec,
     markdown,
     ...(graph.callGraph !== undefined ? { callGraph: graph.callGraph } : {}),

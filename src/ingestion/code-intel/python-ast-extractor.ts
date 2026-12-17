@@ -1,0 +1,59 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { WireError } from "../../core/exit-codes.js";
+import { SubprocessRunner } from "../../runtime/subprocess-runner.js";
+import type { AstExtractionResult } from "./types.js";
+
+function resolvePythonAstWorker(): string {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+  for (const base of ["src", "dist"]) {
+    const candidate = path.join(root, base, "ingestion/code-intel/workers/python_ast_worker.py");
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  throw new WireError("PARSE_FAILED", "python_ast_worker.py not found in workspace");
+}
+
+/**
+ * Python 原生 AST 提取器（隔离执行标准库 ast.parse，支持 .pyi 覆盖与 FastAPI/Flask 路由线索）
+ */
+export async function extractPythonAst(
+  entryPath: string,
+  workdir: string,
+  runner = new SubprocessRunner(),
+): Promise<AstExtractionResult> {
+  if (!fs.existsSync(entryPath)) {
+    throw new WireError("INVALID_INPUT", `Entry path does not exist: '${entryPath}'`);
+  }
+
+  const res = await runner.run({
+    command: process.env.APIFORGE_PYTHON_BIN?.trim() || "python3",
+    args: [resolvePythonAstWorker()],
+    workdir,
+    stdin: JSON.stringify({ entryPath }),
+    timeoutMs: 30_000,
+    envAllowlist: ["PATH", "LANG", "LC_ALL", "HOME"],
+  });
+
+  if (res.exitCode !== 0) {
+    throw new WireError(
+      "PARSE_FAILED",
+      `Python AST worker failed (exit ${res.exitCode}): ${res.stderr.trim().slice(0, 300) || "unknown error"}`,
+    );
+  }
+
+  let parsed: AstExtractionResult;
+  try {
+    parsed = JSON.parse(res.stdout) as AstExtractionResult;
+  } catch (err) {
+    throw new WireError(
+      "PARSE_FAILED",
+      `Invalid JSON from Python AST worker: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+
+  if (!parsed.filesScanned || parsed.filesScanned.length === 0) {
+    throw new WireError("INVALID_INPUT", `No Python files found under '${entryPath}'`);
+  }
+  return parsed;
+}

@@ -15,6 +15,9 @@ export const ProvenanceEnvelopeSchema = z.strictObject({
   producer: z.string().min(1),
   producedAt: z.iso.datetime({ offset: true }),
   pageOrLineRef: z.string().min(1),
+  // C10：网页/邮件等外部来源 URI 与本地原始快照路径
+  sourceUri: z.string().min(1).optional(),
+  snapshotPath: z.string().min(1).optional(),
 });
 
 export type ProvenanceEnvelope = z.infer<typeof ProvenanceEnvelopeSchema>;

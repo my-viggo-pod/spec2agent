@@ -309,3 +309,20 @@ export {
 export { ByokLlmAdapter } from "./llm/byok-adapter.js";
 export { NullLlmAdapter } from "./llm/null-adapter.js";
 export { LlmAdapterFacade } from "./llm/adapter-facade.js";
+export { kbQueryCommand, registerKbQueryCommand } from "./cli/commands/kb-query-cmd.js";
+export * from "./knowledge/retrieval/index.js";
+export type {
+  SearchRequest,
+  SearchCandidate,
+  SearchCandidatesResult,
+} from "./knowledge/types.js";
+export { kbRecallTestCommand, registerKbRecallTestCommand } from "./cli/commands/kb-recall-test-cmd.js";
+export * from "./knowledge/eval/index.js";
+export { extractPythonAst } from "./ingestion/code-intel/python-ast-extractor.js";
+export { extractGoAst } from "./ingestion/code-intel/go-ast-extractor.js";
+export { previewCommand, registerPreviewCommand } from "./cli/commands/preview-cmd.js";
+export { genMockCommand, registerGenMockCommand } from "./cli/commands/gen-mock-cmd.js";
+export { genEvalCommand, registerGenEvalCommand } from "./cli/commands/gen-eval-cmd.js";
+export * from "./verification/index.js";
+export { createMcpCommand, registerMcpCommand } from "./cli/commands/mcp-cmd.js";
+export * from "./assets/self-mcp/index.js";

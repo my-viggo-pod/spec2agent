@@ -1,8 +1,9 @@
 import type { ApiSpecIR } from "../../ir/api-spec-ir.js";
 import type { CallGraphIR } from "../../ir/call-graph-ir.js";
 
-export type CodeIntelLang = "ts" | "js" | "auto";
+export type CodeIntelLang = "ts" | "js" | "python" | "go" | "auto" | "other";
 export type CodeIntelEmitFormat = "openapi" | "md" | "all";
+export type CodeIntelDegraded = "no_call_graph" | "ast_fallback_graph" | null;
 
 export interface AstParameter {
   readonly name: string;
@@ -68,7 +69,7 @@ export interface GraphEnrichmentResult {
     readonly interfaceName: string;
     readonly implementationName: string;
   }>;
-  readonly degraded: "no_call_graph" | null;
+  readonly degraded: CodeIntelDegraded;
   readonly degradedReason?: string;
 }
 
@@ -103,7 +104,7 @@ export interface ReadCodeResult {
   readonly entryPath: string;
   readonly lang: CodeIntelLang;
   readonly emit: CodeIntelEmitFormat;
-  readonly degraded: "no_call_graph" | null;
+  readonly degraded: CodeIntelDegraded;
   readonly degradedReason?: string;
   readonly apiSpec: ApiSpecIR;
   readonly markdown: string;

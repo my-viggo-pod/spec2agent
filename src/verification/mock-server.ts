@@ -1,0 +1,112 @@
+import http from "node:http";
+import { WireError } from "../core/exit-codes.js";
+import { DEFAULT_PREVIEW_SERVE_PORT, type EndpointMockSet, type MockBundle } from "./types.js";
+
+function compilePathRegex(template: string): RegExp {
+  const escaped = template
+    .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+    .replace(/\\\{[^}]+\\\}/g, "[^/]+")
+    .replace(/:([A-Za-z0-9_]+)/g, "[^/]+");
+  return new RegExp(`^${escaped}$`);
+}
+
+export interface LocalMockServerOptions {
+  readonly bundle: MockBundle;
+  readonly port?: number;
+  readonly previewHtml?: string;
+}
+
+export interface RunningMockServer {
+  readonly url: string;
+  readonly port: number;
+  close(): Promise<void>;
+}
+
+/**
+ * 零 Docker 本地 loopback HTTP Mock 与 Preview 服务器（严格绑定 127.0.0.1，兼容 Prefer: code=400|500）
+ */
+export async function startLocalMockServer(
+  options: LocalMockServerOptions,
+): Promise<RunningMockServer> {
+  const port = options.port ?? DEFAULT_PREVIEW_SERVE_PORT;
+  if (!Number.isInteger(port) || port < 0 || port > 65535) {
+    throw new WireError("INVALID_ARGUMENT", `Invalid --port '${port}'`);
+  }
+
+  const compiled: Array<{ endpoint: EndpointMockSet; regex: RegExp }> = options.bundle.endpoints.map(
+    (endpoint) => ({
+      endpoint,
+      regex: compilePathRegex(endpoint.path),
+    }),
+  );
+
+  const server = http.createServer((req, res) => {
+    const method = (req.method ?? "GET").toUpperCase();
+    const parsedUrl = new URL(req.url ?? "/", "http://127.0.0.1");
+    const pathname = parsedUrl.pathname;
+
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, Prefer");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS");
+    if (method === "OPTIONS") {
+      res.writeHead(204).end();
+      return;
+    }
+
+    if (options.previewHtml && method === "GET" && (pathname === "/" || pathname === "/preview.html")) {
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.end(options.previewHtml);
+      return;
+    }
+
+    const matched = compiled.find(
+      (entry) => entry.endpoint.method === method && entry.regex.test(pathname),
+    );
+    if (!matched) {
+      res.writeHead(404, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ error: "NOT_FOUND", message: `No mock route for ${method} ${pathname}` }));
+      return;
+    }
+
+    const preferHeader = String(req.headers.prefer ?? "");
+    const preferMatch = /code=(\d{3})/i.exec(preferHeader);
+    const preferCode = preferMatch ? Number(preferMatch[1]) : undefined;
+
+    let scenario = matched.endpoint.scenarios[0]!;
+    if (preferCode !== undefined) {
+      const exact = matched.endpoint.scenarios.find((s) => s.statusCode === preferCode);
+      if (exact) {
+        scenario = exact;
+      } else if (preferCode >= 500) {
+        scenario = matched.endpoint.scenarios.find((s) => s.kind === "5xx") ?? scenario;
+      } else if (preferCode >= 400) {
+        scenario = matched.endpoint.scenarios.find((s) => s.kind === "4xx") ?? scenario;
+      }
+    }
+
+    res.writeHead(scenario.statusCode, { "Content-Type": `${scenario.contentType}; charset=utf-8` });
+    if (method === "HEAD") {
+      res.end();
+      return;
+    }
+    res.end(JSON.stringify(scenario.body));
+  });
+
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(port, "127.0.0.1", () => {
+      server.removeListener("error", reject);
+      resolve();
+    });
+  });
+
+  const addr = server.address() as { port: number };
+  return {
+    port: addr.port,
+    url: `http://127.0.0.1:${addr.port}`,
+    close: () =>
+      new Promise<void>((resolve, reject) => {
+        server.close((err) => (err ? reject(err) : resolve()));
+      }),
+  };
+}

@@ -17,13 +17,15 @@ const DEFAULT_PATH_BEARING_FLAGS = new Set<string>([
   "--input",
   "-i",
   "--entry",
-  "--target",
   "--file",
   "--dir",
   "--config",
   "--spec",
   "--schema",
   "--db",
+  "--category",
+  "--dataset",
+  "--recall-dataset",
 ]);
 
 const SHORT_PATH_FLAGS: readonly string[] = ["-o", "-i"];
@@ -31,6 +33,7 @@ const SHORT_PATH_FLAGS: readonly string[] = ["-o", "-i"];
 const SENSITIVE_VALUE_FLAGS = new Set<string>([
   "--api-key",
   "--token",
+  "--auth-token",
   "--secret",
   "--password",
 ]);
@@ -80,17 +83,20 @@ export function extractPathFlagValues(
       const val = token.slice(eqIdx + 1);
       if (
         allowedFlags.has(flag) ||
-        (flag === "--source" && !/^https?:\/\//i.test(val))
+        (flag === "--source" && !/^https?:\/\//i.test(val)) ||
+        (flag === "--target" && val !== "mock" && val !== "live")
       ) {
         values.push(val);
       }
       continue;
     }
 
-    if (allowedFlags.has(token) || token === "--source") {
+    if (allowedFlags.has(token) || token === "--source" || token === "--target") {
       const next = restArgv[i + 1];
       if (next !== undefined) {
-        if (token !== "--source" || !/^https?:\/\//i.test(next)) {
+        const skipSourceUrl = token === "--source" && /^https?:\/\//i.test(next);
+        const skipEvalTarget = token === "--target" && (next === "mock" || next === "live");
+        if (!skipSourceUrl && !skipEvalTarget) {
           values.push(next);
         }
         i += 1;

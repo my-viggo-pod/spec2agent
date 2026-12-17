@@ -4,10 +4,16 @@ import { EnvelopeFormatter, type OutputStreams } from "../core/envelope.js";
 import { CommandDispatcher } from "../dispatcher/command-dispatcher.js";
 import { registerExitCodesCommand } from "./commands/exit-codes-cmd.js";
 import { registerExportRagCommand } from "./commands/export-rag-cmd.js";
+import { registerGenEvalCommand } from "./commands/gen-eval-cmd.js";
+import { registerGenMockCommand } from "./commands/gen-mock-cmd.js";
 import { registerIngestCommand } from "./commands/ingest-cmd.js";
+import { registerKbQueryCommand } from "./commands/kb-query-cmd.js";
+import { registerKbRecallTestCommand } from "./commands/kb-recall-test-cmd.js";
 import { registerKbSyncCommand } from "./commands/kb-sync-cmd.js";
+import { registerMcpCommand } from "./commands/mcp-cmd.js";
 import { registerPackageCommand } from "./commands/package-cmd.js";
 import { registerParseCommand } from "./commands/parse-cmd.js";
+import { registerPreviewCommand } from "./commands/preview-cmd.js";
 import { registerReadCodeCommand } from "./commands/read-code-cmd.js";
 
 type WritableStreamLike = Pick<NodeJS.WriteStream, "write">;
@@ -63,7 +69,13 @@ export function createDefaultDispatcher(streams?: OutputStreams): CommandDispatc
   registerExportRagCommand(dispatcher);
   registerIngestCommand(dispatcher);
   registerKbSyncCommand(dispatcher);
+  registerKbQueryCommand(dispatcher);
+  registerKbRecallTestCommand(dispatcher);
   registerPackageCommand(dispatcher);
+  registerPreviewCommand(dispatcher);
+  registerGenMockCommand(dispatcher);
+  registerGenEvalCommand(dispatcher);
+  registerMcpCommand(dispatcher);
   return dispatcher;
 }
 
