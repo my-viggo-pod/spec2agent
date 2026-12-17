@@ -13,14 +13,27 @@
   "bin": {
     "api-forge": "./bin/api-forge"
   },
+  "files": [
+    "bin/api-forge",
+    "dist",
+    "scripts/*.sh",
+    "src/ingestion/code-intel/workers/*.py",
+    "src/ingestion/code-intel/workers/*.go",
+    "src/ingestion/doc-parser/workers/*.py",
+    "README.md"
+  ],
   "engines": {
     "node": ">=22.13.0"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "prepack": "npm run build",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
     "typecheck:test": "tsc -p tsconfig.test.json --noEmit",
-    "test": "vitest run"
+    "typecheck:strict": "tsc -p tsconfig.json --noEmit --noUnusedLocals --noUnusedParameters",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run typecheck:strict && npm run build && npm test",
+    "pack:check": "npm pack --dry-run"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.107",

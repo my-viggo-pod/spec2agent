@@ -30,6 +30,8 @@ npm install
 npm run typecheck       # 同时校验 tsconfig.json 与 tsconfig.test.json（单独校验测试可用 npm run typecheck:test）
 npm run build
 npm test
+npm run pack:check      # 预览 npm pack 发布清单
+bash scripts/verify-release-pack.sh  # 离线解包与 bin/api-forge 端到端冒烟验收
 ```
 
 ### 本地 Worker 与运行环境准备脚本（`scripts/`）
