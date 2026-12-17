@@ -72,7 +72,7 @@ describe("CommandDispatcher & global flags", () => {
     try {
       const { dispatcher, read } = createTestDispatcher();
       const outcome = await dispatcher.dispatch([
-        "parse",
+        "eval",
         "--workdir",
         tmpRoot,
         "--output",
@@ -178,25 +178,25 @@ describe("CommandDispatcher & global flags", () => {
 
       const { dispatcher, read } = createTestDispatcher();
       for (const argv of [
-        ["parse", "--workdir", tmpRoot, "--output=../escape.json", "--json"],
-        ["parse", "--workdir", tmpRoot, "-o../escape.json", "--json"],
-        ["read-code", "--workdir", tmpRoot, "--entry", "../repo", "--out-dir", "ok", "--json"],
-        ["read-code", "--workdir", tmpRoot, "--out-dir", "../out", "--json"],
+        ["eval", "--workdir", tmpRoot, "--output=../escape.json", "--json"],
+        ["eval", "--workdir", tmpRoot, "-o../escape.json", "--json"],
+        ["mcp", "--workdir", tmpRoot, "--entry", "../repo", "--out-dir", "ok", "--json"],
+        ["mcp", "--workdir", tmpRoot, "--out-dir", "../out", "--json"],
       ]) {
         const res = await dispatcher.dispatch(argv);
         expect(res.exitCode).toBe(8);
         expect(res.error?.code).toBe("PERMISSION_DENIED");
       }
 
-      // 验证 ingest 占位返回 NOT_IMPLEMENTED (9)，kb unknown 与缺失命令返回 INVALID_ARGUMENT (2)
-      const ingestRes = await dispatcher.dispatch(["ingest", "--json"]);
-      expect(ingestRes.exitCode).toBe(9);
+      // 验证 Wave 2 占位 kb eval 返回 NOT_IMPLEMENTED (9)，kb unknown 与缺失命令返回 INVALID_ARGUMENT (2)
+      const evalRes = await dispatcher.dispatch(["kb", "eval", "--json"]);
+      expect(evalRes.exitCode).toBe(9);
       expect((await dispatcher.dispatch(["kb", "unknown", "--json"])).exitCode).toBe(2);
       expect((await dispatcher.dispatch(["--json"])).exitCode).toBe(2);
 
-      // 验证 retry_argv 脱敏 --api-key，且 listCommands 包含已注册命令
+      // 验证 redact_argv 脱敏 --api-key，且 listCommands 包含后续 Wave 命令
       const redactRes = await dispatcher.dispatch([
-        "parse",
+        "eval",
         "--api-key",
         "sk-secret-value-1234",
         "--json",
@@ -205,7 +205,7 @@ describe("CommandDispatcher & global flags", () => {
       expect(redactRes.error?.toErrorEnvelope().error.retry_argv).not.toContain(
         "sk-secret-value-1234",
       );
-      expect(dispatcher.listCommands().some((c) => c.name === "ingest")).toBe(true);
+      expect(dispatcher.listCommands().some((c) => c.name === "eval")).toBe(true);
       expect(read().stdout).toBe("");
     } finally {
       fs.rmSync(tmpRoot, { recursive: true, force: true });

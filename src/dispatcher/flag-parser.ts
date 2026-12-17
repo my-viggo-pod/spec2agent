@@ -77,16 +77,22 @@ export function extractPathFlagValues(
     const eqIdx = token.indexOf("=");
     if (eqIdx > 0) {
       const flag = token.slice(0, eqIdx);
-      if (allowedFlags.has(flag)) {
-        values.push(token.slice(eqIdx + 1));
+      const val = token.slice(eqIdx + 1);
+      if (
+        allowedFlags.has(flag) ||
+        (flag === "--source" && !/^https?:\/\//i.test(val))
+      ) {
+        values.push(val);
       }
       continue;
     }
 
-    if (allowedFlags.has(token)) {
+    if (allowedFlags.has(token) || token === "--source") {
       const next = restArgv[i + 1];
       if (next !== undefined) {
-        values.push(next);
+        if (token !== "--source" || !/^https?:\/\//i.test(next)) {
+          values.push(next);
+        }
         i += 1;
       }
       continue;

@@ -46,6 +46,176 @@ export {
   registerExitCodesCommand,
   renderExitCodesTable,
 } from "./cli/commands/exit-codes-cmd.js";
+export {
+  parseCommand,
+  registerParseCommand,
+} from "./cli/commands/parse-cmd.js";
+export {
+  readCodeCommand,
+  registerReadCodeCommand,
+} from "./cli/commands/read-code-cmd.js";
+export {
+  exportRagCommand,
+  registerExportRagCommand,
+} from "./cli/commands/export-rag-cmd.js";
+export {
+  ingestCommand,
+  registerIngestCommand,
+} from "./cli/commands/ingest-cmd.js";
+export {
+  kbSyncCommand,
+  registerKbSyncCommand,
+} from "./cli/commands/kb-sync-cmd.js";
+export {
+  packageCommand,
+  registerPackageCommand,
+} from "./cli/commands/package-cmd.js";
+export { AnthropicSkillTemplateStrategy } from "./assets/packager/anthropic-skill-template.js";
+export {
+  buildMcpServerConfigArtifact,
+  buildSkillsBatchManifest,
+} from "./assets/packager/mcp-bundle-builder.js";
+export {
+  extractToolsFromApiSpec,
+  resolveLocalRef,
+} from "./assets/packager/openapi-tool-extractor.js";
+export { runPackagePipeline } from "./assets/packager/package-pipeline.js";
+export {
+  camelToSnake,
+  normalizeToolName,
+  slugifyApiName,
+} from "./assets/packager/tool-name-normalizer.js";
+export type {
+  McpServerConfigArtifact,
+  PackageRequest,
+  PackageResult,
+  PackagedArtifactDigest,
+  PackagedToolParameter,
+  PackagedToolSpec,
+  SkillTemplateContext,
+  SkillTemplateStrategy,
+  SkillsBatchManifest,
+} from "./assets/packager/types.js";
+export {
+  AdaptiveChunkingStrategy,
+  DEFAULT_PREVIEW_LIMITS,
+} from "./knowledge/chunker/adaptive-chunker.js";
+export {
+  splitOpenApiByEndpoints,
+  splitOpenApiByModels,
+} from "./knowledge/chunker/openapi-chunkers.js";
+export {
+  attachHintsToChunks,
+  buildRetrievalHints,
+} from "./knowledge/chunker/retrieval-hints.js";
+export {
+  splitByFunctions,
+  splitByHeadings,
+  splitParentChild,
+  splitRecursively,
+} from "./knowledge/chunker/text-chunkers.js";
+export {
+  estimateTokens,
+  splitTextByTokenBudget,
+} from "./knowledge/chunker/token-estimator.js";
+export {
+  LoopbackEmbeddingStrategy,
+  assertLoopbackEmbeddingUrl,
+} from "./knowledge/embedding/loopback-embedding-strategy.js";
+export { NoopBm25EmbeddingStrategy } from "./knowledge/embedding/noop-bm25-embedding-strategy.js";
+export { createRagEngineDriver } from "./knowledge/driver/driver-factory.js";
+export { LocalSqliteFtsDriver } from "./knowledge/driver/local-sqlite-fts-driver.js";
+export { WeKnoraLiteDriver } from "./knowledge/driver/weknora-lite-driver.js";
+export { exportChromaBundle } from "./knowledge/exporter/chroma-exporter.js";
+export { exportJsonlBundle } from "./knowledge/exporter/jsonl-exporter.js";
+export { runExportRagPipeline } from "./knowledge/exporter/export-rag-pipeline.js";
+export {
+  ChunkTypeSchema,
+  DOMAIN_CHUNK_TYPES,
+  KbDomainSchema,
+  validateChunkTypesForDomain,
+} from "./knowledge/types.js";
+export type {
+  ChunkRecord,
+  ChunkSplitOutput,
+  ChunkTier,
+  ChunkType,
+  ChunkingConfig,
+  ChunkingStrategy,
+  EmbeddingBatchRequest,
+  EmbeddingBatchResult,
+  EmbeddingStrategy,
+  IngestDocumentInput,
+  IngestResult,
+  KbDomain,
+  ParseStatus,
+  ProcessConfig,
+  RagEngineDriver,
+  RetrievalHints,
+  SplitDiagnostics,
+  SyncResult,
+  TierRejection,
+} from "./knowledge/types.js";
+export {
+  parseCbmRows,
+  parseTracePathOutput,
+  queryCbmGraphEnrichment,
+} from "./ingestion/code-intel/cbm-graph-client.js";
+export { buildApiMindmap } from "./ingestion/code-intel/mindmap-builder.js";
+export { fuseToApiSpecAndMarkdown } from "./ingestion/code-intel/openapi-fusion-engine.js";
+export { runReadCodePipeline } from "./ingestion/code-intel/read-code-pipeline.js";
+export {
+  extractTsJsAst,
+  tsTypeToJsonSchema,
+} from "./ingestion/code-intel/ts-morph-extractor.js";
+export type {
+  AstExtractionResult,
+  AstParameter,
+  AstSymbol,
+  AstTsDocInfo,
+  CodeIntelEmitFormat,
+  CodeIntelLang,
+  GraphEnrichmentResult,
+  GraphRouteBinding,
+  MindmapArtifact,
+  MindmapNode,
+  ReadCodeRequest,
+  ReadCodeResult,
+} from "./ingestion/code-intel/types.js";
+export {
+  CORE_SUPPORTED_EXTENSIONS,
+  ParserEngineRegistry,
+  detectDocumentFormat,
+} from "./ingestion/doc-parser/registry.js";
+export {
+  createDefaultParserRegistry,
+  runParsePipeline,
+} from "./ingestion/doc-parser/parse-pipeline.js";
+export {
+  buildApiSpecFromDocument,
+  extractEndpointCandidates,
+  extractMarkdownSections,
+} from "./ingestion/doc-parser/markdown-structurer.js";
+export { PaddleOcrSubprocessBackend } from "./ingestion/doc-parser/ocr/paddle-ocr-backend.js";
+export { AnydocOfficeParserStrategy } from "./ingestion/doc-parser/parsers/anydoc-office-parser.js";
+export { NativeConfigParserStrategy } from "./ingestion/doc-parser/parsers/native-config-parser.js";
+export { NativeCsvBuiltinParserStrategy } from "./ingestion/doc-parser/parsers/native-csv-parser.js";
+export { NativeMarkdownParserStrategy } from "./ingestion/doc-parser/parsers/native-markdown-parser.js";
+export { PdfInspectorParserStrategy } from "./ingestion/doc-parser/parsers/pdf-inspector-parser.js";
+export type {
+  OcrBackend,
+  OcrMode,
+  OcrPageRequest,
+  OcrPageResult,
+  ParseEmitFormat,
+  ParsePipelineRequest,
+  ParsePipelineResult,
+  ParseRequest,
+  ParseSpan,
+  ParseStage,
+  ParserStrategy,
+  ParserStrategyOutput,
+} from "./ingestion/doc-parser/types.js";
 export { createDefaultDispatcher, runCli } from "./cli/main.js";
 export { canonicalStringify, computeContentHash } from "./ir/hash.js";
 export {

@@ -3,6 +3,12 @@ import { format as formatArgs } from "node:util";
 import { EnvelopeFormatter, type OutputStreams } from "../core/envelope.js";
 import { CommandDispatcher } from "../dispatcher/command-dispatcher.js";
 import { registerExitCodesCommand } from "./commands/exit-codes-cmd.js";
+import { registerExportRagCommand } from "./commands/export-rag-cmd.js";
+import { registerIngestCommand } from "./commands/ingest-cmd.js";
+import { registerKbSyncCommand } from "./commands/kb-sync-cmd.js";
+import { registerPackageCommand } from "./commands/package-cmd.js";
+import { registerParseCommand } from "./commands/parse-cmd.js";
+import { registerReadCodeCommand } from "./commands/read-code-cmd.js";
 
 type WritableStreamLike = Pick<NodeJS.WriteStream, "write">;
 
@@ -52,6 +58,12 @@ export function createDefaultDispatcher(streams?: OutputStreams): CommandDispatc
   const formatter = new EnvelopeFormatter(streams);
   const dispatcher = new CommandDispatcher({ formatter });
   registerExitCodesCommand(dispatcher);
+  registerParseCommand(dispatcher);
+  registerReadCodeCommand(dispatcher);
+  registerExportRagCommand(dispatcher);
+  registerIngestCommand(dispatcher);
+  registerKbSyncCommand(dispatcher);
+  registerPackageCommand(dispatcher);
   return dispatcher;
 }
 

@@ -1,0 +1,145 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import YAML from "yaml";
+import { WireError } from "../../core/exit-codes.js";
+import { assertWithinWorkdir } from "../../core/workdir-guard.js";
+import { validateApiSpecIR, type ApiSpecIR } from "../../ir/api-spec-ir.js";
+import { computeContentHash } from "../../ir/hash.js";
+import { AnthropicSkillTemplateStrategy } from "./anthropic-skill-template.js";
+import {
+  buildMcpServerConfigArtifact,
+  buildSkillsBatchManifest,
+} from "./mcp-bundle-builder.js";
+import { extractToolsFromApiSpec } from "./openapi-tool-extractor.js";
+import { slugifyApiName } from "./tool-name-normalizer.js";
+import type {
+  PackageRequest,
+  PackageResult,
+  PackagedArtifactDigest,
+} from "./types.js";
+
+function loadApiSpecFileSyncText(raw: string, filePath: string): ApiSpecIR {
+  let parsed: unknown;
+  const ext = path.extname(filePath).toLowerCase();
+  try {
+    parsed = ext === ".yaml" || ext === ".yml" ? YAML.parse(raw) : JSON.parse(raw);
+  } catch (err) {
+    throw new WireError(
+      "INVALID_INPUT",
+      `Failed to parse OpenAPI spec '${path.basename(filePath)}': ${
+        err instanceof Error ? err.message : String(err)
+      }`,
+    );
+  }
+  return validateApiSpecIR(parsed);
+}
+
+function resolveDefaultBaseUrl(spec: ApiSpecIR, overrideUrl?: string): string {
+  if (overrideUrl && overrideUrl.trim().length > 0) {
+    return overrideUrl.trim();
+  }
+  const firstServer = spec.servers?.[0] as { url?: unknown } | undefined;
+  if (firstServer && typeof firstServer.url === "string" && firstServer.url.trim()) {
+    return firstServer.url.trim();
+  }
+  return "http://127.0.0.1:3000";
+}
+
+/**
+ * 执行 F4 Skill/MCP 本地自动封装管线（零外部 LLM 与网络依赖）
+ */
+export async function runPackagePipeline(
+  req: PackageRequest,
+): Promise<PackageResult> {
+  const safeInput = assertWithinWorkdir(req.workdir, req.inputPath);
+  const safeOutDir = assertWithinWorkdir(req.workdir, req.outputDir);
+
+  let rawText: string;
+  try {
+    rawText = await fs.readFile(safeInput, "utf8");
+  } catch {
+    throw new WireError("INVALID_INPUT", `Input OpenAPI file not found: '${req.inputPath}'`);
+  }
+
+  const apiSpec = loadApiSpecFileSyncText(rawText, safeInput);
+  const slug = req.slug ? slugifyApiName(req.slug) : slugifyApiName(apiSpec.info.title);
+  const baseUrl = resolveDefaultBaseUrl(apiSpec, req.baseUrl);
+  const tools = extractToolsFromApiSpec(apiSpec);
+  const strategy = req.strategy ?? new AnthropicSkillTemplateStrategy();
+
+  await fs.mkdir(safeOutDir, { recursive: true });
+  const artifacts: PackagedArtifactDigest[] = [];
+
+  let skillFileRel: string | undefined;
+  let mcpFileRel: string | undefined;
+
+  if (req.emitSkill) {
+    const skillMd = strategy.renderSkillMarkdown({
+      slug,
+      title: apiSpec.info.title,
+      version: apiSpec.info.version,
+      description: apiSpec.info.description ?? "",
+      baseUrl,
+      apiSpec,
+      tools,
+    });
+    const skillPath = path.join(safeOutDir, "SKILL.md");
+    await fs.writeFile(skillPath, skillMd, "utf8");
+    skillFileRel = "SKILL.md";
+    artifacts.push({
+      kind: "skill",
+      path: skillPath,
+      contentHash: computeContentHash(skillMd),
+      bytes: Buffer.byteLength(skillMd, "utf8"),
+    });
+  }
+
+  if (req.emitMcp) {
+    const mcpArtifact = buildMcpServerConfigArtifact({
+      slug,
+      apiSpec,
+      baseUrl,
+      tools,
+    });
+    const mcpText = `${JSON.stringify(mcpArtifact, null, 2)}\n`;
+    const mcpPath = path.join(safeOutDir, "mcp-server.json");
+    await fs.writeFile(mcpPath, mcpText, "utf8");
+    mcpFileRel = "mcp-server.json";
+    artifacts.push({
+      kind: "mcp-server",
+      path: mcpPath,
+      contentHash: computeContentHash(mcpText),
+      bytes: Buffer.byteLength(mcpText, "utf8"),
+    });
+  }
+
+  // 全量或生成 mcp 时同时写出 skills-batch.json 供客户端批量导入
+  if (req.emitMcp || (req.emitSkill && req.emitMcp)) {
+    const batch = buildSkillsBatchManifest({
+      slug,
+      apiSpec,
+      toolCount: tools.length,
+      ...(skillFileRel ? { skillFile: skillFileRel } : {}),
+      ...(mcpFileRel ? { mcpConfigFile: mcpFileRel } : {}),
+    });
+    const batchText = `${JSON.stringify(batch, null, 2)}\n`;
+    const batchPath = path.join(safeOutDir, "skills-batch.json");
+    await fs.writeFile(batchPath, batchText, "utf8");
+    artifacts.push({
+      kind: "skills-batch",
+      path: batchPath,
+      contentHash: computeContentHash(batchText),
+      bytes: Buffer.byteLength(batchText, "utf8"),
+    });
+  }
+
+  return {
+    inputPath: safeInput,
+    outputDir: safeOutDir,
+    slug,
+    strategyId: strategy.id,
+    toolCount: tools.length,
+    tools,
+    artifacts,
+  };
+}

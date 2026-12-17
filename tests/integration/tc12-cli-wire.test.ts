@@ -112,7 +112,7 @@ describe("TC-12 CLI Wire Contract E2E & Spec-Code Parity", () => {
   });
 
   it("isolates stderr diagnostics for unimplemented stubs in both json and text modes", () => {
-    const jsonRes = runCliProcess(["parse", "--json"]);
+    const jsonRes = runCliProcess(["eval", "--json"]);
     expect(jsonRes.status).toBe(9);
     expect(jsonRes.stdout).toBe("");
     const errEnv = JSON.parse(jsonRes.stderr);
@@ -121,7 +121,7 @@ describe("TC-12 CLI Wire Contract E2E & Spec-Code Parity", () => {
     expect(errEnv.error.exit_code).toBe(9);
     expect(errEnv.error.retryable).toBe(false);
 
-    const textRes = runCliProcess(["parse"]);
+    const textRes = runCliProcess(["eval"]);
     expect(textRes.status).toBe(9);
     expect(textRes.stdout).toBe("");
     expect(textRes.stderr).toContain("NOT_IMPLEMENTED");
@@ -132,7 +132,7 @@ describe("TC-12 CLI Wire Contract E2E & Spec-Code Parity", () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "apiforge-tc12-"));
     try {
       const escapeRes = runCliProcess([
-        "parse",
+        "eval",
         "--workdir",
         tmpDir,
         "--output",
@@ -146,7 +146,7 @@ describe("TC-12 CLI Wire Contract E2E & Spec-Code Parity", () => {
       expect(escapeErr.error.exit_code).toBe(8);
 
       const dryRes = runCliProcess([
-        "parse",
+        "eval",
         "--dry-run",
         "--workdir",
         tmpDir,

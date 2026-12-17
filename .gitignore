@@ -20,6 +20,7 @@ target/
 *.out
 
 # Local runtime & data
+.tools/
 .env
 .env.*
 !.env.example
