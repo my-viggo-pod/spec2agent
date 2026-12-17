@@ -17,16 +17,17 @@ ApiForge（API 熔炉）是一个以 TypeScript / Node.js 为控制面的离线�
 - **多格式文档解析（F1）**：
   - 核心 7 类离线解析：Rust `pdf-inspector`（PDF 智能分类与文本抽取）+ 本地隔离 `PaddleOCR`（按需选择性 OCR 与编码损坏回退）、`@firecrawl/anydoc`（Office 14 格式转 Markdown）、原生 Markdown / YAML / JSON / CSV 解析器。
   - 扩展 8–15 类源：隔离 Python `MarkItDown`（HTML、`.ipynb`、`.msg`、YouTube URL，强制 `enable_plugins=False` 零云 OCR）、原生 XML / 图片音频离线元数据（含 SHA-256）、安全递归 ZIP（防路径穿越/符号链接/Zip Bomb，限 200 条目 / 64 MiB / 深度 <= 3）、网页快照留存（`.api-forge/snapshots/` + SSRF 拦截）。
+  - 策略与插件扩展：内置结构化配置/日志解析策略（`.ini`/`.toml`/`.log`）；可选沙箱输入插件与多源连接器框架（默认 `plugins.enabled_default = false`，需显式 `--use-plugins` 开启），提供 `LocalDirConnector` / `WebUrlConnector` / `RssFeedConnector`、9 源元数据注册表与增量防重入同步。
 - **代码智能读取（F2）**：TS/JS（`ts-morph`，`.d.ts` 优先）、Python（标准库 `ast.parse`，`.pyi` 优先，含 FastAPI/Flask 路由）、Go（标准库 `go/parser` + `go/ast`，含 `net/http`/Gin/Echo/Chi 路由）、只读 `codebase-memory-mcp` 图谱增强（不可达时降级 `"no_call_graph"`；无原生 AST 语言自动回退 `"ast_fallback_graph"`），融合产出 `ApiSpecIR`、`api.md`、`CallGraphIR` 与 `mindmap.json`。
-- **RAG 知识库与召回评测（F3 / F9 / F10 / F11 / F15）**：`RagEngineDriver` 同契约双驱动（默认零 Docker `LocalSqliteFtsDriver` + 可选本地受控 `WeKnoraLiteDriver`）、6 档自适应切分与父子分块、`--with-retrieval-hints`、ChromaDB/JSONL 导出、单域隔离加权 RRF（`k=60`，`keyword_weight=0.3`）+ BM25 降级、只读 QA 召回评测与 OHR-Bench 级联归因（`ocr_error` / `chunking_loss` / `embedding_miss` / `unknown`）。
-- **资产封装、验证与自身 MCP Server（F4 / F5 / F16）**：离线生成目标 API 的 `SKILL.md` / `mcp-server.json` / `skills-batch.json`；离线单文件 `preview.html`（零 CDN、双主题、`@zh`/`@en` 回退）、每端点 3 套确定性 Mock（`200`/`4xx`/`5xx`）与 `127.0.0.1` Mock Server、Python `pytest` 契约套件与 `smoke` 门禁；内置无 Redis 的自身 MCP Server（`stdio` / `http` / `sse`）。
-- **可选扩展路线（未在本仓实现）**：多 App 联动与订阅门控（F7 EvoSim 导出、A7/A8 平台调度、4-of-4 Gate）、企业级审计/加密/容器隔离（B3–B8、GPU MinerU）及插件生态（C1–C4）归档于规格仓可选清单 `roadmap/optional-waves/`，按需启用。
+- **RAG 知识库与召回评测（F3 / F9 / F10 / F11 / F15）**：`RagEngineDriver` 同契约双驱动（默认零 Docker `LocalSqliteFtsDriver` + 可选本地受控 `WeKnoraLiteDriver`）、6 档自适应切分与父子分块、模块聚合切分策略（`--chunker module`）、零网络本地 ONNX 嵌入策略（`--embedding-engine local-onnx`，阻断远端模型下载）、`--with-retrieval-hints`、ChromaDB/JSONL 导出、单域隔离加权 RRF（`k=60`，`keyword_weight=0.3`）/ 规则查询规划检索（`--retrieval planned`）/ 内存 BM25 检索（`--retrieval bm25-memory`）、只读 QA 召回评测与 OHR-Bench 级联归因（`ocr_error` / `chunking_loss` / `embedding_miss` / `unknown`），以及 9 引擎输出工厂（`OutputEngineFactory` / `OutputDriverRegistry`）与 Dify / RAGFlow（SSRF 防护 + Bearer 鉴权）/ 离线静态站点发布插件。
+- **资产封装、验证与自身 MCP Server（F4 / F5 / F16）**：离线生成目标 API 的 `SKILL.md`（支持 `anthropic` 与 `enterprise` 模板）、`mcp-server.json`、`skills-batch.json` 及多 AI 客户端导入配置（`claude` / `dify` / `cline` / `continue` / `vscode`），并内置 8 项 CLI Skill 与自身 MCP Tool 的 1:1 能力对等校验；离线单文件 `preview.html`（零 CDN、双主题、`@zh`/`@en` 回退）、每端点 3 套确定性 Mock（`200`/`4xx`/`5xx`，支持 `default` 与 `semantic` 语义业务数据策略）与 `127.0.0.1` Mock Server、Python `pytest` 契约套件与 `smoke` 门禁；内置无 Redis 的自身 MCP Server（`stdio` / `http` / `sse`）。
+- **可选扩展路线（未在本仓实现）**：多 App 联动与订阅门控（Optional Wave O1：F7 EvoSim 导出、A7/A8 平台调度、4-of-4 Gate）及企业级安全/审计/容器隔离（Optional Wave O2：B3–B8、GPU MinerU、A5）归档于规格仓可选清单 `roadmap/optional-waves/`，按需启用。
 
 ## 安装与构建
 
 ```bash
 npm install
-npm run typecheck
+npm run typecheck       # 同时校验 tsconfig.json 与 tsconfig.test.json（单独校验测试可用 npm run typecheck:test）
 npm run build
 npm test
 ```
@@ -48,20 +49,20 @@ npm test
 | 命令 | 说明 |
 | :--- | :--- |
 | `api-forge exit-codes` | 输出规范 `0..9` 退出码与错误码注册表 |
-| `api-forge parse` | 解析多格式文档或远程 URL 为 `DocumentIR` / Markdown / OpenAPI（`--input`/`--url`, `--emit`, `--ocr`, `--output`, `--prefer-engine`, `--enhance`） |
+| `api-forge parse` | 解析多格式文档、远程 URL 或可选输入插件源为 `DocumentIR` / Markdown / OpenAPI（`--input`/`--url`, `--emit`, `--ocr`, `--output`, `--prefer-engine`, `--enhance`, `--use-plugins`, `--plugin`, `--plugin-dir`） |
 | `api-forge read-code` | 提取 TS/JS/Python/Go 或图谱降级代码库为 `ApiSpecIR` / `api.md` / `CallGraphIR` / `mindmap.json`（`--entry`, `--lang`, `--emit`, `--with-call-graph`/`--no-call-graph`, `--with-mindmap`, `--out`, `--out-dir`） |
-| `api-forge export-rag` | 离线切分并导出 ChromaDB 与/或 JSONL RAG 资产包（`--input`, `--output`, `--emit`, `--domain`, `--strategy`, `--parent-child`, `--with-retrieval-hints`, `--preview-chunks`, `--materialize-chroma`） |
-| `api-forge ingest` | 幂等入库本地知识库，支持 `--reparse` 与 `--recall-dataset`（`--source`, `--domain`, `--driver`, `--db`, `--strategy`, `--parent-child`, `--with-retrieval-hints`, `--embedding`, `--embedding-url`） |
+| `api-forge export-rag` | 离线切分并导出 ChromaDB / JSONL RAG 资产包，支持可选 9 引擎工厂与目标输出插件（`--input`, `--output`, `--emit`, `--domain`, `--strategy`, `--chunker`, `--embedding`, `--embedding-url`, `--embedding-engine`, `--parent-child`, `--with-retrieval-hints`, `--preview-chunks`, `--materialize-chroma`, `--use-plugins`, `--target-engine`, `--store-id`, `--target-plugin`, `--target-url`, `--target-token`, `--dataset-id`） |
+| `api-forge ingest` | 幂等入库本地知识库，支持 `--reparse` 与 `--recall-dataset`（`--source`, `--domain`, `--chunk-types`, `--chunker`, `--parent-child`, `--driver`, `--db`, `--embedding`, `--embedding-url`, `--embedding-engine`, `--reparse`, `--recall-dataset`） |
 | `api-forge kb sync` | 按内容哈希对目标目录执行增量同步（`--domain`, `--target`, `--since`, `--driver`, `--db`） |
-| `api-forge kb query` | 单域隔离加权 RRF 检索与 BM25 降级，返回强制非空 `citations`（`--q`, `--domain`, `--chunk-types`, `--top-k`, `--driver`, `--db`） |
+| `api-forge kb query` | 单域隔离加权 RRF / 规划检索 / 内存 BM25 检索，返回强制非空 `citations`（`--q`, `--domain`, `--chunk-types`, `--top-k`, `--driver`, `--db`, `--embedding`, `--embedding-url`, `--embedding-engine`, `--retrieval`） |
 | `api-forge kb recall-test` | 基于 QA JSONL 执行只读召回指标评测与可选 `--with-attribution` 级联归因（`--domain`, `--dataset`, `--top-k`, `--driver`, `--db`） |
-| `api-forge package` | 将目标 OpenAPI 3.0.3 离线封装为 `SKILL.md`、`mcp-server.json` 与 `skills-batch.json`（`--input`, `--output`, `--name`, `--base-url`, `--skill`, `--mcp`） |
+| `api-forge package` | 将目标 OpenAPI 3.0.3 离线封装为 `SKILL.md`、`mcp-server.json`、`skills-batch.json` 与多 AI 客户端导入配置（`--input`, `--output`, `--name`, `--base-url`, `--template`, `--clients`, `--skill`, `--mcp`） |
 | `api-forge preview` | 生成自包含离线 `preview.html`，可选 `--serve` 启动本地服务（`--input`, `--output`, `--category`, `--lang`, `--port`, `--serve`） |
-| `api-forge gen-mock` | 为每个端点生成 `200`/`4xx`/`5xx` 确定性 Mock，可选 `--serve` 启动 `127.0.0.1` Mock Server（`--input`, `--output`, `--port`, `--serve`, `--enhance`） |
+| `api-forge gen-mock` | 为每个端点生成 `200`/`4xx`/`5xx` 确定性 Mock，可选 `--serve` 启动 `127.0.0.1` Mock Server（`--input`, `--output`, `--port`, `--strategy`, `--serve`, `--enhance`） |
 | `api-forge gen-eval` | 生成 Python `pytest` 契约测试套件并可选运行 `--run-smoke` 门禁回环（`--input`, `--output`, `--target mock|live`, `--base-url`, `--run-smoke`, `--gate-mode off|smoke`, `--max-retries`, `--timeout-ms`） |
 | `api-forge mcp` | 启动 ApiForge 自身 MCP Server，暴露全部 8 个真实业务工具（`--transport stdio|http|sse`, `--host`, `--port`, `--auth-token`） |
 
-保留占位命令：`publish`（Optional Wave O2/O3，当前返回 `NOT_IMPLEMENTED` / 退出码 `9`）。
+保留占位命令：`publish`（Optional Wave O1/O2 跨端平台发布扩展，当前返回 `NOT_IMPLEMENTED` / 退出码 `9`；离线静态站点导出可通过 `export-rag --use-plugins --target-plugin static-site` 执行）。
 
 ## 自身 MCP Server（`api-forge mcp`）
 

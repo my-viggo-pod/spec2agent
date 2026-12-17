@@ -10,10 +10,11 @@ import type {
 import {
   DEFAULT_PREVIEW_SERVE_PORT,
   DefaultMockGenStrategy,
+  SemanticBusinessMockGenStrategy,
   loadApiSpecFile,
   startLocalMockServer,
 } from "../../verification/index.js";
-import { parseFlags, parseIntFlag, waitForShutdownSignal } from "./arg-utils.js";
+import { parseEnumFlag, parseFlags, parseIntFlag, waitForShutdownSignal } from "./arg-utils.js";
 
 export const genMockCommand: CommandDefinition<Record<string, unknown>> = {
   name: "gen-mock",
@@ -25,7 +26,7 @@ export const genMockCommand: CommandDefinition<Record<string, unknown>> = {
     const f = parseFlags(
       ctx.argv,
       {
-        value: ["--input", "--output", "--port"],
+        value: ["--input", "--output", "--port", "--strategy"],
         bool: ["--serve", "--enhance"],
       },
       "gen-mock",
@@ -35,10 +36,19 @@ export const genMockCommand: CommandDefinition<Record<string, unknown>> = {
     const port =
       parseIntFlag(f.values.get("--port"), "--port", { min: 0, max: 65535 }) ??
       DEFAULT_PREVIEW_SERVE_PORT;
+    const strategyKind = parseEnumFlag(
+      f.values.get("--strategy"),
+      "--strategy",
+      ["default", "semantic"] as const,
+      "default",
+    );
     const safeInput = ctx.assertPathWithinWorkdir(input);
     const spec = await loadApiSpecFile(safeInput);
 
-    const strategy = new DefaultMockGenStrategy();
+    const strategy =
+      strategyKind === "semantic"
+        ? new SemanticBusinessMockGenStrategy()
+        : new DefaultMockGenStrategy();
     const bundle = await strategy.generate(spec, { enhance: f.bools.has("--enhance") });
 
     const writtenFiles: string[] = [];

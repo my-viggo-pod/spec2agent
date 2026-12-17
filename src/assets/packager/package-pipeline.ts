@@ -7,6 +7,11 @@ import { validateApiSpecIR, type ApiSpecIR } from "../../ir/api-spec-ir.js";
 import { computeContentHash } from "../../ir/hash.js";
 import { AnthropicSkillTemplateStrategy } from "./anthropic-skill-template.js";
 import {
+  buildClientImportManifests,
+  verifySkillMcpParity,
+  type ClientManifestFile,
+} from "./client-manifests.js";
+import {
   buildMcpServerConfigArtifact,
   buildSkillsBatchManifest,
 } from "./mcp-bundle-builder.js";
@@ -72,6 +77,8 @@ export async function runPackagePipeline(
 
   let skillFileRel: string | undefined;
   let mcpFileRel: string | undefined;
+  let skillMdContent: string | undefined;
+  let mcpArtifactObj: ReturnType<typeof buildMcpServerConfigArtifact> | undefined;
 
   if (req.emitSkill) {
     const skillMd = strategy.renderSkillMarkdown({
@@ -83,6 +90,7 @@ export async function runPackagePipeline(
       apiSpec,
       tools,
     });
+    skillMdContent = skillMd;
     const skillPath = path.join(safeOutDir, "SKILL.md");
     await fs.writeFile(skillPath, skillMd, "utf8");
     skillFileRel = "SKILL.md";
@@ -94,14 +102,17 @@ export async function runPackagePipeline(
     });
   }
 
-  if (req.emitMcp) {
-    const mcpArtifact = buildMcpServerConfigArtifact({
+  if (req.emitMcp || (req.clients && req.clients.length > 0)) {
+    mcpArtifactObj = buildMcpServerConfigArtifact({
       slug,
       apiSpec,
       baseUrl,
       tools,
     });
-    const mcpText = `${JSON.stringify(mcpArtifact, null, 2)}\n`;
+  }
+
+  if (req.emitMcp && mcpArtifactObj) {
+    const mcpText = `${JSON.stringify(mcpArtifactObj, null, 2)}\n`;
     const mcpPath = path.join(safeOutDir, "mcp-server.json");
     await fs.writeFile(mcpPath, mcpText, "utf8");
     mcpFileRel = "mcp-server.json";
@@ -133,6 +144,38 @@ export async function runPackagePipeline(
     });
   }
 
+  // O06 C4：多 AI 客户端一键导入清单（dify / cline / continue / vscode）
+  const clientManifests: ClientManifestFile[] =
+    req.clients && req.clients.length > 0 && mcpArtifactObj
+      ? buildClientImportManifests({
+          clients: req.clients,
+          slug,
+          apiSpec,
+          baseUrl,
+          tools,
+          mcpArtifact: mcpArtifactObj,
+        })
+      : [];
+
+  for (const cm of clientManifests) {
+    const cmText = `${JSON.stringify(cm.content, null, 2)}\n`;
+    const cmPath = path.join(safeOutDir, cm.fileName);
+    await fs.writeFile(cmPath, cmText, "utf8");
+    artifacts.push({
+      kind: "client-manifest",
+      path: cmPath,
+      contentHash: computeContentHash(cmText),
+      bytes: Buffer.byteLength(cmText, "utf8"),
+    });
+  }
+
+  const parity = verifySkillMcpParity({
+    expectedTools: tools,
+    ...(skillMdContent !== undefined ? { skillMarkdown: skillMdContent } : {}),
+    ...(req.emitMcp && mcpArtifactObj ? { mcpArtifact: mcpArtifactObj } : {}),
+    ...(clientManifests.length > 0 ? { clientManifests } : {}),
+  });
+
   return {
     inputPath: safeInput,
     outputDir: safeOutDir,
@@ -141,5 +184,6 @@ export async function runPackagePipeline(
     toolCount: tools.length,
     tools,
     artifacts,
+    parity,
   };
 }

@@ -14,8 +14,12 @@ import {
   type IngestResult,
   validateChunkTypesForDomain,
 } from "../../knowledge/types.js";
-import { parseCsvFlag, parseDriverKind, parseFlags } from "./arg-utils.js";
-import { withKnowledgeRuntime } from "./knowledge-factory.js";
+import { parseCsvFlag, parseDriverKind, parseEnumFlag, parseFlags } from "./arg-utils.js";
+import {
+  type ChunkerKind,
+  type EmbeddingEngineKind,
+  withKnowledgeRuntime,
+} from "./knowledge-factory.js";
 
 interface IngestCliArgs {
   readonly sourcePath?: string;
@@ -23,6 +27,8 @@ interface IngestCliArgs {
   readonly chunkTypes?: readonly ChunkType[];
   readonly embeddingModelId?: string;
   readonly embeddingEndpoint?: string;
+  readonly embeddingEngine: EmbeddingEngineKind;
+  readonly chunker: ChunkerKind;
   readonly recallDataset?: string;
   readonly reparseDocId?: string;
   readonly driver: RagDriverKind;
@@ -40,6 +46,8 @@ function parseIngestArgs(argv: readonly string[]): IngestCliArgs {
         "--chunk-types",
         "--embedding",
         "--embedding-url",
+        "--embedding-engine",
+        "--chunker",
         "--reparse",
         "--driver",
         "--db",
@@ -56,6 +64,18 @@ function parseIngestArgs(argv: readonly string[]): IngestCliArgs {
   const embeddingModelId = f.values.get("--embedding");
   const embeddingEndpoint =
     f.values.get("--embedding-url") ?? process.env.APIFORGE_EMBEDDING_URL?.trim();
+  const embeddingEngine = parseEnumFlag<EmbeddingEngineKind>(
+    f.values.get("--embedding-engine"),
+    "--embedding-engine",
+    ["auto", "noop", "loopback", "local-onnx"],
+    "auto",
+  );
+  const chunker = parseEnumFlag<ChunkerKind>(
+    f.values.get("--chunker"),
+    "--chunker",
+    ["adaptive", "module"],
+    "adaptive",
+  );
   const recallDataset = f.values.get("--recall-dataset");
   const reparseDocId = f.values.get("--reparse");
   const driver = parseDriverKind(f.values.get("--driver"));
@@ -79,6 +99,8 @@ function parseIngestArgs(argv: readonly string[]): IngestCliArgs {
     ...(chunkTypes !== undefined ? { chunkTypes } : {}),
     ...(embeddingModelId !== undefined ? { embeddingModelId } : {}),
     ...(embeddingEndpoint ? { embeddingEndpoint } : {}),
+    embeddingEngine,
+    chunker,
     ...(recallDataset !== undefined ? { recallDataset } : {}),
     ...(reparseDocId !== undefined ? { reparseDocId } : {}),
     driver,
@@ -129,6 +151,8 @@ export const ingestCommand: CommandDefinition<Record<string, unknown>> = {
       ctx,
       {
         driver: parsed.driver,
+        embeddingEngine: parsed.embeddingEngine,
+        chunker: parsed.chunker,
         ...(parsed.dbPath !== undefined ? { dbPath: parsed.dbPath } : {}),
         ...(parsed.embeddingModelId !== undefined
           ? { embeddingModelId: parsed.embeddingModelId }

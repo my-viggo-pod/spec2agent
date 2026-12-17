@@ -6,13 +6,30 @@ import type {
   CommandDefinition,
   CommandDispatcher,
 } from "../../dispatcher/command-dispatcher.js";
+import { assertPluginsEnabled } from "../../ingestion/doc-parser/plugins/plugin-loader.js";
 import {
   type ExportRagResult,
   type RagExportEmit,
   runExportRagPipeline,
 } from "../../knowledge/exporter/export-rag-pipeline.js";
+import {
+  CANONICAL_OUTPUT_ENGINES,
+  OutputDriverRegistry,
+  type VectorOutputEngine,
+} from "../../knowledge/exporter/output-plugins/engine-factory.js";
+import {
+  DifyOutputPlugin,
+  RagflowOutputPlugin,
+  StaticSitePublishPlugin,
+} from "../../knowledge/exporter/output-plugins/target-plugins.js";
 import type { ChunkingConfig } from "../../knowledge/types.js";
 import { parseEnumFlag, parseFlags } from "./arg-utils.js";
+import {
+  type ChunkerKind,
+  type EmbeddingEngineKind,
+  resolveChunkingStrategy,
+  resolveEmbeddingStrategy,
+} from "./knowledge-factory.js";
 
 interface ExportRagCliArgs {
   readonly inputPath: string;
@@ -21,11 +38,20 @@ interface ExportRagCliArgs {
   readonly domain?: string;
   readonly embeddingModelId?: string;
   readonly embeddingEndpoint?: string;
+  readonly embeddingEngine: EmbeddingEngineKind;
+  readonly chunker: ChunkerKind;
   readonly previewChunks: boolean;
   readonly parentChild: boolean;
   readonly withRetrievalHints: boolean;
   readonly materializeChroma: boolean;
   readonly strategy?: ChunkingConfig["strategy"];
+  readonly usePlugins: boolean;
+  readonly targetEngine?: VectorOutputEngine;
+  readonly storeId: string;
+  readonly targetPlugin?: "dify" | "ragflow" | "static-site";
+  readonly targetUrl?: string;
+  readonly targetToken?: string;
+  readonly datasetId?: string;
 }
 
 const VALID_EMITS: readonly RagExportEmit[] = ["chroma", "jsonl", "both"];
@@ -41,16 +67,25 @@ function parseExportRagArgs(argv: readonly string[]): ExportRagCliArgs {
         "--domain",
         "--embedding",
         "--embedding-url",
+        "--embedding-engine",
+        "--chunker",
         "--strategy",
+        "--target-engine",
+        "--store-id",
+        "--target-plugin",
+        "--target-url",
+        "--target-token",
+        "--dataset-id",
       ],
       bool: [
         "--preview-chunks",
         "--parent-child",
         "--with-retrieval-hints",
         "--materialize-chroma",
+        "--use-plugins",
       ],
       aliases: { "-i": "--input", "-o": "--output" },
-      hint: "Usage: api-forge export-rag --input <path> [--emit chroma|jsonl|both] [--output <dir>] [--domain <domain>] [--strategy <tier>] [--parent-child] [--with-retrieval-hints] [--preview-chunks] [--materialize-chroma] [--embedding <id>] [--embedding-url <url>]",
+      hint: "Usage: api-forge export-rag --input <path> [--emit chroma|jsonl|both] [--output <dir>] [--domain <domain>] [--strategy <tier>] [--chunker adaptive|module] [--embedding-engine auto|noop|loopback|local-onnx] [--use-plugins --target-engine <engine>|--target-plugin dify|ragflow|static-site] [--parent-child] [--with-retrieval-hints] [--preview-chunks] [--materialize-chroma]",
     },
     "export-rag",
   );
@@ -66,7 +101,47 @@ function parseExportRagArgs(argv: readonly string[]): ExportRagCliArgs {
   const embeddingModelId = f.values.get("--embedding");
   const embeddingEndpoint =
     f.values.get("--embedding-url") ?? process.env.APIFORGE_EMBEDDING_URL?.trim();
+  const embeddingEngine = parseEnumFlag<EmbeddingEngineKind>(
+    f.values.get("--embedding-engine"),
+    "--embedding-engine",
+    ["auto", "noop", "loopback", "local-onnx"],
+    "auto",
+  );
+  const chunker = parseEnumFlag<ChunkerKind>(
+    f.values.get("--chunker"),
+    "--chunker",
+    ["adaptive", "module"],
+    "adaptive",
+  );
   const strategy = f.values.get("--strategy") as ChunkingConfig["strategy"] | undefined;
+  const usePlugins = f.bools.has("--use-plugins");
+  const rawTargetEngine = f.values.get("--target-engine");
+  const rawTargetPlugin = f.values.get("--target-plugin");
+  if ((rawTargetEngine !== undefined || rawTargetPlugin !== undefined) && !usePlugins) {
+    assertPluginsEnabled(false, "export-rag --target-engine/--target-plugin");
+  }
+  const targetEngine =
+    rawTargetEngine !== undefined
+      ? parseEnumFlag<VectorOutputEngine>(
+          rawTargetEngine,
+          "--target-engine",
+          CANONICAL_OUTPUT_ENGINES,
+          "sqlite",
+        )
+      : undefined;
+  const targetPlugin =
+    rawTargetPlugin !== undefined
+      ? parseEnumFlag<"dify" | "ragflow" | "static-site">(
+          rawTargetPlugin,
+          "--target-plugin",
+          ["dify", "ragflow", "static-site"],
+          "static-site",
+        )
+      : undefined;
+  const storeId = f.values.get("--store-id") ?? "default";
+  const targetUrl = f.values.get("--target-url");
+  const targetToken = f.values.get("--target-token");
+  const datasetId = f.values.get("--dataset-id");
 
   return {
     inputPath,
@@ -75,11 +150,20 @@ function parseExportRagArgs(argv: readonly string[]): ExportRagCliArgs {
     ...(domain !== undefined ? { domain } : {}),
     ...(embeddingModelId !== undefined ? { embeddingModelId } : {}),
     ...(embeddingEndpoint ? { embeddingEndpoint } : {}),
+    embeddingEngine,
+    chunker,
     previewChunks: f.bools.has("--preview-chunks"),
     parentChild: f.bools.has("--parent-child"),
     withRetrievalHints: f.bools.has("--with-retrieval-hints"),
     materializeChroma: f.bools.has("--materialize-chroma"),
     ...(strategy !== undefined ? { strategy } : {}),
+    usePlugins,
+    ...(targetEngine !== undefined ? { targetEngine } : {}),
+    storeId,
+    ...(targetPlugin !== undefined ? { targetPlugin } : {}),
+    ...(targetUrl !== undefined ? { targetUrl } : {}),
+    ...(targetToken !== undefined ? { targetToken } : {}),
+    ...(datasetId !== undefined ? { datasetId } : {}),
   };
 }
 
@@ -158,6 +242,18 @@ export const exportRagCommand: CommandDefinition<Record<string, unknown>> = {
       ...(parsed.embeddingEndpoint !== undefined
         ? { embeddingEndpoint: parsed.embeddingEndpoint }
         : {}),
+      ...(parsed.chunker !== "adaptive"
+        ? { chunker: resolveChunkingStrategy(parsed.chunker) }
+        : {}),
+      ...(parsed.embeddingEngine !== "auto"
+        ? {
+            embeddingStrategy: resolveEmbeddingStrategy({
+              embeddingEngine: parsed.embeddingEngine,
+              ...(parsed.embeddingModelId ? { embeddingModelId: parsed.embeddingModelId } : {}),
+              ...(parsed.embeddingEndpoint ? { embeddingEndpoint: parsed.embeddingEndpoint } : {}),
+            }),
+          }
+        : {}),
       previewChunks: parsed.previewChunks,
       parentChild: parsed.parentChild,
       withRetrievalHints: parsed.withRetrievalHints,
@@ -165,8 +261,58 @@ export const exportRagCommand: CommandDefinition<Record<string, unknown>> = {
       ...(parsed.strategy !== undefined ? { strategy: parsed.strategy } : {}),
     });
 
+    const payload = buildPayload(res);
+    const writtenFiles = [...res.writtenFiles];
+
+    if (parsed.targetEngine) {
+      const driverReg = new OutputDriverRegistry();
+      const engineOut = await driverReg.executeWrite(parsed.targetEngine, {
+        storeId: parsed.storeId,
+        workdir,
+        outputDir: safeOutput,
+        chunks: res.chunks,
+        embeddingResult: {
+          modelId: res.embeddingModelId,
+          dimensions: 0,
+          embeddings: null,
+          degraded: res.degraded,
+        },
+      });
+      writtenFiles.push(engineOut.writtenPath);
+      payload.targetEngineResult = engineOut;
+    }
+
+    if (parsed.targetPlugin === "static-site") {
+      const siteOut = await new StaticSitePublishPlugin().publish({
+        title: path.basename(safeInput),
+        outputDir: path.join(safeOutput, "site"),
+        workdir,
+        chunks: res.chunks,
+      });
+      writtenFiles.push(siteOut.indexPath, siteOut.manifestPath);
+      payload.targetPluginResult = siteOut;
+    } else if (parsed.targetPlugin === "dify" || parsed.targetPlugin === "ragflow") {
+      if (!parsed.targetUrl || !parsed.datasetId) {
+        throw new WireError(
+          "INVALID_ARGUMENT",
+          `--target-plugin ${parsed.targetPlugin} requires --target-url <url> and --dataset-id <id>`,
+        );
+      }
+      const plugin =
+        parsed.targetPlugin === "dify" ? new DifyOutputPlugin() : new RagflowOutputPlugin();
+      payload.targetPluginResult = await plugin.push({
+        baseUrl: parsed.targetUrl,
+        datasetId: parsed.datasetId,
+        documentName: path.basename(safeInput),
+        chunks: res.chunks,
+        ...(parsed.targetToken ? { apiToken: parsed.targetToken } : {}),
+      });
+    }
+
+    payload.writtenFiles = writtenFiles;
+
     return {
-      data: buildPayload(res),
+      data: payload,
       textRenderer: renderText,
       ndjsonRenderer: renderNdjson,
     };

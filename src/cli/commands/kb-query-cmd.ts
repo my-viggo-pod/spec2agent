@@ -6,9 +6,23 @@ import type {
   CommandDispatcher,
 } from "../../dispatcher/command-dispatcher.js";
 import type { RagDriverKind } from "../../knowledge/driver/driver-factory.js";
-import { runKbQuery, type KbQueryPayload } from "../../knowledge/retrieval/query-service.js";
-import { parseCsvFlag, parseDriverKind, parseFlags, parseIntFlag } from "./arg-utils.js";
-import { withKnowledgeRuntime } from "./knowledge-factory.js";
+import {
+  InMemoryBm25RetrievalStrategy,
+  PlannedRetrievalStrategy,
+  runKbQuery,
+  WeightedRrfRetrievalStrategy,
+  type KbQueryPayload,
+} from "../../knowledge/retrieval/index.js";
+import {
+  parseCsvFlag,
+  parseDriverKind,
+  parseEnumFlag,
+  parseFlags,
+  parseIntFlag,
+} from "./arg-utils.js";
+import { type EmbeddingEngineKind, withKnowledgeRuntime } from "./knowledge-factory.js";
+
+type RetrievalKind = "rrf" | "planned" | "bm25-memory";
 
 interface KbQueryArgs {
   readonly q: string;
@@ -19,6 +33,8 @@ interface KbQueryArgs {
   readonly dbPath?: string;
   readonly embeddingModelId?: string;
   readonly embeddingEndpoint?: string;
+  readonly embeddingEngine: EmbeddingEngineKind;
+  readonly retrieval: RetrievalKind;
 }
 
 export function parseKbQueryArgs(argv: readonly string[]): KbQueryArgs {
@@ -34,6 +50,8 @@ export function parseKbQueryArgs(argv: readonly string[]): KbQueryArgs {
         "--db",
         "--embedding",
         "--embedding-url",
+        "--embedding-engine",
+        "--retrieval",
       ],
     },
     "kb query",
@@ -51,6 +69,18 @@ export function parseKbQueryArgs(argv: readonly string[]): KbQueryArgs {
   const embeddingModelId = f.values.get("--embedding");
   const embeddingEndpoint =
     f.values.get("--embedding-url") ?? process.env.APIFORGE_EMBEDDING_URL?.trim();
+  const embeddingEngine = parseEnumFlag<EmbeddingEngineKind>(
+    f.values.get("--embedding-engine"),
+    "--embedding-engine",
+    ["auto", "noop", "loopback", "local-onnx"],
+    "auto",
+  );
+  const retrieval = parseEnumFlag<RetrievalKind>(
+    f.values.get("--retrieval"),
+    "--retrieval",
+    ["rrf", "planned", "bm25-memory"],
+    "rrf",
+  );
 
   return {
     q,
@@ -61,6 +91,8 @@ export function parseKbQueryArgs(argv: readonly string[]): KbQueryArgs {
     ...(dbPath ? { dbPath } : {}),
     ...(embeddingModelId ? { embeddingModelId } : {}),
     ...(embeddingEndpoint ? { embeddingEndpoint } : {}),
+    embeddingEngine,
+    retrieval,
   };
 }
 
@@ -76,6 +108,7 @@ export const kbQueryCommand: CommandDefinition<KbQueryPayload> = {
       ctx,
       {
         driver: parsed.driver,
+        embeddingEngine: parsed.embeddingEngine,
         ...(parsed.dbPath !== undefined ? { dbPath: parsed.dbPath } : {}),
         ...(parsed.embeddingModelId !== undefined
           ? { embeddingModelId: parsed.embeddingModelId }
@@ -85,9 +118,16 @@ export const kbQueryCommand: CommandDefinition<KbQueryPayload> = {
           : {}),
       },
       async ({ driver, embedding }) => {
+        const strategy =
+          parsed.retrieval === "planned"
+            ? new PlannedRetrievalStrategy(parsed.q)
+            : parsed.retrieval === "bm25-memory"
+              ? new InMemoryBm25RetrievalStrategy(parsed.q)
+              : new WeightedRrfRetrievalStrategy();
         const payload = await runKbQuery({
           driver,
           embedding,
+          strategy,
           query: parsed.q,
           domain: parsed.domain,
           ...(parsed.chunkTypes ? { chunkTypes: parsed.chunkTypes } : {}),

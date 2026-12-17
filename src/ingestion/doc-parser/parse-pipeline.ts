@@ -18,7 +18,7 @@ import { NativeConfigParserStrategy } from "./parsers/native-config-parser.js";
 import { NativeCsvBuiltinParserStrategy } from "./parsers/native-csv-parser.js";
 import { NativeMarkdownParserStrategy } from "./parsers/native-markdown-parser.js";
 import { PdfInspectorParserStrategy } from "./parsers/pdf-inspector-parser.js";
-import { detectDocumentFormat, ParserEngineRegistry } from "./registry.js";
+import { ParserEngineRegistry } from "./registry.js";
 import type {
   ParsePipelineRequest,
   ParsePipelineResult,
@@ -94,7 +94,7 @@ export async function runParsePipeline(
         `Input path is not a regular file: '${req.inputPath}'`,
       );
     }
-    format = detectDocumentFormat(safeInputPath);
+    format = registry.detectFormat(safeInputPath);
     if (format === "html") {
       // 本地 HTML 同样留存原始快照
       snapshotPath = await saveSnapshot(req.workdir, await fs.readFile(safeInputPath));
@@ -105,7 +105,7 @@ export async function runParsePipeline(
   const depth = req.depth ?? 0;
   // 逐层递增递归深度，确保嵌套 ZIP 严格受 MAX_ZIP_DEPTH 限制
   const makeNested = (currentDepth: number) => async (entryPath: string) => {
-    const entryFormat = detectDocumentFormat(entryPath);
+    const entryFormat = registry.detectFormat(entryPath);
     const entryStrategy = registry.resolve(entryPath, entryFormat);
     return entryStrategy.parse({
       inputPath: entryPath,

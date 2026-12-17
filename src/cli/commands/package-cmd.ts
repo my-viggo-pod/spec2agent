@@ -6,9 +6,16 @@ import type {
   CommandDefinition,
   CommandDispatcher,
 } from "../../dispatcher/command-dispatcher.js";
+import {
+  SUPPORTED_AI_CLIENTS,
+  type AiClientTarget,
+} from "../../assets/packager/client-manifests.js";
+import { EnterpriseSkillTemplateStrategy } from "../../assets/packager/enterprise-skill-template.js";
 import { runPackagePipeline } from "../../assets/packager/package-pipeline.js";
 import type { PackageResult } from "../../assets/packager/types.js";
-import { parseFlags } from "./arg-utils.js";
+import { parseCsvFlag, parseEnumFlag, parseFlags } from "./arg-utils.js";
+
+type SkillTemplateKind = "anthropic" | "enterprise";
 
 interface PackageCliArgs {
   readonly inputPath: string;
@@ -17,16 +24,18 @@ interface PackageCliArgs {
   readonly emitMcp: boolean;
   readonly slug?: string;
   readonly baseUrl?: string;
+  readonly template: SkillTemplateKind;
+  readonly clients?: readonly AiClientTarget[];
 }
 
 function parsePackageArgs(argv: readonly string[]): PackageCliArgs {
   const f = parseFlags(
     argv,
     {
-      value: ["--input", "--output", "--name", "--base-url"],
+      value: ["--input", "--output", "--name", "--base-url", "--template", "--clients"],
       bool: ["--skill", "--mcp"],
       aliases: { "-i": "--input", "-o": "--output" },
-      hint: "Usage: api-forge package --input <openapi.json> [--name <slug>] [--base-url <url>] [--skill] [--mcp] [--output <dir>]",
+      hint: "Usage: api-forge package --input <openapi.json> [--name <slug>] [--base-url <url>] [--template anthropic|enterprise] [--clients claude,dify,cline,continue,vscode|all] [--skill] [--mcp] [--output <dir>]",
     },
     "package",
   );
@@ -39,6 +48,31 @@ function parsePackageArgs(argv: readonly string[]): PackageCliArgs {
   const outputDir = f.values.get("--output") ?? "./assets";
   const slug = f.values.get("--name");
   const baseUrl = f.values.get("--base-url");
+  const template = parseEnumFlag<SkillTemplateKind>(
+    f.values.get("--template"),
+    "--template",
+    ["anthropic", "enterprise"],
+    "anthropic",
+  );
+  const rawClients = parseCsvFlag(f.values.get("--clients"));
+  let clients: readonly AiClientTarget[] | undefined;
+  if (rawClients && rawClients.length > 0) {
+    if (rawClients.includes("all")) {
+      clients = SUPPORTED_AI_CLIENTS;
+    } else {
+      const validated: AiClientTarget[] = [];
+      for (const c of rawClients) {
+        if (!(SUPPORTED_AI_CLIENTS as readonly string[]).includes(c)) {
+          throw new WireError(
+            "INVALID_ARGUMENT",
+            `Unknown --clients entry '${c}'. Expected one of: ${SUPPORTED_AI_CLIENTS.join(", ")}, all`,
+          );
+        }
+        validated.push(c as AiClientTarget);
+      }
+      clients = validated;
+    }
+  }
   const skillFlag = f.bools.has("--skill");
   const mcpFlag = f.bools.has("--mcp");
   const emitAll = !skillFlag && !mcpFlag;
@@ -48,6 +82,8 @@ function parsePackageArgs(argv: readonly string[]): PackageCliArgs {
     outputDir,
     emitSkill: emitAll || skillFlag,
     emitMcp: emitAll || mcpFlag,
+    template,
+    ...(clients ? { clients } : {}),
     ...(slug !== undefined ? { slug } : {}),
     ...(baseUrl !== undefined ? { baseUrl } : {}),
   };
@@ -62,6 +98,7 @@ function buildPayload(res: PackageResult): Record<string, unknown> {
     toolCount: res.toolCount,
     tools: res.tools,
     artifacts: res.artifacts,
+    ...(res.parity ? { parity: res.parity } : {}),
   };
 }
 
@@ -114,6 +151,10 @@ export const packageCommand: CommandDefinition<Record<string, unknown>> = {
       outputDir: safeOutput,
       emitSkill: parsed.emitSkill,
       emitMcp: parsed.emitMcp,
+      ...(parsed.template === "enterprise"
+        ? { strategy: new EnterpriseSkillTemplateStrategy() }
+        : {}),
+      ...(parsed.clients ? { clients: parsed.clients } : {}),
       ...(parsed.slug !== undefined ? { slug: parsed.slug } : {}),
       ...(parsed.baseUrl !== undefined ? { baseUrl: parsed.baseUrl } : {}),
     });

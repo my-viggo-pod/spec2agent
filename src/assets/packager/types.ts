@@ -1,5 +1,16 @@
 import type { ApiSpecIR } from "../../ir/api-spec-ir.js";
 
+export const SUPPORTED_AI_CLIENTS = ["claude", "dify", "cline", "continue", "vscode"] as const;
+export type AiClientTarget = (typeof SUPPORTED_AI_CLIENTS)[number];
+
+export interface SkillMcpParityReport {
+  readonly ok: boolean;
+  readonly expectedToolCount: number;
+  readonly missingInSkill: readonly string[];
+  readonly missingInMcp: readonly string[];
+  readonly clientMismatches: readonly string[];
+}
+
 export interface PackagedToolParameter {
   readonly name: string;
   readonly location: "path" | "query" | "header" | "cookie" | "body";
@@ -97,10 +108,11 @@ export interface PackageRequest {
   readonly slug?: string;
   readonly baseUrl?: string;
   readonly strategy?: SkillTemplateStrategy;
+  readonly clients?: readonly AiClientTarget[];
 }
 
 export interface PackagedArtifactDigest {
-  readonly kind: "skill" | "mcp-server" | "skills-batch";
+  readonly kind: "skill" | "mcp-server" | "skills-batch" | "client-manifest";
   readonly path: string;
   readonly contentHash: string;
   readonly bytes: number;
@@ -114,4 +126,5 @@ export interface PackageResult {
   readonly toolCount: number;
   readonly tools: readonly PackagedToolSpec[];
   readonly artifacts: readonly PackagedArtifactDigest[];
+  readonly parity?: SkillMcpParityReport;
 }

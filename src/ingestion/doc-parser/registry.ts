@@ -96,6 +96,21 @@ export class ParserEngineRegistry {
   private readonly preferredEngines = new Map<DocumentFormat, string>();
   private readonly defaultEngines = new Map<DocumentFormat, string>();
   private readonly builtinEngines = new Map<DocumentFormat, string>();
+  private readonly extraExtensions = new Map<string, DocumentFormat>();
+
+  public registerExtension(ext: string, format: DocumentFormat): void {
+    const normalized = ext.startsWith(".") ? ext.toLowerCase() : `.${ext.toLowerCase()}`;
+    this.extraExtensions.set(normalized, format);
+  }
+
+  public detectFormat(inputPath: string): DocumentFormat {
+    const ext = path.extname(inputPath).toLowerCase();
+    const custom = this.extraExtensions.get(ext);
+    if (custom) {
+      return custom;
+    }
+    return detectDocumentFormat(inputPath);
+  }
 
   public register(
     strategy: ParserStrategy,

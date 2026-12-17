@@ -10,6 +10,10 @@ import {
   createDefaultParserRegistry,
   runParsePipeline,
 } from "../../ingestion/doc-parser/parse-pipeline.js";
+import {
+  assertPluginsEnabled,
+  InputPluginRegistry,
+} from "../../ingestion/doc-parser/plugins/plugin-loader.js";
 import type {
   OcrMode,
   ParseEmitFormat,
@@ -25,6 +29,9 @@ interface ParseCliArgs {
   readonly ocrMode: OcrMode;
   readonly outputDir?: string;
   readonly preferEngine?: string;
+  readonly usePlugins: boolean;
+  readonly pluginId?: string;
+  readonly pluginDir?: string;
 }
 
 const VALID_EMITS: readonly ParseEmitFormat[] = ["markdown", "ir", "openapi"];
@@ -34,10 +41,19 @@ function parseParseArgs(argv: readonly string[]): ParseCliArgs {
   const f = parseFlags(
     argv,
     {
-      value: ["--input", "--url", "--emit", "--ocr", "--output", "--prefer-engine"],
-      bool: ["--enhance"],
+      value: [
+        "--input",
+        "--url",
+        "--emit",
+        "--ocr",
+        "--output",
+        "--prefer-engine",
+        "--plugin",
+        "--plugin-dir",
+      ],
+      bool: ["--enhance", "--use-plugins"],
       aliases: { "-i": "--input", "-o": "--output" },
-      hint: "Usage: api-forge parse (--input <path> | --url <http(s)://...>) [--emit markdown|ir|openapi] [--ocr auto|force|off] [--output <dir>] [--prefer-engine <id>] [--enhance]",
+      hint: "Usage: api-forge parse (--input <path> | --url <http(s)://...>) [--emit markdown|ir|openapi] [--ocr auto|force|off] [--output <dir>] [--prefer-engine <id>] [--enhance] [--use-plugins --plugin <id> --plugin-dir <dir>]",
     },
     "parse",
   );
@@ -49,6 +65,13 @@ function parseParseArgs(argv: readonly string[]): ParseCliArgs {
   const outputDir = f.values.get("--output");
   const preferEngine = f.values.get("--prefer-engine");
   const enhance = f.bools.has("--enhance");
+  const usePlugins = f.bools.has("--use-plugins");
+  const pluginId = f.values.get("--plugin");
+  const pluginDir = f.values.get("--plugin-dir");
+
+  if ((pluginId !== undefined || pluginDir !== undefined) && !usePlugins) {
+    assertPluginsEnabled(false, "parse --plugin/--plugin-dir");
+  }
 
   if (sourceUrl !== undefined && inputPath !== undefined) {
     throw new WireError("INVALID_ARGUMENT", "--input and --url are mutually exclusive");
@@ -67,6 +90,9 @@ function parseParseArgs(argv: readonly string[]): ParseCliArgs {
     ocrMode,
     ...(outputDir !== undefined ? { outputDir } : {}),
     ...(preferEngine !== undefined ? { preferEngine } : {}),
+    usePlugins,
+    ...(pluginId !== undefined ? { pluginId } : {}),
+    ...(pluginDir !== undefined ? { pluginDir } : {}),
   };
 }
 
@@ -165,6 +191,17 @@ export const parseCommand: CommandDefinition<Record<string, unknown>> = {
         : undefined;
 
     const registry = createDefaultParserRegistry();
+    if (parsed.usePlugins) {
+      const pluginRegistry = new InputPluginRegistry();
+      const targetDir = parsed.pluginDir ?? path.join(workdir, ".api-forge/plugins");
+      await pluginRegistry.loadFromDirectory({
+        pluginDir: targetDir,
+        workdir,
+        usePlugins: true,
+        ...(parsed.pluginId ? { pluginIds: [parsed.pluginId] } : {}),
+        parserRegistry: registry,
+      });
+    }
     const result = await runParsePipeline(
       {
         inputPath: safeInputPath,
@@ -176,7 +213,9 @@ export const parseCommand: CommandDefinition<Record<string, unknown>> = {
         ...(safeOutDir !== undefined ? { outputDir: safeOutDir } : {}),
         ...(parsed.preferEngine !== undefined
           ? { preferEngine: parsed.preferEngine }
-          : {}),
+          : parsed.pluginId !== undefined
+            ? { preferEngine: parsed.pluginId }
+            : {}),
       },
       registry,
     );

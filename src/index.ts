@@ -72,6 +72,17 @@ export {
   registerPackageCommand,
 } from "./cli/commands/package-cmd.js";
 export { AnthropicSkillTemplateStrategy } from "./assets/packager/anthropic-skill-template.js";
+export { EnterpriseSkillTemplateStrategy } from "./assets/packager/enterprise-skill-template.js";
+export {
+  SUPPORTED_AI_CLIENTS,
+  buildClientImportManifests,
+  getEmbeddedCliSkills,
+  verifySkillMcpParity,
+  type AiClientTarget,
+  type ClientManifestFile,
+  type EmbeddedCliSkillDescriptor,
+  type SkillMcpParityReport,
+} from "./assets/packager/client-manifests.js";
 export {
   buildMcpServerConfigArtifact,
   buildSkillsBatchManifest,
@@ -101,6 +112,7 @@ export {
   AdaptiveChunkingStrategy,
   DEFAULT_PREVIEW_LIMITS,
 } from "./knowledge/chunker/adaptive-chunker.js";
+export { ModuleAggregatedChunkingStrategy } from "./knowledge/chunker/module-aggregated-chunker.js";
 export {
   splitOpenApiByEndpoints,
   splitOpenApiByModels,
@@ -124,12 +136,37 @@ export {
   assertLoopbackEmbeddingUrl,
 } from "./knowledge/embedding/loopback-embedding-strategy.js";
 export { NoopBm25EmbeddingStrategy } from "./knowledge/embedding/noop-bm25-embedding-strategy.js";
+export {
+  LocalOnnxEmbeddingStrategy,
+  type LocalEmbeddingRuntime,
+  type LocalOnnxEmbeddingOptions,
+} from "./knowledge/embedding/local-onnx-embedding-strategy.js";
 export { createRagEngineDriver } from "./knowledge/driver/driver-factory.js";
 export { LocalSqliteFtsDriver } from "./knowledge/driver/local-sqlite-fts-driver.js";
 export { WeKnoraLiteDriver } from "./knowledge/driver/weknora-lite-driver.js";
 export { exportChromaBundle } from "./knowledge/exporter/chroma-exporter.js";
 export { exportJsonlBundle } from "./knowledge/exporter/jsonl-exporter.js";
 export { runExportRagPipeline } from "./knowledge/exporter/export-rag-pipeline.js";
+export {
+  CANONICAL_OUTPUT_ENGINES,
+  OUTPUT_ENGINE_COUNT,
+  OutputDriverRegistry,
+  OutputEngineFactory,
+  type DriverFactoryFn,
+  type OutputWriteRequest,
+  type OutputWriteResult,
+  type VectorOutputDriver,
+  type VectorOutputEngine,
+} from "./knowledge/exporter/output-plugins/engine-factory.js";
+export {
+  DifyOutputPlugin,
+  RagflowOutputPlugin,
+  StaticSitePublishPlugin,
+  type PlatformPushOptions,
+  type PlatformPushResult,
+  type StaticSitePublishOptions,
+  type StaticSitePublishResult,
+} from "./knowledge/exporter/output-plugins/target-plugins.js";
 export {
   ChunkTypeSchema,
   DOMAIN_CHUNK_TYPES,
@@ -206,6 +243,31 @@ export { NativeCsvBuiltinParserStrategy } from "./ingestion/doc-parser/parsers/n
 export { NativeMarkdownParserStrategy } from "./ingestion/doc-parser/parsers/native-markdown-parser.js";
 export { NativeXmlParserStrategy } from "./ingestion/doc-parser/parsers/native-xml-parser.js";
 export { PdfInspectorParserStrategy } from "./ingestion/doc-parser/parsers/pdf-inspector-parser.js";
+export { StructuredConfigLogParserStrategy } from "./ingestion/doc-parser/parsers/structured-log-parser.js";
+export {
+  InputPluginManifestSchema,
+  InputPluginRegistry,
+  PLUGINS_ENABLED_DEFAULT,
+  assertPluginsEnabled,
+  type InputPluginManifest,
+  type LoadedInputPlugin,
+} from "./ingestion/doc-parser/plugins/plugin-loader.js";
+export {
+  ConnectorMetadataRegistry,
+  ConnectorSyncRunner,
+  LocalDirConnector,
+  RssFeedConnector,
+  WebUrlConnector,
+  type Connector,
+  type ConnectorAuthKind,
+  type ConnectorCursor,
+  type ConnectorFetchedItem,
+  type ConnectorItemMeta,
+  type ConnectorMetadata,
+  type ConnectorSyncError,
+  type ConnectorSyncReport,
+  type StreamingConnector,
+} from "./ingestion/doc-parser/plugins/connectors.js";
 export { ZipRecursiveParserStrategy } from "./ingestion/doc-parser/parsers/zip-recursive-parser.js";
 export {
   fetchRemotePage,
