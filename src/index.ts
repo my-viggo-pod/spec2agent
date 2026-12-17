@@ -2,13 +2,14 @@
 export {
   ExitCodeRegistry,
   WireError,
+  redactSecrets,
   type ErrorCode,
   type ErrorEnvelope,
   type ExitCodeEntry,
   type ExitRisk,
   type RetryableState,
   type WireErrorOptions,
-} from "./cli/exit-codes.js";
+} from "./core/exit-codes.js";
 export {
   EnvelopeFormatter,
   resolveDegraded,
@@ -20,28 +21,36 @@ export {
   type OutputFormat,
   type OutputStreams,
   type SuccessEnvelope,
-} from "./cli/envelope.js";
+} from "./core/envelope.js";
+export {
+  assertWithinWorkdir,
+  resolveRealPathWithSymlinks,
+} from "./core/workdir-guard.js";
+export { parseBridgeInput, validateSchema } from "./core/schema-validation.js";
 export {
   CommandDispatcher,
-  assertWithinWorkdir,
-  parseGlobalFlags,
   type CommandContext,
   type CommandDefinition,
   type CommandHandlerResult,
   type DispatchOutcome,
   type DispatcherOptions,
-  type ParsedGlobalFlags,
 } from "./dispatcher/command-dispatcher.js";
+export {
+  extractPathFlagValues,
+  parseGlobalFlags,
+  redactArgv,
+  type ParsedGlobalFlags,
+} from "./dispatcher/flag-parser.js";
 export {
   exitCodesCommand,
   registerExitCodesCommand,
+  renderExitCodesTable,
 } from "./cli/commands/exit-codes-cmd.js";
 export { createDefaultDispatcher, runCli } from "./cli/main.js";
 export { canonicalStringify, computeContentHash } from "./ir/hash.js";
 export {
   ProvenanceEnvelopeSchema,
   validateProvenanceEnvelope,
-  validateSchema,
   type ProvenanceEnvelope,
 } from "./ir/provenance.js";
 export {
@@ -51,6 +60,7 @@ export {
   DocumentPageSchema,
   DocumentSectionSchema,
   ExtractedEndpointCandidateSchema,
+  HttpMethodSchema,
   validateDocumentIR,
   type DocumentFormat,
   type DocumentIR,
@@ -61,9 +71,11 @@ export {
   ApiSpecIRSchema,
   ApiSpecInfoSchema,
   ApiSpecOperationSchema,
+  ApiSpecPathItemSchema,
   validateApiSpecIR,
   type ApiSpecIR,
   type ApiSpecOperation,
+  type ApiSpecPathItem,
 } from "./ir/api-spec-ir.js";
 export {
   CallGraphEdgeSchema,
@@ -103,7 +115,7 @@ export {
   PricingSchema,
   ProviderConfigSchema,
   UsageRecordSchema,
-  parseBridgeInput,
+  toRedactedProviderConfig,
   type EmbedCreateRequest,
   type EmbedCreateResponse,
   type LlmAdapter,
@@ -113,6 +125,7 @@ export {
   type PricingConfig,
   type ProviderConfig,
   type ProviderConfigInput,
+  type RedactedProviderConfig,
   type UsageBucket,
   type UsageMeterStore,
   type UsageQueryFilter,

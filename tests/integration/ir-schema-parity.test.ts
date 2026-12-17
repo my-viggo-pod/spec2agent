@@ -79,16 +79,27 @@ describe("Canonical IR JSON Schema Spec-Code Parity", () => {
 
     // 3. ApiSpecIR OpenAPI 3.0.3 与调用链扩展字段校验
     const apiProps = schemas.ApiSpecIR.properties as Record<string, Record<string, unknown>>;
-    expect(apiProps.openapi?.const ?? apiProps.openapi?.enum?.[0]).toBe("3.0.3");
+    expect(apiProps.openapi?.const ?? (apiProps.openapi?.enum as unknown[] | undefined)?.[0]).toBe(
+      "3.0.3",
+    );
     const infoProps = (apiProps.info?.properties ?? {}) as Record<string, unknown>;
     expect(Object.keys(infoProps)).toContain("x-provenance");
 
     const pathItemSchema = apiProps.paths?.additionalProperties as Record<string, unknown>;
-    const opSchema = pathItemSchema?.additionalProperties as Record<string, unknown>;
-    const opProps = (opSchema?.properties ?? {}) as Record<string, unknown>;
+    const pathItemProps = (pathItemSchema?.properties ?? {}) as Record<string, Record<string, unknown>>;
+    expect(Object.keys(pathItemProps)).toEqual(
+      expect.arrayContaining(["summary", "parameters", "$ref", "get", "post"]),
+    );
+    const opProps = (pathItemProps.get?.properties ?? {}) as Record<string, unknown>;
     expect(Object.keys(opProps)).toEqual(
       expect.arrayContaining(["x-callers", "x-callees", "x-source-ref"]),
     );
+
+    // 验证导出的 DocumentIR JSON Schema 包含 PDF / OCR allOf 条件约束
+    const docAllOf = schemas.DocumentIR.allOf as Array<Record<string, unknown>>;
+    expect(Array.isArray(docAllOf) && docAllOf.length).toBeGreaterThan(0);
+    expect(JSON.stringify(docAllOf)).toContain("classifyLatencyMs");
+    expect(Array.isArray(pageItemSchema.allOf)).toBe(true);
 
     // 4. CallGraphIR 节点必填字段与边关系枚举与 spec.md 一致
     const edgeMatch = specText.match(/`type` in `([A-Z_|]+)`/);

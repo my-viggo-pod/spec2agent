@@ -1,4 +1,4 @@
-// 规范化退出码注册表（0..9）与 WireError 基类定义
+// 规范化退出码注册表（0..9）、WireError 基类与敏感凭证脱敏工具
 export type ExitRisk = "none" | "low" | "medium" | "high";
 
 export type RetryableState = boolean | null;
@@ -155,6 +155,29 @@ for (const entry of CANONICAL_EXIT_CODES) {
 }
 
 /**
+ * 脱敏常见凭证形态（Bearer Token、sk-* 密钥、URL userinfo 及显式传入的已知密钥）
+ */
+export function redactSecrets(
+  text: string,
+  knownSecrets: readonly string[] = [],
+): string {
+  let sanitized = text;
+  const nonEmptySecrets = knownSecrets
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0)
+    .sort((a, b) => b.length - a.length);
+
+  for (const secret of nonEmptySecrets) {
+    sanitized = sanitized.split(secret).join("[REDACTED]");
+  }
+
+  sanitized = sanitized.replace(/Bearer\s+[A-Za-z0-9._~+/=-]+/gi, "Bearer [REDACTED]");
+  sanitized = sanitized.replace(/\bsk-[A-Za-z0-9_-]{8,}\b/g, "[REDACTED]");
+  sanitized = sanitized.replace(/([a-zA-Z][a-zA-Z0-9+.-]*:\/\/)([^/\s@]+@)/g, "$1[REDACTED]@");
+  return sanitized;
+}
+
+/**
  * 类型化退出码只读注册表
  */
 export const ExitCodeRegistry = {
@@ -220,9 +243,9 @@ export class WireError extends Error {
       ok: false,
       error: {
         code: this.code,
-        message: this.message,
+        message: redactSecrets(this.message),
         exit_code: this.exitCode,
-        ...(this.hint !== undefined ? { hint: this.hint } : {}),
+        ...(this.hint !== undefined ? { hint: redactSecrets(this.hint) } : {}),
         retryable: this.retryable,
         retry_argv: retryArgv,
         ...(this.risk !== undefined ? { risk: this.risk } : {}),
@@ -247,8 +270,9 @@ export class WireError extends Error {
       }
       return err;
     }
-    const message = err instanceof Error ? err.message : String(err);
-    return new WireError("INTERNAL_ERROR", message || "Unknown internal error", {
+    const rawMessage = err instanceof Error ? err.message : String(err);
+    const message = redactSecrets(rawMessage || "Unknown internal error");
+    return new WireError("INTERNAL_ERROR", message, {
       retryArgv: fallbackRetryArgv,
       cause: err,
     });

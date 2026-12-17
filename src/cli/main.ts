@@ -1,6 +1,49 @@
-import { EnvelopeFormatter, type OutputStreams } from "./envelope.js";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { format as formatArgs } from "node:util";
+import { EnvelopeFormatter, type OutputStreams } from "../core/envelope.js";
 import { CommandDispatcher } from "../dispatcher/command-dispatcher.js";
 import { registerExitCodesCommand } from "./commands/exit-codes-cmd.js";
+
+type WritableStreamLike = Pick<NodeJS.WriteStream, "write">;
+
+const stderrContext = new AsyncLocalStorage<WritableStreamLike>();
+let consolePatchRefCount = 0;
+let originalConsoleMethods:
+  | {
+      log: typeof console.log;
+      info: typeof console.info;
+      warn: typeof console.warn;
+    }
+  | undefined;
+
+function writeToActiveStderr(args: unknown[]): void {
+  const target = stderrContext.getStore() ?? process.stderr;
+  target.write(`${formatArgs(...args)}\n`);
+}
+
+function retainConsoleRedirection(): void {
+  if (consolePatchRefCount === 0) {
+    originalConsoleMethods = {
+      log: console.log,
+      info: console.info,
+      warn: console.warn,
+    };
+    console.log = (...args: unknown[]) => writeToActiveStderr(args);
+    console.info = (...args: unknown[]) => writeToActiveStderr(args);
+    console.warn = (...args: unknown[]) => writeToActiveStderr(args);
+  }
+  consolePatchRefCount += 1;
+}
+
+function releaseConsoleRedirection(): void {
+  consolePatchRefCount = Math.max(0, consolePatchRefCount - 1);
+  if (consolePatchRefCount === 0 && originalConsoleMethods) {
+    console.log = originalConsoleMethods.log;
+    console.info = originalConsoleMethods.info;
+    console.warn = originalConsoleMethods.warn;
+    originalConsoleMethods = undefined;
+  }
+}
 
 /**
  * 构建已挂载基础命令的默认 CommandDispatcher 实例
@@ -13,37 +56,22 @@ export function createDefaultDispatcher(streams?: OutputStreams): CommandDispatc
 }
 
 /**
- * CLI 主运行入口：隔离第三方 console.log 以防污染 stdout JSON 流
+ * CLI 主运行入口：基于 AsyncLocalStorage 与引用计数实现并发安全的 console -> stderr 隔离
  */
 export async function runCli(
   argv: string[],
   streams?: OutputStreams,
 ): Promise<number> {
   const dispatcher = createDefaultDispatcher(streams);
-
-  // 保存并接管 console.log / info / warn，使其转向 stderr（避免第三方警告破坏 stdout）
   const targetStderr = streams?.stderr ?? process.stderr;
-  const origLog = console.log;
-  const origInfo = console.info;
-  const origWarn = console.warn;
 
-  const forwardToStderr = (...args: unknown[]) => {
-    const formatted = args.map((item) =>
-      typeof item === "string" ? item : JSON.stringify(item),
-    );
-    targetStderr.write(`${formatted.join(" ")}\n`);
-  };
-
-  console.log = forwardToStderr;
-  console.info = forwardToStderr;
-  console.warn = forwardToStderr;
-
+  retainConsoleRedirection();
   try {
-    const outcome = await dispatcher.dispatch(argv);
-    return outcome.exitCode;
+    return await stderrContext.run(targetStderr, async () => {
+      const outcome = await dispatcher.dispatch(argv);
+      return outcome.exitCode;
+    });
   } finally {
-    console.log = origLog;
-    console.info = origInfo;
-    console.warn = origWarn;
+    releaseConsoleRedirection();
   }
 }

@@ -52,5 +52,33 @@ describe("InMemoryUsageMeterStore", () => {
     const localOnly = await store.query({ tenant: "local" });
     expect(localOnly.records).toHaveLength(1);
     expect(localOnly.totals.estimatedCost).toBe(0.45);
+
+    const byModel = await store.query({ model: "text-embedding-3-small", providerId: "p2" });
+    expect(byModel.records).toHaveLength(1);
+
+    // 原型危险键 ("constructor" / "toString") 聚合安全与 maxEntries 容量淘汰校验
+    const capped = new InMemoryUsageMeterStore({ maxEntries: 2 });
+    for (const modelName of ["constructor", "toString", "gpt-4o"]) {
+      await capped.record({
+        traceId: `t-${modelName}`,
+        operation: "complete",
+        providerId: "p",
+        model: modelName,
+        tenant: "constructor",
+        promptTokens: 10,
+        completionTokens: 5,
+        recordedAt: "2026-12-17T12:02:00Z",
+      });
+    }
+    const cappedSummary = await capped.query();
+    expect(cappedSummary.records).toHaveLength(2);
+    expect(cappedSummary.byModel.toString?.calls).toBe(1);
+    expect(cappedSummary.byTenant.constructor?.calls).toBe(2);
+    capped.clear();
+    expect((await capped.query()).totals.calls).toBe(0);
+
+    expect(calculateEstimatedCost(100, 50)).toBeUndefined();
+    expect(calculateEstimatedCost(100, 50, { currency: "USD" })).toBeUndefined();
+    expect(calculateEstimatedCost(1000, 0, { inputPer1kTokens: 0.2 })).toBe(0.2);
   });
 });

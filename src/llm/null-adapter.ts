@@ -1,16 +1,15 @@
-import { WireError } from "../cli/exit-codes.js";
+import { WireError } from "../core/exit-codes.js";
 import {
   ProviderConfigSchema,
-  type EmbedCreateRequest,
+  parseBridgeInput,
+  toRedactedProviderConfig,
   type EmbedCreateResponse,
   type LlmAdapter,
-  type LlmCompleteRequest,
   type LlmCompleteResponse,
-  type ProviderConfig,
   type ProviderConfigInput,
+  type RedactedProviderConfig,
   type UsageQueryFilter,
   type UsageSummary,
-  parseBridgeInput,
 } from "./contract.js";
 import { InMemoryUsageMeterStore } from "./usage-meter.js";
 
@@ -20,8 +19,9 @@ import { InMemoryUsageMeterStore } from "./usage-meter.js";
 export class NullLlmAdapter implements LlmAdapter {
   private readonly store = new InMemoryUsageMeterStore();
 
-  public register(config: ProviderConfigInput): ProviderConfig {
-    return parseBridgeInput(ProviderConfigSchema, config, "Provider.register");
+  public register(config: ProviderConfigInput): RedactedProviderConfig {
+    const parsed = parseBridgeInput(ProviderConfigSchema, config, "Provider.register");
+    return toRedactedProviderConfig(parsed);
   }
 
   public async complete(): Promise<LlmCompleteResponse> {

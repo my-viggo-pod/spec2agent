@@ -1,5 +1,5 @@
-import type { OutputFormat } from "../cli/envelope.js";
-import type { WireError } from "../cli/exit-codes.js";
+import type { OutputFormat } from "../core/envelope.js";
+import type { WireError } from "../core/exit-codes.js";
 
 /**
  * ExecutionHook 上下文快照（只读元信息）
@@ -28,7 +28,7 @@ export interface HookResult {
  * Dispatcher 生命周期拦截接缝：
  * - beforeExecute: 命令执行前拦截（认证/配额/策略校验）
  * - transformOutput: 仅成功路径执行，在 stdout 输出前变换 data（如 4.x 脱敏）
- * - afterExecute: finally 保证执行，观察最终退出码与耗时（如 4.x 审计落盘）
+ * - afterExecute: 审计钩子，strictAudit 模式下在成功输出前执行，常规模式在 finally 观察结果
  */
 export interface ExecutionHook {
   readonly name: string;

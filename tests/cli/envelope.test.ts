@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { EnvelopeFormatter } from "../../src/cli/envelope.js";
-import { WireError } from "../../src/cli/exit-codes.js";
+import { EnvelopeFormatter, resolveDegraded } from "../../src/core/envelope.js";
+import { WireError } from "../../src/core/exit-codes.js";
 
 function createMemoryStreams() {
   let stdout = "";
@@ -155,5 +155,49 @@ describe("EnvelopeFormatter", () => {
     expect(stderr).toContain("INVALID_ARGUMENT");
     expect(stderr).toContain("Hint: Pass only one of --json or --ndjson");
     expect(() => JSON.parse(stderr)).toThrow();
+  });
+
+  it("rejects invalid degraded type and prevents partial stdout writes on invalid ndjson records", () => {
+    expect(() => resolveDegraded({ degraded: { nested: true } })).toThrow(WireError);
+
+    const { streams, read } = createMemoryStreams();
+    const formatter = new EnvelopeFormatter(streams);
+
+    expect(() =>
+      formatter.emitSuccess({
+        format: "ndjson",
+        command: "demo",
+        data: { ok: true },
+        durationMs: 1,
+        traceId: "t-bad-ndjson",
+        ndjsonRecords: [
+          { type: "item", n: 1 },
+          { type: "invalid" as unknown as "item", n: 2 },
+        ],
+      }),
+    ).toThrow(WireError);
+    // 预检必须在写 stdout 前抛出，保证零字节污染
+    expect(read().stdout).toBe("");
+
+    formatter.emitSuccess({
+      format: "ndjson",
+      command: "demo",
+      data: { value: 99 },
+      durationMs: 2,
+      traceId: "t-default-ndjson",
+    });
+    const summary = JSON.parse(read().stdout.trim());
+    expect(summary.type).toBe("summary");
+    expect(summary.data).toEqual({ value: 99 });
+
+    const textStreams = createMemoryStreams();
+    new EnvelopeFormatter(textStreams.streams).emitSuccess({
+      format: "text",
+      command: "demo",
+      data: { raw: "fallback" },
+      durationMs: 1,
+      traceId: "t-text-fallback",
+    });
+    expect(JSON.parse(textStreams.read().stdout)).toEqual({ raw: "fallback" });
   });
 });

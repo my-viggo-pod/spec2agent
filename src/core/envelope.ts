@@ -37,6 +37,7 @@ export interface EmitSuccessParams<T = unknown> {
   readonly traceId: string;
   readonly textRenderer?: (data: T) => string;
   readonly ndjsonRecords?: readonly NdjsonRecord[];
+  readonly ndjsonRenderer?: (data: T) => readonly NdjsonRecord[];
 }
 
 export interface EmitErrorParams {
@@ -82,8 +83,16 @@ export class EnvelopeFormatter {
 
   /** 向 stdout 输出成功响应（支持 text / json / ndjson） */
   public emitSuccess<T>(params: EmitSuccessParams<T>): void {
-    const { format, command, data, durationMs, traceId, textRenderer, ndjsonRecords } =
-      params;
+    const {
+      format,
+      command,
+      data,
+      durationMs,
+      traceId,
+      textRenderer,
+      ndjsonRecords,
+      ndjsonRenderer,
+    } = params;
 
     if (format === "json") {
       const envelope: SuccessEnvelope<T> = {
@@ -102,18 +111,22 @@ export class EnvelopeFormatter {
     }
 
     if (format === "ndjson") {
-      const records: readonly NdjsonRecord[] = ndjsonRecords ?? [
-        {
-          type: "summary",
-          command,
-          schemaVersion: "1.0",
-          traceId,
-          durationMs,
-          degraded: resolveDegraded(data),
-          data,
-        },
-      ];
+      const records: readonly NdjsonRecord[] = ndjsonRenderer
+        ? ndjsonRenderer(data)
+        : (ndjsonRecords ?? [
+            {
+              type: "summary",
+              command,
+              schemaVersion: "1.0",
+              traceId,
+              durationMs,
+              degraded: resolveDegraded(data),
+              data,
+            },
+          ]);
 
+      // 先全量校验并序列化再统一写出 stdout，确保中途校验失败时 stdout 严格保持零字节
+      const serializedLines: string[] = [];
       for (const record of records) {
         if (!VALID_NDJSON_TYPES.has(record.type)) {
           throw new WireError(
@@ -121,7 +134,11 @@ export class EnvelopeFormatter {
             `Invalid NDJSON record type: ${String(record.type)}`,
           );
         }
-        this.stdout.write(`${JSON.stringify(record)}\n`);
+        serializedLines.push(JSON.stringify(record));
+      }
+
+      if (serializedLines.length > 0) {
+        this.stdout.write(`${serializedLines.join("\n")}\n`);
       }
       return;
     }

@@ -4,6 +4,12 @@
   "type": "module",
   "private": true,
   "description": "ApiForge Control Plane CLI and canonical pipeline foundation",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
   "bin": {
     "api-forge": "./bin/api-forge"
   },

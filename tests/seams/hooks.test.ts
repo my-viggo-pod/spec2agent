@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { EnvelopeFormatter } from "../../src/cli/envelope.js";
-import { WireError } from "../../src/cli/exit-codes.js";
+import { EnvelopeFormatter } from "../../src/core/envelope.js";
+import { WireError } from "../../src/core/exit-codes.js";
 import { CommandDispatcher } from "../../src/dispatcher/command-dispatcher.js";
 import {
   NoopExecutionHook,
@@ -170,5 +170,96 @@ describe("Dispatcher ExecutionHook seam", () => {
     const outcome = await dispatcher.dispatch(["secret-op", "--json"]);
     expect(outcome.exitCode).toBe(8);
     expect(events).toEqual(["before", "after:8"]);
+  });
+
+  it("handles strictAudit failure before stdout emission and applies transformOutput to ndjson/text", async () => {
+    let stdout = "";
+    let stderr = "";
+    const hookErrors: string[] = [];
+    const formatter = new EnvelopeFormatter({
+      stdout: {
+        write(chunk: string | Uint8Array): boolean {
+          stdout += typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8");
+          return true;
+        },
+      },
+      stderr: {
+        write(chunk: string | Uint8Array): boolean {
+          stderr += typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8");
+          return true;
+        },
+      },
+    });
+
+    const strictDispatcher = new CommandDispatcher({
+      formatter,
+      strictAudit: true,
+      hooks: [
+        {
+          name: "failing-audit",
+          afterExecute() {
+            throw new WireError("INTERNAL_ERROR", "audit disk full");
+          },
+        },
+      ],
+    });
+    strictDispatcher.register({
+      name: "ok-cmd",
+      description: "Would succeed if audit passed",
+      implemented: true,
+      mutatingOrIo: false,
+      handler: () => ({ data: { secret: "token" } }),
+    });
+
+    const strictOutcome = await strictDispatcher.dispatch(["ok-cmd", "--json"]);
+    expect(strictOutcome.exitCode).toBe(1);
+    expect(stdout).toBe("");
+    expect(JSON.parse(stderr).error.message).toContain("audit disk full");
+
+    // 非严格模式调 onHookError；transformOutput 同步生效于 ndjsonRenderer 与 textRenderer
+    stdout = "";
+    stderr = "";
+    const normalDispatcher = new CommandDispatcher({
+      formatter,
+      strictAudit: false,
+      onHookError: (hookName) => hookErrors.push(hookName),
+      hooks: [
+        {
+          name: "redactor",
+          transformOutput(data) {
+            return { ...(data as Record<string, unknown>), secret: "[REDACTED]" };
+          },
+          afterExecute() {
+            throw new Error("non-blocking audit warn");
+          },
+        },
+      ],
+    });
+    normalDispatcher.registerHook({
+      name: "second-hook",
+      priority: 1,
+      beforeExecute() {},
+    });
+    normalDispatcher.register({
+      name: "stream-cmd",
+      description: "Supports ndjson and text",
+      implemented: true,
+      mutatingOrIo: false,
+      handler: () => ({
+        data: { secret: "raw-secret" },
+        textRenderer: (d) => `val=${(d as { secret: string }).secret}`,
+        ndjsonRenderer: (d) => [{ type: "item", payload: d }],
+      }),
+    });
+
+    const ndjsonRes = await normalDispatcher.dispatch(["stream-cmd", "--ndjson"]);
+    expect(ndjsonRes.exitCode).toBe(0);
+    expect(JSON.parse(stdout.trim()).payload.secret).toBe("[REDACTED]");
+    expect(hookErrors).toEqual(["redactor"]);
+
+    stdout = "";
+    const textRes = await normalDispatcher.dispatch(["stream-cmd"]);
+    expect(textRes.exitCode).toBe(0);
+    expect(stdout).toBe("val=[REDACTED]\n");
   });
 });

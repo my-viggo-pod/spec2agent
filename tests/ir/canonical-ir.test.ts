@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WireError } from "../../src/cli/exit-codes.js";
+import { WireError } from "../../src/core/exit-codes.js";
 import { validateApiSpecIR } from "../../src/ir/api-spec-ir.js";
 import { validateCallGraphIR } from "../../src/ir/call-graph-ir.js";
 import { validateDocumentIR } from "../../src/ir/document-ir.js";
@@ -71,9 +71,49 @@ describe("Canonical IR schemas (DocumentIR, ApiSpecIR, CallGraphIR)", () => {
     const validated = validateDocumentIR(markdownDoc);
     expect(validated.pages).toBeUndefined();
     expect(validated.classifyLatencyMs).toBeUndefined();
+
+    // 非 PDF 若主动携带 pages 且 ocrApplied=true 但 ocrEngine 为空，同样应被拒绝
+    expect(() =>
+      validateDocumentIR({
+        ...markdownDoc,
+        pages: [
+          {
+            pageNumber: 1,
+            text: "img",
+            ocrApplied: true,
+            ocrEngine: "",
+            confidence: 0.8,
+            encodingDamaged: false,
+          },
+        ],
+      }),
+    ).toThrow(WireError);
+
+    // 重复 pageNumber 拒绝
+    expect(() =>
+      validateDocumentIR({
+        ...markdownDoc,
+        pages: [
+          {
+            pageNumber: 1,
+            text: "p1",
+            ocrApplied: false,
+            confidence: 1,
+            encodingDamaged: false,
+          },
+          {
+            pageNumber: 1,
+            text: "p1-dup",
+            ocrApplied: false,
+            confidence: 1,
+            encodingDamaged: false,
+          },
+        ],
+      }),
+    ).toThrow(WireError);
   });
 
-  it("validates ApiSpecIR with OpenAPI 3.0.3 and call-graph extensions", () => {
+  it("validates ApiSpecIR with OpenAPI 3.0.3 PathItem fields and call-graph extensions", () => {
     const spec = {
       openapi: "3.0.3",
       info: {
@@ -83,6 +123,8 @@ describe("Canonical IR schemas (DocumentIR, ApiSpecIR, CallGraphIR)", () => {
       },
       paths: {
         "/users/{id}": {
+          summary: "User item operations",
+          parameters: [{ name: "id", in: "path", required: true }],
           get: {
             operationId: "getUser",
             summary: "Fetch user",
@@ -97,6 +139,7 @@ describe("Canonical IR schemas (DocumentIR, ApiSpecIR, CallGraphIR)", () => {
 
     const parsed = validateApiSpecIR(spec);
     expect(parsed.openapi).toBe("3.0.3");
+    expect(parsed.paths["/users/{id}"]!.summary).toBe("User item operations");
     expect(parsed.paths["/users/{id}"]!.get!["x-callers"]).toEqual([
       "OrderService.createOrder",
     ]);
@@ -105,9 +148,15 @@ describe("Canonical IR schemas (DocumentIR, ApiSpecIR, CallGraphIR)", () => {
     expect(() =>
       validateApiSpecIR({ ...spec, openapi: "3.1.0" }),
     ).toThrowError(/INVALID_INPUT|validation failed/);
+    expect(() =>
+      validateApiSpecIR({
+        ...spec,
+        paths: { "users/{id}": spec.paths["/users/{id}"]! },
+      }),
+    ).toThrow(WireError);
   });
 
-  it("validates CallGraphIR and rejects edge types outside allowed enum", () => {
+  it("validates CallGraphIR and rejects invalid edge type, duplicate node id, or dangling edges", () => {
     const graph = {
       nodes: [
         {
@@ -144,5 +193,20 @@ describe("Canonical IR schemas (DocumentIR, ApiSpecIR, CallGraphIR)", () => {
       expect((err as WireError).code).toBe("INVALID_INPUT");
       expect((err as WireError).exitCode).toBe(2);
     }
+
+    // 重复 node id 与悬空边必须被拒绝
+    expect(() =>
+      validateCallGraphIR({
+        ...graph,
+        nodes: [graph.nodes[0]!, graph.nodes[0]!],
+      }),
+    ).toThrow(WireError);
+
+    expect(() =>
+      validateCallGraphIR({
+        ...graph,
+        edges: [{ from: "n1", to: "missing-node", type: "CALLS" }],
+      }),
+    ).toThrow(WireError);
   });
 });

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { ExitCodeRegistry, WireError } from "../../src/cli/exit-codes.js";
+import {
+  type ErrorCode,
+  ExitCodeRegistry,
+  WireError,
+  redactSecrets,
+} from "../../src/core/exit-codes.js";
 
 describe("ExitCodeRegistry & WireError", () => {
   it("exposes unique canonical exit codes 0 through 9", () => {
@@ -82,5 +87,16 @@ describe("ExitCodeRegistry & WireError", () => {
     expect(unknown.exitCode).toBe(1);
     expect(unknown.retryable).toBeNull();
     expect(unknown.toErrorEnvelope().error.retry_argv).toEqual(["api-forge", "parse"]);
+
+    const nonError = WireError.fromUnknown("plain string error");
+    expect(nonError.code).toBe("INTERNAL_ERROR");
+    expect(nonError.message).toBe("plain string error");
+
+    expect(ExitCodeRegistry.getByExitCode(5)?.code).toBe("LLM_UNAVAILABLE");
+    expect(ExitCodeRegistry.getByExitCode(99)).toBeUndefined();
+    expect(() => ExitCodeRegistry.getByCode("NO_SUCH" as ErrorCode)).toThrow();
+    expect(
+      redactSecrets("Bearer tok123 sk-1234567890abcd https://u:p@host/v1", ["my-secret"]),
+    ).toBe("Bearer [REDACTED] [REDACTED] https://[REDACTED]@host/v1");
   });
 });

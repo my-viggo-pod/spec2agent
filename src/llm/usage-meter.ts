@@ -31,6 +31,23 @@ function accumulateBucket(bucket: UsageBucket, entry: UsageRecord): UsageBucket 
 }
 
 /**
+ * 安全写入聚合映射，防止 "constructor" / "toString" / "__proto__" 碰撞 Object.prototype
+ */
+function setOwnBucket(
+  target: Record<string, UsageBucket>,
+  key: string,
+  entry: UsageRecord,
+): void {
+  const prev = Object.hasOwn(target, key) ? target[key]! : emptyBucket();
+  Object.defineProperty(target, key, {
+    value: accumulateBucket(prev, entry),
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  });
+}
+
+/**
  * 根据单价配置计算单次调用估算费用（未配置单价返回 undefined）
  */
 export function calculateEstimatedCost(
@@ -57,13 +74,25 @@ export function calculateEstimatedCost(
 }
 
 /**
- * 内存态 UsageMeterStore：供个人层单次调用与会话汇总统计，接口保持异步以无缝切换 3.x SQLite 存储
+ * 内存态 UsageMeterStore：支持容量上限淘汰与原型安全键聚合，保持异步契约以便切换 3.x SQLite 存储
  */
 export class InMemoryUsageMeterStore implements UsageMeterStore {
   private readonly entries: UsageRecord[] = [];
+  private readonly maxEntries: number;
+
+  public constructor(options: { readonly maxEntries?: number } = {}) {
+    this.maxEntries = options.maxEntries ?? 10_000;
+  }
 
   public async record(entry: UsageRecord): Promise<void> {
+    if (this.maxEntries > 0 && this.entries.length >= this.maxEntries) {
+      this.entries.shift();
+    }
     this.entries.push(entry);
+  }
+
+  public clear(): void {
+    this.entries.length = 0;
   }
 
   public async query(filter: UsageQueryFilter = {}): Promise<UsageSummary> {
@@ -86,14 +115,8 @@ export class InMemoryUsageMeterStore implements UsageMeterStore {
 
     for (const entry of filtered) {
       totals = accumulateBucket(totals, entry);
-      byModel[entry.model] = accumulateBucket(
-        byModel[entry.model] ?? emptyBucket(),
-        entry,
-      );
-      byTenant[entry.tenant] = accumulateBucket(
-        byTenant[entry.tenant] ?? emptyBucket(),
-        entry,
-      );
+      setOwnBucket(byModel, entry.model, entry);
+      setOwnBucket(byTenant, entry.tenant, entry);
     }
 
     return {

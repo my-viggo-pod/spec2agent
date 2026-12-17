@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { EnvelopeFormatter } from "../../src/cli/envelope.js";
+import { EnvelopeFormatter } from "../../src/core/envelope.js";
 import {
   CommandDispatcher,
   assertWithinWorkdir,
@@ -92,7 +92,7 @@ describe("CommandDispatcher & global flags", () => {
         fs.symlinkSync(outsideDir, linkPath);
         expect(() =>
           assertWithinWorkdir(tmpRoot, path.join(linkPath, "secret.txt")),
-        ).toThrowError(/escapes workdir boundary/);
+        ).toThrowError(/escapes configured --workdir boundary/);
       } finally {
         fs.rmSync(outsideDir, { recursive: true, force: true });
       }
@@ -140,16 +140,75 @@ describe("CommandDispatcher & global flags", () => {
     }
   });
 
-  it("accepts --format=<mode> and --workdir=<path> forms", () => {
+  it("accepts --format=<mode> and --workdir=<path> forms and rejects invalid/conflicting flags", () => {
     const parsed = parseGlobalFlags([
       "parse",
       "--format=json",
       "--workdir=/tmp/demo",
       "--dry-run",
+      "--",
+      "--literal-after-separator",
     ]);
     expect(parsed.format).toBe("json");
     expect(parsed.dryRun).toBe(true);
     expect(parsed.workdir).toBe(path.resolve("/tmp/demo"));
-    expect(parsed.restArgv).toEqual(["parse"]);
+    expect(parsed.restArgv).toEqual(["parse", "--literal-after-separator"]);
+
+    expect(() => parseGlobalFlags(["parse", "--workdir", "--dry-run"])).toThrowError(
+      /non-flag directory path/,
+    );
+    expect(() =>
+      parseGlobalFlags(["parse", "--workdir", "/tmp/a", "--workdir", "/tmp/b"]),
+    ).toThrowError(/Conflicting '--workdir'/);
+    expect(() => parseGlobalFlags(["parse", "--format"])).toThrowError(/requires a value/);
+    expect(() => parseGlobalFlags(["parse", "--format", "xml"])).toThrowError(
+      /Unsupported output format/,
+    );
+  });
+
+  it("blocks dangling symlinks, null bytes, and attached/expanded path flags escaping workdir", async () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "apiforge-dangling-"));
+    try {
+      const danglingLink = path.join(tmpRoot, "dangling-out");
+      fs.symlinkSync("/tmp/nonexistent-outside-target-12345.json", danglingLink);
+      expect(() => assertWithinWorkdir(tmpRoot, "dangling-out")).toThrowError(
+        /escapes configured --workdir/,
+      );
+      expect(() => assertWithinWorkdir(tmpRoot, "bad\0path")).toThrowError(/null byte/);
+
+      const { dispatcher, read } = createTestDispatcher();
+      for (const argv of [
+        ["parse", "--workdir", tmpRoot, "--output=../escape.json", "--json"],
+        ["parse", "--workdir", tmpRoot, "-o../escape.json", "--json"],
+        ["read-code", "--workdir", tmpRoot, "--entry", "../repo", "--out-dir", "ok", "--json"],
+        ["read-code", "--workdir", tmpRoot, "--out-dir", "../out", "--json"],
+      ]) {
+        const res = await dispatcher.dispatch(argv);
+        expect(res.exitCode).toBe(8);
+        expect(res.error?.code).toBe("PERMISSION_DENIED");
+      }
+
+      // 验证 ingest 占位返回 NOT_IMPLEMENTED (9)，kb unknown 与缺失命令返回 INVALID_ARGUMENT (2)
+      const ingestRes = await dispatcher.dispatch(["ingest", "--json"]);
+      expect(ingestRes.exitCode).toBe(9);
+      expect((await dispatcher.dispatch(["kb", "unknown", "--json"])).exitCode).toBe(2);
+      expect((await dispatcher.dispatch(["--json"])).exitCode).toBe(2);
+
+      // 验证 retry_argv 脱敏 --api-key，且 listCommands 包含已注册命令
+      const redactRes = await dispatcher.dispatch([
+        "parse",
+        "--api-key",
+        "sk-secret-value-1234",
+        "--json",
+      ]);
+      expect(redactRes.error?.toErrorEnvelope().error.retry_argv).toContain("[REDACTED]");
+      expect(redactRes.error?.toErrorEnvelope().error.retry_argv).not.toContain(
+        "sk-secret-value-1234",
+      );
+      expect(dispatcher.listCommands().some((c) => c.name === "ingest")).toBe(true);
+      expect(read().stdout).toBe("");
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
   });
 });

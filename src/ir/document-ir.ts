@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { ProvenanceEnvelopeSchema, validateSchema } from "./provenance.js";
+import { validateSchema } from "../core/schema-validation.js";
+import { ProvenanceEnvelopeSchema } from "./provenance.js";
 
 /**
  * 支持的多格式文档输入枚举（F1 本地 7 格式 + MarkItDown / 网页快照扩展）
@@ -32,7 +33,18 @@ export const DocumentClassificationSchema = z.enum([
   "unstructured",
 ]);
 
-export const DocumentPageSchema = z.object({
+export const HttpMethodSchema = z.enum([
+  "GET",
+  "POST",
+  "PUT",
+  "PATCH",
+  "DELETE",
+  "HEAD",
+  "OPTIONS",
+  "TRACE",
+]);
+
+export const DocumentPageSchema = z.strictObject({
   pageNumber: z.number().int().min(1),
   text: z.string(),
   ocrApplied: z.boolean(),
@@ -43,7 +55,7 @@ export const DocumentPageSchema = z.object({
 
 export type DocumentPage = z.infer<typeof DocumentPageSchema>;
 
-export const DocumentSectionSchema = z.object({
+export const DocumentSectionSchema = z.strictObject({
   id: z.string().min(1),
   title: z.string(),
   level: z.number().int().min(0),
@@ -53,8 +65,8 @@ export const DocumentSectionSchema = z.object({
 
 export type DocumentSection = z.infer<typeof DocumentSectionSchema>;
 
-export const ExtractedEndpointCandidateSchema = z.object({
-  method: z.string().min(1),
+export const ExtractedEndpointCandidateSchema = z.strictObject({
+  method: HttpMethodSchema,
   path: z.string().min(1),
   summary: z.string().optional(),
   sourceRef: z.string().optional(),
@@ -65,7 +77,7 @@ export const ExtractedEndpointCandidateSchema = z.object({
  * 统一多格式解析输出，PDF 专属字段（classifyLatencyMs、pages）仅在 sourceFormat === "pdf" 时必填
  */
 export const DocumentIRSchema = z
-  .object({
+  .strictObject({
     docId: z.string().min(1),
     sourceFormat: DocumentFormatSchema,
     classification: DocumentClassificationSchema,
@@ -94,8 +106,18 @@ export const DocumentIRSchema = z
     }
 
     if (doc.pages) {
+      const seenPages = new Set<number>();
       for (let i = 0; i < doc.pages.length; i += 1) {
         const page = doc.pages[i]!;
+        if (seenPages.has(page.pageNumber)) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["pages", i, "pageNumber"],
+            message: `Duplicate pageNumber ${page.pageNumber}`,
+          });
+        }
+        seenPages.add(page.pageNumber);
+
         if (page.ocrApplied && (!page.ocrEngine || page.ocrEngine.trim().length === 0)) {
           ctx.addIssue({
             code: "custom",

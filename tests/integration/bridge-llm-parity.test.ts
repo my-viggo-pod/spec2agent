@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { ExitCodeRegistry } from "../../src/cli/exit-codes.js";
+import { ExitCodeRegistry } from "../../src/core/exit-codes.js";
 import { LlmAdapterFacade } from "../../src/llm/adapter-facade.js";
 import {
   EmbedCreateRequestSchema,
@@ -70,6 +70,15 @@ describe("bridge-llm: 1.0 Spec-Code Parity", () => {
     });
     expect(registered.tenant).toBe("local");
     expect(registered.pricing?.currency).toBe("USD");
+
+    const facadeRegistered = facade.register({
+      id: "parity-p1",
+      baseUrl: "http://127.0.0.1:11434/v1",
+      apiKey: "sk-parity-secret",
+      model: "qwen2.5",
+    });
+    expect(facadeRegistered.apiKeyRedacted).toBe("***");
+    expect("apiKey" in facadeRegistered).toBe(false);
 
     const customTenantReq = LlmCompleteRequestSchema.parse({
       prompt: "hello",

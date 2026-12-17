@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { ProvenanceEnvelopeSchema, validateSchema } from "./provenance.js";
+import { validateSchema } from "../core/schema-validation.js";
+import { ProvenanceEnvelopeSchema } from "./provenance.js";
 
 /**
  * 扩展 OpenAPI 3.0.3 Operation：保留 x-callers / x-callees / x-source-ref 调用链溯源字段
@@ -21,6 +22,29 @@ export const ApiSpecOperationSchema = z
 
 export type ApiSpecOperation = z.infer<typeof ApiSpecOperationSchema>;
 
+/**
+ * OpenAPI 3.0.3 PathItem Schema：允许标准 PathItem 共享字段及全部 HTTP 方法 Operation
+ */
+export const ApiSpecPathItemSchema = z
+  .object({
+    $ref: z.string().min(1).optional(),
+    summary: z.string().optional(),
+    description: z.string().optional(),
+    servers: z.array(z.unknown()).optional(),
+    parameters: z.array(z.unknown()).optional(),
+    get: ApiSpecOperationSchema.optional(),
+    put: ApiSpecOperationSchema.optional(),
+    post: ApiSpecOperationSchema.optional(),
+    delete: ApiSpecOperationSchema.optional(),
+    options: ApiSpecOperationSchema.optional(),
+    head: ApiSpecOperationSchema.optional(),
+    patch: ApiSpecOperationSchema.optional(),
+    trace: ApiSpecOperationSchema.optional(),
+  })
+  .loose();
+
+export type ApiSpecPathItem = z.infer<typeof ApiSpecPathItemSchema>;
+
 export const ApiSpecInfoSchema = z
   .object({
     title: z.string().min(1),
@@ -37,12 +61,23 @@ export const ApiSpecIRSchema = z
   .object({
     openapi: z.literal("3.0.3"),
     info: ApiSpecInfoSchema,
-    paths: z.record(z.string(), z.record(z.string(), ApiSpecOperationSchema)),
+    paths: z.record(z.string(), ApiSpecPathItemSchema),
     servers: z.array(z.unknown()).optional(),
     components: z.record(z.string(), z.unknown()).optional(),
     tags: z.array(z.unknown()).optional(),
   })
-  .loose();
+  .loose()
+  .superRefine((spec, ctx) => {
+    for (const key of Object.keys(spec.paths)) {
+      if (!key.startsWith("/")) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["paths", key],
+          message: `OpenAPI path key '${key}' must start with '/'`,
+        });
+      }
+    }
+  });
 
 export type ApiSpecIR = z.infer<typeof ApiSpecIRSchema>;
 
