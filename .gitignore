@@ -1,0 +1,35 @@
+# Node / TypeScript
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Go / Rust
+bin/
+target/
+*.exe
+*.out
+
+# Local runtime & data
+.env
+.env.*
+!.env.example
+.api-forge/
+tmp/
+*.log
+*.sqlite
+*.db
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
