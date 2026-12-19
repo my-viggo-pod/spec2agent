@@ -2,6 +2,7 @@ import type { ApiSpecIR } from "../ir/api-spec-ir.js";
 
 export const DEFAULT_MOCK_SETS_PER_ENDPOINT = 3; // eval.mock_sets_per_endpoint
 export const DEFAULT_PREVIEW_SERVE_PORT = 4000; // preview.serve_port
+export const DEFAULT_PREVIEW_BASE_URL = `http://127.0.0.1:${DEFAULT_PREVIEW_SERVE_PORT}`;
 export const DEFAULT_GATE_SMOKE_RETRIES = 2; // eval.gate_smoke_retries
 
 export type MockScenarioKind = "200" | "4xx" | "5xx";

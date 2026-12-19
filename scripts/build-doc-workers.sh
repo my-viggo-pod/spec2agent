@@ -4,7 +4,7 @@ set -euo pipefail
 # 从本地归档 pdf-inspector Rust 源码编译 detect-pdf 与 pdf2md 二进制到 .tools/bin
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
-PDF_INSPECTOR_DIR="${PDF_INSPECTOR_DIR:-/root/codespace/source-code/document-parsing/pdf-inspector}"
+PDF_INSPECTOR_DIR="${PDF_INSPECTOR_DIR:-${REPO_ROOT}/../pdf-inspector}"
 TARGET_DIR="${REPO_ROOT}/.tools/pdf-inspector-target"
 OUT_BIN_DIR="${REPO_ROOT}/.tools/bin"
 

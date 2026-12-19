@@ -5,9 +5,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 VENV_DIR="${REPO_ROOT}/.tools/venv-markitdown"
-SRC="${MARKITDOWN_SRC:-/root/codespace/source-code/document-parsing/markitdown/packages/markitdown}"
+SRC="${MARKITDOWN_SRC:-}"
 SPEC="markitdown[outlook]"
-[ -d "${SRC}" ] && SPEC="${SRC}[outlook]"
+[ -n "${SRC}" ] && [ -d "${SRC}" ] && SPEC="${SRC}[outlook]"
 INDEX_ARGS=()
 [ -n "${PIP_INDEX_URL:-}" ] && INDEX_ARGS=(--index-url "${PIP_INDEX_URL}")
 

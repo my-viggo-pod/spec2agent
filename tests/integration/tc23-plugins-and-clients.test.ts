@@ -421,6 +421,7 @@ describe("TC-23 Optional Wave O3 / O06 — Input Plugins, Output Targets & Clien
         apiToken: "tok-rf",
         documentName: "api-doc.md",
         chunks: difyCli.json.data.chunks,
+        usePlugins: true,
       });
       expect(ragflowRes.pluginId).toBe("ragflow");
       expect(received[1]?.url).toBe("/api/v1/datasets/rf-99/documents");
@@ -430,6 +431,7 @@ describe("TC-23 Optional Wave O3 / O06 — Input Plugins, Output Targets & Clien
         datasetId: "ds-002",
         documentName: "api-doc.md",
         chunks: difyCli.json.data.chunks,
+        usePlugins: true,
       });
       expect(difyDirect.statusCode).toBe(200);
     } finally {
@@ -442,6 +444,7 @@ describe("TC-23 Optional Wave O3 / O06 — Input Plugins, Output Targets & Clien
       outputDir: path.join(tmpDir, "static-site"),
       workdir: tmpDir,
       chunks: difyCli.json.data.chunks,
+      usePlugins: true,
     });
     const siteHtml = await fs.readFile(siteOut.indexPath, "utf8");
     expect(siteHtml).not.toMatch(/https?:\/\/.*(cdn|unpkg|jsdelivr)/i);
