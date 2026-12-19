@@ -2,6 +2,7 @@ import fsp from "node:fs/promises";
 import path from "node:path";
 import type { DatabaseSync as DatabaseSyncType } from "node:sqlite";
 import { WireError } from "../../core/exit-codes.js";
+import { parseStoredJson } from "./sqlite-schema.js";
 import { assertWithinWorkdir } from "../../core/workdir-guard.js";
 import type { SyncResult } from "../types.js";
 
@@ -75,7 +76,7 @@ export async function syncDomainIncrements(
           chunkType: r.chunk_type,
           text: r.text,
           ...(r.parent_chunk_id ? { parentChunkId: r.parent_chunk_id } : {}),
-          metadata: JSON.parse(r.metadata_json),
+          metadata: parseStoredJson<Record<string, unknown>>(r.metadata_json, "chunks.metadata_json", r.id),
         }),
       );
     }

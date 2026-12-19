@@ -1,5 +1,6 @@
 import http from "node:http";
 import { WireError } from "../core/exit-codes.js";
+import { isLoopbackHost } from "../core/network-guard.js";
 import { DEFAULT_PREVIEW_SERVE_PORT, type EndpointMockSet, type MockBundle } from "./types.js";
 
 function compilePathRegex(template: string): RegExp {
@@ -52,7 +53,29 @@ export async function startLocalMockServer(
     }
     const pathname = parsedUrl.pathname;
 
-    res.setHeader("Access-Control-Allow-Origin", "*");
+    const reqOrigin = req.headers.origin;
+    if (reqOrigin) {
+      let allowOrigin = false;
+      if (reqOrigin === "null") {
+        allowOrigin = true;
+      } else {
+        try {
+          const parsedOrigin = new URL(reqOrigin);
+          if (
+            (parsedOrigin.protocol === "http:" || parsedOrigin.protocol === "https:") &&
+            isLoopbackHost(parsedOrigin.hostname)
+          ) {
+            allowOrigin = true;
+          }
+        } catch {
+          allowOrigin = false;
+        }
+      }
+      if (allowOrigin) {
+        res.setHeader("Access-Control-Allow-Origin", reqOrigin);
+        res.setHeader("Vary", "Origin");
+      }
+    }
     res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, Prefer");
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS");
     if (method === "OPTIONS") {

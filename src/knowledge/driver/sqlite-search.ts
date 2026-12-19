@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import type { DatabaseSync as DatabaseSyncType } from "node:sqlite";
 import { WireError } from "../../core/exit-codes.js";
+import { parseStoredJson } from "./sqlite-schema.js";
 import type {
   DomainContent,
   ProcessConfig,
@@ -19,11 +20,11 @@ type ChunkSearchRow = {
 };
 
 function rowToCandidate(domain: string, r: ChunkSearchRow, rawScore: number): SearchCandidate {
-  const meta = JSON.parse(r.metadata_json) as {
+  const meta = parseStoredJson<{
     sourcePath?: string;
     pageOrLineRef?: string;
     snapshotUrl?: string;
-  };
+  }>(r.metadata_json, "chunks.metadata_json", r.id);
   return {
     chunkId: r.id,
     docId: r.doc_id,
@@ -118,7 +119,7 @@ export function searchLocalCandidates(
         .all(req.domain, ...typeParams) as ChunkSearchRow[];
       const scored: Array<{ r: ChunkSearchRow; sim: number }> = [];
       for (const r of rows) {
-        const v = JSON.parse(r.embedding_json as string) as number[];
+        const v = parseStoredJson<number[]>(r.embedding_json as string, "chunks.embedding_json", r.id);
         if (v.length !== q.length) continue;
         let dot = 0;
         let na = 0;
@@ -186,7 +187,7 @@ export function listLocalDomainContent(
       docId: r.id,
       sourcePath: r.source_path,
       rawContent: raw,
-      processConfig: JSON.parse(r.process_config_json) as ProcessConfig,
+      processConfig: parseStoredJson<ProcessConfig>(r.process_config_json, "documents.process_config_json", r.id),
     };
   });
   const chunkRows = db

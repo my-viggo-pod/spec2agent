@@ -174,6 +174,14 @@ export function redactSecrets(
   sanitized = sanitized.replace(/Bearer\s+[A-Za-z0-9._~+/=-]+/gi, "Bearer [REDACTED]");
   sanitized = sanitized.replace(/\bsk-[A-Za-z0-9_-]{8,}\b/g, "[REDACTED]");
   sanitized = sanitized.replace(/([a-zA-Z][a-zA-Z0-9+.-]*:\/\/)([^/\s@]+@)/g, "$1[REDACTED]@");
+  sanitized = sanitized.replace(
+    /(["']?(?:api[_-]?key|secret|password|passwd|access[_-]?token|refresh[_-]?token|auth[_-]?token)["']?\s*[:=]\s*["']?)([^\s"',;}\]]+)/gi,
+    "$1[REDACTED]",
+  );
+  sanitized = sanitized.replace(
+    /(authorization\s*:\s*)(?!Bearer\s+\[REDACTED\])([^\r\n,;]+)/gi,
+    "$1[REDACTED]",
+  );
   return sanitized;
 }
 

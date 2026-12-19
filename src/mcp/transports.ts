@@ -4,6 +4,7 @@ import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/sse.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { WireError, redactSecrets } from "../core/exit-codes.js";
+import { isLoopbackHost } from "../core/network-guard.js";
 import { createSelfMcpServer, type SelfMcpServerOptions } from "./self-mcp-server.js";
 
 export type SelfMcpTransportMode = "stdio" | "http" | "sse";
@@ -11,6 +12,22 @@ export type SelfMcpTransportMode = "stdio" | "http" | "sse";
 export const DEFAULT_MCP_HOST = "127.0.0.1";
 export const DEFAULT_MCP_PORT = 3800;
 const MAX_SSE_SESSIONS = 64;
+const DEFAULT_RATE_LIMIT_PER_MINUTE = 120;
+
+function extractHostnameFromHeader(headerVal: string): string | null {
+  try {
+    const parsed = new URL(headerVal.includes("://") ? headerVal : `http://${headerVal}`);
+    return parsed.hostname;
+  } catch {
+    return null;
+  }
+}
+
+function isAllowedLoopbackHeader(headerVal: string | undefined): boolean {
+  if (!headerVal) return true;
+  const hostname = extractHostnameFromHeader(headerVal.trim());
+  return hostname !== null && isLoopbackHost(hostname);
+}
 
 class HttpRequestError extends Error {
   public readonly statusCode: number;
@@ -118,6 +135,7 @@ export async function startSelfMcpHttpServer(
     readonly host?: string;
     readonly port?: number;
     readonly authToken?: string;
+    readonly rateLimitPerMinute?: number;
   },
 ): Promise<RunningMcpHttpServer> {
   const authToken = options.authToken?.trim();
@@ -139,9 +157,43 @@ export async function startSelfMcpHttpServer(
 
   const sseSessions = new Map<string, { transport: SSEServerTransport; close: () => Promise<void> }>();
   const urlHost = formatHostForUrl(host);
+  const enforceLoopbackHeaders = isLoopbackHost(host);
+  const rateLimit = options.rateLimitPerMinute ?? DEFAULT_RATE_LIMIT_PER_MINUTE;
+  const rateWindows = new Map<string, { count: number; resetAt: number }>();
 
   const server = http.createServer(async (req, res) => {
     try {
+      if (enforceLoopbackHeaders) {
+        if (!isAllowedLoopbackHeader(req.headers.host)) {
+          res.writeHead(403, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify({ ok: false, error: { code: "PERMISSION_DENIED", message: "Forbidden Host header" } }));
+          return;
+        }
+        if (req.headers.origin && !isAllowedLoopbackHeader(req.headers.origin)) {
+          res.writeHead(403, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify({ ok: false, error: { code: "PERMISSION_DENIED", message: "Forbidden Origin header" } }));
+          return;
+        }
+      }
+
+      const clientKey = req.socket.remoteAddress ?? "unknown";
+      const now = Date.now();
+      const bucket = rateWindows.get(clientKey);
+      if (!bucket || now >= bucket.resetAt) {
+        rateWindows.set(clientKey, { count: 1, resetAt: now + 60_000 });
+      } else {
+        bucket.count += 1;
+        if (bucket.count > rateLimit) {
+          const retryAfter = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
+          res.writeHead(429, {
+            "Content-Type": "application/json; charset=utf-8",
+            "Retry-After": String(retryAfter),
+          });
+          res.end(JSON.stringify({ ok: false, error: { code: "RATE_LIMITED", message: "Too many requests" } }));
+          return;
+        }
+      }
+
       if (!verifyBearerToken(req.headers.authorization, authToken)) {
         sendUnauthorized(res);
         return;

@@ -107,8 +107,11 @@ export const previewCommand: CommandDefinition<Record<string, unknown>> = {
         previewHtml: preview.html,
       });
       servedUrl = server.url;
-      await waitForShutdownSignal();
-      await server.close();
+      try {
+        await waitForShutdownSignal();
+      } finally {
+        await server.close();
+      }
     }
 
     const payload: Record<string, unknown> = {

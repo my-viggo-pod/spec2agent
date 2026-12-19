@@ -83,7 +83,7 @@ export class LocalSqliteFtsDriver implements RagEngineDriver {
         chunkCount: Number(countRow.cnt),
         deduplicated: true,
         reparsed: false,
-        processConfig: JSON.parse(existing.process_config_json) as ProcessConfig,
+        processConfig: parseStoredJson<ProcessConfig>(existing.process_config_json, "documents.process_config_json", existing.id),
         degraded: existing.degraded === "bm25" ? "bm25" : null,
       };
     }
@@ -163,7 +163,7 @@ export class LocalSqliteFtsDriver implements RagEngineDriver {
     }
 
     // 吸收 WeKnora PR #7039：reparse 严格继承原文档的 process_config
-    const inheritedConfig = JSON.parse(row.process_config_json) as ProcessConfig;
+    const inheritedConfig = parseStoredJson<ProcessConfig>(row.process_config_json, "documents.process_config_json", row.id);
     let parsedInput: unknown = row.raw_content;
     if (row.raw_content.trim().startsWith("{")) {
       try {

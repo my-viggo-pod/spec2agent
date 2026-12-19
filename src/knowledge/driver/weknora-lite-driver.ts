@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { WireError } from "../../core/exit-codes.js";
+import { readResponseTextBounded } from "../../core/network-guard.js";
 import { assertWithinWorkdir } from "../../core/workdir-guard.js";
 import { computeContentHash } from "../../ir/hash.js";
 import { buildSanitizedEnv } from "../../runtime/subprocess-runner.js";
@@ -130,12 +131,21 @@ export class WeKnoraLiteDriver implements RagEngineDriver {
     if (this.token) return this.token;
 
     const effectivePassword = this.password || secrets.password;
-    // 尝试 register（幂等忽略冲突）后 login 获取 Bearer token，对齐 lite_e2e_test.go
-    await this.requestJson("POST", "/api/v1/auth/register", {
-      username: "apiforge-lite",
-      email: this.email,
-      password: effectivePassword,
-    }).catch(() => undefined);
+    // 尝试 register（仅幂等忽略已存在/409 冲突）后 login 获取 Bearer token，对齐 lite_e2e_test.go
+    try {
+      await this.requestJson("POST", "/api/v1/auth/register", {
+        username: "apiforge-lite",
+        email: this.email,
+        password: effectivePassword,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      const isExpectedConflict =
+        /\(409\)|409|already exists|duplicate|conflict/i.test(msg);
+      if (!isExpectedConflict) {
+        throw err;
+      }
+    }
 
     const loginRes = (await this.requestJson("POST", "/api/v1/auth/login", {
       email: this.email,
@@ -196,6 +206,7 @@ export class WeKnoraLiteDriver implements RagEngineDriver {
     });
 
     const deadline = Date.now() + 15_000;
+    let lastHealthError = "no response yet";
     while (Date.now() < deadline) {
       if (spawnError) {
         await this.close();
@@ -217,8 +228,9 @@ export class WeKnoraLiteDriver implements RagEngineDriver {
           signal: AbortSignal.timeout(1_000),
         });
         if (res.ok) return;
-      } catch {
-        // 等待就绪
+        lastHealthError = `HTTP ${res.status}`;
+      } catch (err) {
+        lastHealthError = err instanceof Error ? err.message : String(err);
       }
       await new Promise((r) => setTimeout(r, 150));
     }
@@ -226,7 +238,7 @@ export class WeKnoraLiteDriver implements RagEngineDriver {
     await this.close();
     throw new WireError(
       "KB_UNAVAILABLE",
-      `Timed out waiting for WeKnora-lite health endpoint at ${this.baseUrl}`,
+      `Timed out waiting for WeKnora-lite health endpoint at ${this.baseUrl} (last error: ${lastHealthError})`,
     );
   }
 
@@ -250,7 +262,7 @@ export class WeKnoraLiteDriver implements RagEngineDriver {
         redirect: "error",
         signal: controller.signal,
       });
-      const text = await res.text();
+      const text = await readResponseTextBounded(res, 16 * 1024 * 1024);
       if (!res.ok) {
         throw new WireError(
           "KB_UNAVAILABLE",
