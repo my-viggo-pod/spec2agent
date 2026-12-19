@@ -1,11 +1,12 @@
 import { WireError } from "../../core/exit-codes.js";
+import { isLoopbackHost, readResponseTextBounded } from "../../core/network-guard.js";
 import type {
   EmbeddingBatchRequest,
   EmbeddingBatchResult,
   EmbeddingStrategy,
 } from "../types.js";
 
-const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
+const MAX_EMBEDDING_RESPONSE_BYTES = 16 * 1024 * 1024;
 
 /**
  * 校验本地自托管嵌入端点仅指向本机 loopback，严禁数据外泄至公网非本地接口
@@ -33,7 +34,7 @@ export function assertLoopbackEmbeddingUrl(rawUrl: string): URL {
     );
   }
   const hostname = parsed.hostname.toLowerCase();
-  if (!LOOPBACK_HOSTS.has(hostname)) {
+  if (!isLoopbackHost(hostname)) {
     throw new WireError(
       "PERMISSION_DENIED",
       `Refusing non-loopback embedding host '${hostname}' in personal offline mode`,
@@ -114,7 +115,8 @@ export class LoopbackEmbeddingStrategy implements EmbeddingStrategy {
         throw new Error(`HTTP ${response.status}`);
       }
 
-      const body = (await response.json()) as {
+      const rawText = await readResponseTextBounded(response, MAX_EMBEDDING_RESPONSE_BYTES);
+      const body = JSON.parse(rawText) as {
         data?: Array<{ index?: number; embedding?: number[] }>;
         embeddings?: number[][];
       };

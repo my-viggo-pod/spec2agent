@@ -147,6 +147,12 @@ function isIpv4PrivateOrLoopback(octets: [number, number, number, number]): bool
   if (a === 172 && b >= 16 && b <= 31) return true;
   if (a === 192 && b === 168) return true;
   if (a === 100 && b >= 64 && b <= 127) return true;
+  // RFC 2544 benchmark (198.18.0.0/15) & RFC 5737 documentation ranges
+  if (a === 198 && (b === 18 || b === 19)) return true;
+  const c = octets[2];
+  if (a === 192 && b === 0 && c === 2) return true;
+  if (a === 198 && b === 51 && c === 100) return true;
+  if (a === 203 && b === 0 && c === 113) return true;
   return false;
 }
 
@@ -462,4 +468,43 @@ export async function pinnedHttpRequest(
     }
     req.end();
   });
+}
+
+/**
+ * 流式读取 Fetch Response 文本并强制字节上限，防止上游/本地异常服务返回超大响应体耗尽内存
+ */
+export async function readResponseTextBounded(
+  res: Response,
+  maxBytes: number,
+): Promise<string> {
+  const declared = Number(res.headers.get("content-length") ?? 0);
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    throw new PinnedResponseSizeError(maxBytes);
+  }
+  if (!res.body) {
+    const text = await res.text();
+    if (Buffer.byteLength(text, "utf8") > maxBytes) {
+      throw new PinnedResponseSizeError(maxBytes);
+    }
+    return text;
+  }
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        throw new PinnedResponseSizeError(maxBytes);
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return Buffer.concat(chunks.map((c) => Buffer.from(c)), total).toString("utf8");
 }

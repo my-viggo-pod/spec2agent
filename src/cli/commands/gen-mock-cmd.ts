@@ -65,8 +65,11 @@ export const genMockCommand: CommandDefinition<Record<string, unknown>> = {
     if (f.bools.has("--serve")) {
       const server = await startLocalMockServer({ bundle, port });
       servedUrl = server.url;
-      await waitForShutdownSignal();
-      await server.close();
+      try {
+        await waitForShutdownSignal();
+      } finally {
+        await server.close();
+      }
     }
 
     const payload: Record<string, unknown> = {

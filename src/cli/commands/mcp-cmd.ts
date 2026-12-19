@@ -49,8 +49,11 @@ export function createMcpCommand(
 
       if (transport === "stdio") {
         const running = await startSelfMcpStdioServer({ dispatcher, workdir });
-        await waitForShutdownSignal([running.closed], true);
-        await running.close();
+        try {
+          await waitForShutdownSignal([running.closed], true);
+        } finally {
+          await running.close();
+        }
         return {
           data: { transport: "stdio", tools: SELF_MCP_TOOLS.map((t) => t.name) },
           silent: true,
@@ -73,8 +76,11 @@ export function createMcpCommand(
         port,
         ...(authToken ? { authToken } : {}),
       });
-      await waitForShutdownSignal();
-      await running.close();
+      try {
+        await waitForShutdownSignal();
+      } finally {
+        await running.close();
+      }
 
       return {
         data: {

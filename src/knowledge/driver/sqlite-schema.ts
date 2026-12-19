@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import type { DatabaseSync as DatabaseSyncType } from "node:sqlite";
+import { WireError } from "../../core/exit-codes.js";
 
 let cachedSqliteModule: typeof import("node:sqlite") | undefined;
 
@@ -113,4 +114,19 @@ export function ensureKnowledgeBase(
     "INSERT INTO knowledge_bases (id, domain, embedding_model_id, created_at) VALUES (?, ?, ?, ?)",
   ).run(kbId, domain, embeddingModelId ?? null, new Date().toISOString());
   return kbId;
+}
+
+/**
+ * 安全解析 SQLite 中持久化的 JSON 列，将损坏数据归类为不可重试的 KB_UNAVAILABLE WireError
+ */
+export function parseStoredJson<T>(raw: string, fieldName: string, recordId: string): T {
+  try {
+    return JSON.parse(raw) as T;
+  } catch (err) {
+    throw new WireError(
+      "KB_UNAVAILABLE",
+      `Corrupted JSON in SQLite field '${fieldName}' for record '${recordId}': ${err instanceof Error ? err.message : String(err)}`,
+      { retryable: false, cause: err },
+    );
+  }
 }

@@ -121,8 +121,8 @@ export function buildOfflinePreviewHtml(
               ? `<h4>Parameters</h4><table><thead><tr><th>Name</th><th>In</th><th>Req</th><th>Type</th></tr></thead><tbody>${paramsRows}</tbody></table>`
               : "") +
             `<div class="try-it">` +
-            `<input class="try-url" value="${escapeHtml(baseUrl + ep.path)}" />` +
-            `<select class="try-prefer"><option value="">200 Mock</option><option value="code=400">4xx Mock</option><option value="code=500">5xx Mock</option></select>` +
+            `<input class="try-url" aria-label="Request URL for ${escapeHtml(ep.operationId)}" value="${escapeHtml(baseUrl + ep.path)}" />` +
+            `<select class="try-prefer" aria-label="Mock response status for ${escapeHtml(ep.operationId)}"><option value="">200 Mock</option><option value="code=400">4xx Mock</option><option value="code=500">5xx Mock</option></select>` +
             `<button type="button" class="try-btn" data-try-method="${escapeHtml(ep.method)}">Try It</button>` +
             `<pre class="try-out">${escapeHtml(JSON.stringify(okScenario?.body ?? {}, null, 2))}</pre>` +
             `</div></article>`
@@ -137,6 +137,7 @@ export function buildOfflinePreviewHtml(
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src http: https:;" />
 <title>${escapeHtml(bundle.apiTitle)} (${escapeHtml(bundle.apiVersion)}) - ApiForge Preview</title>
 <style>
 :root{--bg:#f8fafc;--fg:#0f172a;--card:#ffffff;--border:#e2e8f0;--muted:#475569;--accent:#2563eb;}
@@ -158,7 +159,7 @@ button{background:var(--accent);color:#fff;border:none;border-radius:4px;padding
 <body>
 <aside>
   <div class="topbar"><strong>${escapeHtml(bundle.apiTitle)}</strong><button type="button" id="theme-toggle">Theme</button></div>
-  <input id="filter-input" placeholder="Filter endpoints..." style="width:100%;padding:6px;margin-bottom:12px" />
+  <input id="filter-input" aria-label="Filter endpoints" placeholder="Filter endpoints..." style="width:100%;padding:6px;margin-bottom:12px" />
   ${sidebarHtml}
 </aside>
 <main>
@@ -188,7 +189,9 @@ document.addEventListener('click',async function(e){
   var headers={'Accept':'application/json'};
   if(prefer)headers['Prefer']=prefer;
   try{
-    var res=await fetch(url,{method:method,headers:headers});
+    var parsed=new URL(url);
+    if(parsed.protocol!=='http:'&&parsed.protocol!=='https:'){throw new Error('Only http(s) URLs are allowed');}
+    var res=await fetch(parsed.toString(),{method:method,headers:headers});
     var txt=await res.text();
     out.textContent='HTTP '+res.status+'\\n'+txt;
   }catch(err){out.textContent='Request error: '+String(err);}
