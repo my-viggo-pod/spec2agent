@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
+import { hasSpecRepo } from "../helpers-spec.js";
 import { runCli } from "../../src/cli/main.js";
 import { AdaptiveChunkingStrategy } from "../../src/knowledge/chunker/adaptive-chunker.js";
 import { WeKnoraLiteDriver } from "../../src/knowledge/driver/weknora-lite-driver.js";
@@ -449,7 +450,7 @@ describe("TC-03 & TC-11 RAG Export, Ingest, Reparse, Sync & Spec-Code Parity", (
     expect(seenRoutes).toContain("POST /api/v1/knowledge-bases");
   });
 
-  it("matches knowledge/kb-ingest-and-store spec (Spec-Code Parity)", async () => {
+  it.skipIf(!hasSpecRepo())("matches knowledge/kb-ingest-and-store spec (Spec-Code Parity)", async () => {
     const specRoot =
       process.env.APIFORGE_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
     const active = path.join(

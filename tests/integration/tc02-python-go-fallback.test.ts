@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
+import { hasSpecRepo } from "../helpers-spec.js";
 import { runReadCodePipeline } from "../../src/ingestion/code-intel/read-code-pipeline.js";
 import { validateApiSpecIR } from "../../src/ir/api-spec-ir.js";
 import { runCapture } from "../helpers-cli.js";
@@ -244,7 +245,7 @@ describe("TC-02 Python/Go AST & Non-Native Graph Fallback", () => {
     }
   });
 
-  it("matches ingestion/code-intelligence spec for Python/Go/fallback (Spec-Code Parity)", async () => {
+  it.skipIf(!hasSpecRepo())("matches ingestion/code-intelligence spec for Python/Go/fallback (Spec-Code Parity)", async () => {
     const specRoot = process.env.APIFORGE_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
     const active = path.join(
       specRoot,

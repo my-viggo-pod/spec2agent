@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { hasSpecRepo } from "../helpers-spec.js";
 import { exportCanonicalIrJsonSchemas } from "../../src/ir/json-schema.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -34,7 +35,7 @@ function resolveIrSpecPath(): string {
 }
 
 describe("Canonical IR JSON Schema Spec-Code Parity", () => {
-  it("exports standard JSON Schemas matching foundation/ir-and-seams/spec.md", () => {
+  it.skipIf(!hasSpecRepo())("exports standard JSON Schemas matching foundation/ir-and-seams/spec.md", () => {
     const specText = fs.readFileSync(resolveIrSpecPath(), "utf8");
     const schemas = exportCanonicalIrJsonSchemas();
 

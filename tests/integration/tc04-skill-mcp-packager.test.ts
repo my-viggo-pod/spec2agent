@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
+import { hasSpecRepo } from "../helpers-spec.js";
 import YAML from "yaml";
 import { runCli } from "../../src/cli/main.js";
 import { runPackagePipeline } from "../../src/assets/packager/package-pipeline.js";
@@ -179,7 +180,7 @@ describe("TC-04 Skill/MCP Auto-Packager & Spec-Code Parity", () => {
     expect(JSON.parse(memEsc.getStderr()).error.code).toBe("PERMISSION_DENIED");
   });
 
-  it("matches assets/skill-mcp-packager spec (Spec-Code Parity)", async () => {
+  it.skipIf(!hasSpecRepo())("matches assets/skill-mcp-packager spec (Spec-Code Parity)", async () => {
     const specRoot =
       process.env.APIFORGE_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
     const active = path.join(
