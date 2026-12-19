@@ -1,15 +1,17 @@
 import { ApiSpecIRSchema, type ApiSpecIR } from "../../ir/api-spec-ir.js";
-import { DocumentIRSchema, type DocumentIR } from "../../ir/document-ir.js";
+import { DocumentIRSchema } from "../../ir/document-ir.js";
 import type {
   ChunkingConfig,
   ChunkingStrategy,
   ChunkRecord,
   ChunkSplitOutput,
   ChunkTier,
-  ChunkType,
   TierRejection,
 } from "../types.js";
-import { DOMAIN_CHUNK_TYPES } from "../types.js";
+import {
+  defaultChunkTypeForDomain,
+  extractPlainTextFromDocumentIr,
+} from "./chunker-helpers.js";
 import { splitOpenApiByEndpoints, splitOpenApiByModels } from "./openapi-chunkers.js";
 import { attachHintsToChunks } from "./retrieval-hints.js";
 import {
@@ -21,25 +23,6 @@ import {
 
 const DEFAULT_PREVIEW_CAP_CHARS = 64_000;
 const DEFAULT_PREVIEW_CAP_CHUNKS = 500;
-
-function extractPlainTextFromDocumentIr(doc: DocumentIR): string {
-  if (doc.pages && doc.pages.length > 0) {
-    return doc.pages
-      .map((p) => `## Page ${p.pageNumber}\n\n${p.text}`)
-      .join("\n\n");
-  }
-  return doc.sections
-    .map((s) => `${"#".repeat(Math.max(1, s.level))} ${s.title}\n\n${s.content}`)
-    .join("\n\n");
-}
-
-function defaultChunkTypeForDomain(domain: string | undefined): ChunkType {
-  if (!domain) return "doc";
-  const allowed = DOMAIN_CHUNK_TYPES[domain];
-  if (!allowed || allowed.length === 0) return "doc";
-  if (domain === "intel") return allowed[0]!; // patent
-  return "doc";
-}
 
 /**
  * WeKnora #4 自适应切分策略编排器：

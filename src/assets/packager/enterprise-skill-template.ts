@@ -1,9 +1,5 @@
 import type { SkillTemplateContext, SkillTemplateStrategy } from "./types.js";
-
-function yamlSingleQuote(value: string): string {
-  const singleLine = value.replace(/\s+/g, " ").trim();
-  return `'${singleLine.replace(/'/g, "''")}'`;
-}
+import { yamlSingleQuote } from "./yaml-utils.js";
 
 function sanitizeInlineMarkdown(value: string): string {
   return value

@@ -1,37 +1,23 @@
 import { ApiSpecIRSchema, type ApiSpecIR } from "../../ir/api-spec-ir.js";
-import { DocumentIRSchema, type DocumentIR } from "../../ir/document-ir.js";
+import { DocumentIRSchema } from "../../ir/document-ir.js";
 import { computeContentHash } from "../../ir/hash.js";
-import {
-  DOMAIN_CHUNK_TYPES,
-  type ChunkingConfig,
-  type ChunkingStrategy,
-  type ChunkRecord,
-  type ChunkSplitOutput,
-  type ChunkTier,
-  type ChunkType,
+import type {
+  ChunkingConfig,
+  ChunkingStrategy,
+  ChunkRecord,
+  ChunkSplitOutput,
+  ChunkTier,
+  ChunkType,
 } from "../types.js";
+import {
+  defaultChunkTypeForDomain,
+  extractPlainTextFromDocumentIr,
+} from "./chunker-helpers.js";
 import { attachHintsToChunks } from "./retrieval-hints.js";
 import { splitByHeadings, splitParentChild, splitRecursively } from "./text-chunkers.js";
 import { estimateTokens } from "./token-estimator.js";
 
 const HTTP_METHODS = ["get", "post", "put", "patch", "delete", "head", "options", "trace"] as const;
-
-function extractDocumentText(doc: DocumentIR): string {
-  if (doc.pages && doc.pages.length > 0) {
-    return doc.pages.map((p) => `## Page ${p.pageNumber}\n\n${p.text}`).join("\n\n");
-  }
-  return doc.sections
-    .map((s) => `${"#".repeat(Math.max(1, s.level))} ${s.title}\n\n${s.content}`)
-    .join("\n\n");
-}
-
-function defaultChunkTypeForDomain(domain: string | undefined): ChunkType {
-  if (!domain) return "doc";
-  const allowed = DOMAIN_CHUNK_TYPES[domain];
-  if (!allowed || allowed.length === 0) return "doc";
-  if (domain === "intel") return allowed[0]!;
-  return "doc";
-}
 
 function resolveModuleKey(apiPath: string, tags: readonly string[] | undefined): string {
   if (tags && tags.length > 0 && tags[0]!.trim().length > 0) {
@@ -78,7 +64,7 @@ export class ModuleAggregatedChunkingStrategy implements ChunkingStrategy {
     let rawText = "";
     const docCheck = DocumentIRSchema.safeParse(input);
     if (docCheck.success) {
-      rawText = extractDocumentText(docCheck.data);
+      rawText = extractPlainTextFromDocumentIr(docCheck.data);
     } else if (typeof input === "string") {
       rawText = input;
     } else {
