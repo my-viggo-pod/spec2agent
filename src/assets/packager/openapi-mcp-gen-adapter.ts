@@ -83,7 +83,7 @@ export async function runOpenApiMcpGenerator(
 
   if (res.exitCode !== 0) {
     throw new WireError(
-      "WORKER_ERROR",
+      "INTERNAL_ERROR",
       `openapi-mcp-generator exited with code ${res.exitCode}: ${(res.stderr || res.stdout).slice(0, 400)}`,
     );
   }
