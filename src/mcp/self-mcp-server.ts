@@ -89,7 +89,10 @@ export function createSelfMcpServer(options: SelfMcpServerOptions): Server {
     try {
       args = validateMcpToolArguments(spec, req.params.arguments);
     } catch (err) {
-      const wireErr = WireError.fromUnknown(err, "INVALID_ARGUMENT");
+      const wireErr =
+        err instanceof WireError
+          ? err
+          : new WireError("INVALID_ARGUMENT", err instanceof Error ? err.message : String(err));
       return {
         isError: true,
         content: [{ type: "text", text: JSON.stringify(wireErr.toErrorEnvelope()) }],
