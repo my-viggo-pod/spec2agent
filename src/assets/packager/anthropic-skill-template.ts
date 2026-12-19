@@ -1,9 +1,5 @@
 import type { SkillTemplateContext, SkillTemplateStrategy } from "./types.js";
-
-function yamlSingleQuote(value: string): string {
-  const singleLine = value.replace(/\s+/g, " ").trim();
-  return `'${singleLine.replace(/'/g, "''")}'`;
-}
+import { yamlSingleQuote } from "./yaml-utils.js";
 
 /**
  * 默认 Anthropic SKILL.md 开放标准模板策略（纯本地生成被分析项目 API 技能定义，零 LLM/网络依赖）
