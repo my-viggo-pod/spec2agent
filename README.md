@@ -23,14 +23,34 @@ ApiForge（API 熔炉）是一个以 TypeScript / Node.js 为控制面的离线�
 - **资产封装、验证与自身 MCP Server（F4 / F5 / F16）**：离线生成目标 API 的 `SKILL.md`（支持 `anthropic` 与 `enterprise` 模板）、`mcp-server.json`、`skills-batch.json` 及多 AI 客户端导入配置（`claude` / `dify` / `cline` / `continue` / `vscode`），暴露与 8 个自身 MCP Tool 1:1 对应的 CLI Skill 目录（`getEmbeddedCliSkills`）并内置目标 API 工具一致性校验（`verifySkillMcpParity`）；离线单文件 `preview.html`（零 CDN、双主题、`@zh`/`@en` 回退）、每端点 3 套确定性 Mock（`200`/`4xx`/`5xx`，支持 `default` 与 `semantic` 语义业务数据策略）与 `127.0.0.1` Mock Server、Python `pytest` 契约套件与 `smoke` 门禁；内置无 Redis 的自身 MCP Server（`stdio` / `http` / `sse`）。
 - **可选扩展路线（未在本仓实现）**：多 App 联动与订阅门控（Optional Wave O1：F7 EvoSim 导出、A7/A8 平台调度、4-of-4 Gate）及企业级安全/审计/容器隔离（Optional Wave O2：B3–B8、GPU MinerU、A5）归档于规格仓可选清单 `roadmap/optional-waves/`，按需启用。
 
+### 源码目录结构（`src/`）
+
+| 模块目录 | 职责 |
+| :--- | :--- |
+| `src/core/` | 退出码注册表（`0..9`）、CLI 参数/信封工具、Schema 校验、SSRF 校验与路径沙箱 |
+| `src/ir/` | Canonical IR 定义与哈希工具（`DocumentIR`、`ApiSpecIR`、`CallGraphIR`、`ProvenanceEnvelope`） |
+| `src/cli/` | CLI 入口、子命令路由与各命令处理器（`src/cli/commands/`） |
+| `src/dispatcher/` | 统一 `CommandDispatcher` 与可观测性 / 执行钩子编排 |
+| `src/seams/` | 扩展点与插件治理接缝（默认关闭的插件门控与 `ExecutionHook`） |
+| `src/runtime/` | `SubprocessRunner` 窄 IO 进程隔离与本地 Worker 启动管理 |
+| `src/ingestion/` | 文档解析（`doc-parser/`）、代码智能读取（`code-intel/`）与多源连接器（`connectors/`） |
+| `src/knowledge/` | 自适应/模块切分、嵌入策略工厂、SQLite FTS5 / WeKnora-lite 驱动、召回评测与 9 引擎输出 |
+| `src/assets/` | Skill/MCP 封装（`packager/`）、多客户端清单与 CLI 内置 Skill 目录 |
+| `src/verification/` | 离线 `preview.html` 生成、确定性 Mock Server 与 `pytest` 契约测试生成器 |
+| `src/llm/` | BYOK `bridge-llm: 1.0` 可选增强内核（无 Key 时静默跳过） |
+| `src/mcp/` | ApiForge 自身 MCP Server（`stdio` / `http` / `sse`）与 8 个内置工具绑定 |
+
 ## 安装与构建
 
 ```bash
 npm install
-npm run typecheck       # 同时校验 tsconfig.json 与 tsconfig.test.json（单独校验测试可用 npm run typecheck:test）
-npm run build
-npm test
-npm run pack:check      # 预览 npm pack 发布清单
+npm run typecheck         # 校验 tsconfig.json 与 tsconfig.test.json（单独校验测试可用 npm run typecheck:test）
+npm run typecheck:strict  # 启用 --noUnusedLocals --noUnusedParameters 严格类型校验
+npm run clean             # 清理 dist/ 构建产物
+npm run build             # 清理并编译 TypeScript（npm prepack 钩子会自动调用）
+npm test                  # 运行全量 Vitest 测试套件
+npm run check             # 一键执行 typecheck + typecheck:strict + build + test（CI 门禁）
+npm run pack:check        # 预览 npm pack 发布清单
 bash scripts/verify-release-pack.sh  # 离线解包与 bin/api-forge 端到端冒烟验收
 ```
 
@@ -52,17 +72,17 @@ bash scripts/verify-release-pack.sh  # 离线解包与 bin/api-forge 端到端�
 | :--- | :--- |
 | `api-forge exit-codes` | 输出规范 `0..9` 退出码与错误码注册表 |
 | `api-forge parse` | 解析多格式文档、远程 URL 或可选输入插件源为 `DocumentIR` / Markdown / OpenAPI（`--input`/`-i` 或 `--url`, `--emit`, `--ocr`, `--output`/`-o`, `--prefer-engine`, `--enhance`, `--use-plugins`, `--plugin`, `--plugin-dir`） |
-| `api-forge read-code` | 提取 TS/JS/Python/Go 或图谱降级代码库为 `ApiSpecIR` / `api.md` / `CallGraphIR` / `mindmap.json`（`--entry`, `--lang`, `--emit`, `--with-call-graph`/`--no-call-graph`, `--with-mindmap`, `--out`, `--out-dir`） |
-| `api-forge export-rag` | 离线切分并导出 ChromaDB / JSONL RAG 资产包，支持可选 9 引擎工厂与目标输出插件（`--input`/`-i`, `--output`/`-o`, `--emit`, `--domain`, `--strategy`, `--chunker`, `--embedding`, `--embedding-url`, `--embedding-engine`, `--parent-child`, `--with-retrieval-hints`, `--preview-chunks`, `--materialize-chroma`, `--use-plugins`, `--target-engine`, `--store-id`, `--target-plugin`, `--target-url`, `--target-token`, `--dataset-id`） |
+| `api-forge read-code` | 提取 TS/JS/Python/Go 或图谱降级代码库为 `ApiSpecIR` / `api.md` / `CallGraphIR` / `mindmap.json`（`--entry`, `--lang ts\|js\|python\|go\|auto\|other` 默认 `auto` 且兼容 `py` 别名, `--emit openapi\|md\|all` 默认 `all`, `--with-call-graph`/`--no-call-graph`, `--with-mindmap`, `--out`, `--out-dir`） |
+| `api-forge export-rag` | 离线切分并导出 ChromaDB / JSONL RAG 资产包，支持可选 9 引擎工厂与目标输出插件（`--input`/`-i`, `--output`/`-o` 默认 `./rag-output`, `--emit chroma\|jsonl\|both`, `--domain`, `--strategy auto\|endpoint\|model\|heading\|function\|recursive\|legacy\|parent_child`, `--chunker adaptive\|module`, `--embedding`, `--embedding-url`, `--embedding-engine auto\|noop\|loopback\|local-onnx`, `--parent-child`, `--with-retrieval-hints`, `--preview-chunks`, `--materialize-chroma`, `--use-plugins`, `--target-engine` 支持 9 种向量引擎, `--store-id`, `--target-plugin dify\|ragflow\|static-site`, `--target-url`, `--target-token`, `--dataset-id`） |
 | `api-forge ingest` | 幂等入库本地知识库，支持 `--reparse` 与 `--recall-dataset`（`--source`, `--domain`, `--chunk-types`, `--chunker`, `--parent-child`, `--driver`, `--db`, `--embedding`, `--embedding-url`, `--embedding-engine`, `--reparse`, `--recall-dataset`） |
 | `api-forge kb sync` | 按内容哈希对目标目录执行增量同步（`--domain`, `--target`, `--since`, `--driver`, `--db`） |
 | `api-forge kb query` | 单域隔离加权 RRF / 规划检索 / 内存 BM25 检索，返回强制非空 `citations`（`--q`, `--domain`, `--chunk-types`, `--top-k`, `--driver`, `--db`, `--embedding`, `--embedding-url`, `--embedding-engine`, `--retrieval`） |
-| `api-forge kb recall-test` | 基于 QA JSONL 执行只读召回指标评测与可选 `--with-attribution` 级联归因（`--domain`, `--dataset`, `--top-k`, `--driver`, `--db`, `--chunker`, `--embedding`, `--embedding-url`, `--embedding-engine`） |
-| `api-forge package` | 将目标 OpenAPI 3.0.3 离线封装为 `SKILL.md`、`mcp-server.json`、`skills-batch.json` 与多 AI 客户端导入配置（`--input`/`-i`, `--output`/`-o`, `--name`, `--base-url`, `--template`, `--clients`, `--skill`, `--mcp`） |
-| `api-forge preview` | 生成自包含离线 `preview.html`，可选 `--serve` 启动本地服务（`--input`, `--output`, `--category`, `--lang`, `--port`, `--serve`） |
-| `api-forge gen-mock` | 为每个端点生成 `200`/`4xx`/`5xx` 确定性 Mock，可选 `--serve` 启动 `127.0.0.1` Mock Server（`--input`, `--output`, `--port`, `--strategy`, `--serve`, `--enhance`） |
-| `api-forge gen-eval` | 生成 Python `pytest` 契约测试套件并可选运行 `--run-smoke` 门禁回环（`--input`, `--output`, `--target mock|live`, `--base-url`, `--run-smoke`, `--gate-mode off|smoke`, `--max-retries`, `--timeout-ms`） |
-| `api-forge mcp` | 启动 ApiForge 自身 MCP Server，暴露全部 8 个真实业务工具（`--transport stdio|http|sse`, `--host`, `--port`, `--auth-token`） |
+| `api-forge kb recall-test` | 基于 QA JSONL 执行只读召回指标评测与可选级联归因（`--domain`, `--dataset`, `--top-k`, `--driver`, `--db`, `--chunker`, `--embedding`, `--embedding-url`, `--embedding-engine`, `--with-attribution`） |
+| `api-forge package` | 将目标 OpenAPI 3.0.3 离线封装为 `SKILL.md`、`mcp-server.json`、`skills-batch.json` 与多 AI 客户端导入配置（`--input`/`-i`, `--output`/`-o` 默认 `./assets`, `--name`, `--base-url`, `--template anthropic\|enterprise`, `--clients claude,dify,cline,continue,vscode\|all`, `--skill`, `--mcp`） |
+| `api-forge preview` | 生成自包含离线 `preview.html`，可选 `--serve` 启动本地服务（`--input`, `--output`, `--category`, `--lang zh\|en` 默认 `zh`, `--port` 默认 `4000`, `--serve`） |
+| `api-forge gen-mock` | 为每个端点生成 `200`/`4xx`/`5xx` 确定性 Mock，可选 `--serve` 启动 `127.0.0.1` Mock Server（`--input`, `--output`, `--port` 默认 `4000`, `--strategy default\|semantic`, `--serve`, `--enhance`） |
+| `api-forge gen-eval` | 生成 Python `pytest` 契约测试套件并可选运行 `--run-smoke` 门禁回环（`--input`, `--output`, `--target mock\|live`, `--base-url`, `--run-smoke`, `--gate-mode off\|smoke`, `--max-retries`, `--timeout-ms`） |
+| `api-forge mcp` | 启动 ApiForge 自身 MCP Server，暴露全部 8 个真实业务工具（`--transport stdio\|http\|sse`, `--host`, `--port`, `--auth-token`） |
 
 保留占位命令：`publish`（Optional Wave O1/O2 跨端平台发布扩展，当前返回 `NOT_IMPLEMENTED` / 退出码 `9`；离线静态站点导出可通过 `export-rag --use-plugins --target-plugin static-site` 执行）。
 
@@ -75,6 +95,8 @@ bash scripts/verify-release-pack.sh  # 离线解包与 bin/api-forge 端到端�
 
 ## 常用环境变量
 
+完整示例配置见仓库根目录 `.env.example`。
+
 | 环境变量 | 用途 |
 | :--- | :--- |
 | `MCP_TRANSPORT` / `APIFORGE_MCP_TOKEN` | `api-forge mcp` 默认传输模式（`stdio`/`http`/`sse`）与 Bearer Token |
@@ -85,11 +107,13 @@ bash scripts/verify-release-pack.sh  # 离线解包与 bin/api-forge 端到端�
 | `APIFORGE_MARKITDOWN_PYTHON` / `APIFORGE_OCR_CMD` / `APIFORGE_ANYDOC_CMD` / `APIFORGE_DETECT_PDF_BIN` / `APIFORGE_PDF2MD_BIN` | 覆盖对应文档解析 Worker 路径 |
 | `APIFORGE_ALLOW_LOOPBACK_FETCH` | 设为 `1` 时允许 `parse --url` 与 URL/RSS 连接器抓取本地环回 HTTP（默认出于 SSRF 防护禁止） |
 | `APIFORGE_ALLOW_LOOPBACK_PUSH` / `APIFORGE_TARGET_TOKEN` | 设为 `1` 时允许 Dify/RAGFlow 输出插件推送至本地环回 HTTP（默认禁止）；`APIFORGE_TARGET_TOKEN` 为 `--target-token` 环境变量回退 |
+| `APIFORGE_DEFAULT_BASE_URL` / `APIFORGE_TARGET_BASE_URL` | `package` 默认目标 API Base URL 及实时契约/插件目标服务 Base URL 覆盖 |
 | `APIFORGE_BASE_URL` / `APIFORGE_TARGET` | 生成的 `pytest` 契约测试套件运行目标地址与模式（`mock`/`live`） |
+| `APIFORGE_SPEC_ROOT` / `WEKNORA_DIR` / `PDF_INSPECTOR_DIR` / `MARKITDOWN_SRC` | 配对 OpenSpec 规格仓与 `scripts/*.sh` 本地源码编译目录覆盖 |
 
 ## OpenSpec 协同开发
 
-本仓库通过 `openspec/config.yaml`（`store: api-forge-spec`）绑定至 `/root/codespace/workspace/api-forge-spec`：
+本仓库通过 `openspec/config.yaml`（`store: api-forge-spec`）绑定至相邻规格仓库 `../api-forge-spec`（可通过 `APIFORGE_SPEC_ROOT` 覆盖）：
 
 ```bash
 openspec doctor
@@ -97,4 +121,4 @@ openspec list
 openspec validate --all --strict
 ```
 
-全量研发路线图（核心主线 Wave 0–2 与可选扩展清单 `roadmap/optional-waves/`）见 `/root/codespace/workspace/api-forge-spec/roadmap/ROADMAP.md`。
+全量研发路线图（核心主线 Wave 0–2 与可选扩展清单 `roadmap/optional-waves/`）见 `../api-forge-spec/roadmap/ROADMAP.md`。
