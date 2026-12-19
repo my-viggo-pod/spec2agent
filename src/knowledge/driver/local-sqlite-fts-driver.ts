@@ -18,7 +18,7 @@ import type {
   SearchRequest,
   SyncResult,
 } from "../types.js";
-import { ensureKnowledgeBase, openLocalSqliteDb } from "./sqlite-schema.js";
+import { ensureKnowledgeBase, openLocalSqliteDb, parseStoredJson } from "./sqlite-schema.js";
 import { listLocalDomainContent, searchLocalCandidates } from "./sqlite-search.js";
 import { syncDomainIncrements } from "./sqlite-sync.js";
 
