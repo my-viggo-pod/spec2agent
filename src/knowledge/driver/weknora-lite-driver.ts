@@ -131,7 +131,8 @@ export class WeKnoraLiteDriver implements RagEngineDriver {
     if (this.token) return this.token;
 
     const effectivePassword = this.password || secrets.password;
-    // 尝试 register（仅幂等忽略已存在/409 冲突）后 login 获取 Bearer token，对齐 lite_e2e_test.go
+    // 尝试 register（幂等最佳努力）后 login 获取 Bearer token；若 login 也失败则附带 register 诊断根因
+    let registerErr: unknown;
     try {
       await this.requestJson("POST", "/api/v1/auth/register", {
         username: "apiforge-lite",
@@ -139,18 +140,27 @@ export class WeKnoraLiteDriver implements RagEngineDriver {
         password: effectivePassword,
       });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      const isExpectedConflict =
-        /\(409\)|409|already exists|duplicate|conflict/i.test(msg);
-      if (!isExpectedConflict) {
-        throw err;
-      }
+      registerErr = err;
     }
 
-    const loginRes = (await this.requestJson("POST", "/api/v1/auth/login", {
-      email: this.email,
-      password: effectivePassword,
-    })) as { token?: string; data?: { token?: string } };
+    let loginRes: { token?: string; data?: { token?: string } };
+    try {
+      loginRes = (await this.requestJson("POST", "/api/v1/auth/login", {
+        email: this.email,
+        password: effectivePassword,
+      })) as { token?: string; data?: { token?: string } };
+    } catch (loginErr) {
+      if (registerErr) {
+        const regMsg = registerErr instanceof Error ? registerErr.message : String(registerErr);
+        const loginMsg = loginErr instanceof Error ? loginErr.message : String(loginErr);
+        throw new WireError(
+          "KB_UNAVAILABLE",
+          `WeKnora-lite auth failed (login: ${loginMsg}; register: ${regMsg})`,
+          { cause: loginErr },
+        );
+      }
+      throw loginErr;
+    }
 
     const token = loginRes.token ?? loginRes.data?.token;
     if (!token) {
