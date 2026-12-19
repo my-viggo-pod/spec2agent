@@ -6,6 +6,10 @@ import type {
   CommandDispatcher,
 } from "../../dispatcher/command-dispatcher.js";
 import {
+  DYNAMIC_MCP_META_TOOL_NAMES,
+  type SelfMcpToolMode,
+} from "../../mcp/self-mcp-server.js";
+import {
   DEFAULT_MCP_HOST,
   DEFAULT_MCP_PORT,
   startSelfMcpHttpServer,
@@ -13,22 +17,23 @@ import {
   type SelfMcpTransportMode,
 } from "../../mcp/transports.js";
 import { SELF_MCP_TOOLS } from "../../mcp/tool-registry.js";
-import { parseFlags, parseIntFlag, waitForShutdownSignal } from "./arg-utils.js";
+import { parseEnumFlag, parseFlags, parseIntFlag, waitForShutdownSignal } from "./arg-utils.js";
 
 export function createMcpCommand(
   dispatcher: CommandDispatcher,
 ): CommandDefinition<Record<string, unknown>> {
   return {
     name: "mcp",
-    description: "Start ApiForge self MCP server (stdio by default, or Bearer-protected 127.0.0.1 HTTP/SSE)",
+    description:
+      "Start ApiForge self MCP v2 server (stdio by default, or Bearer-protected 127.0.0.1 HTTP/SSE; supports --tool-mode individual|dynamic)",
     implemented: true,
     mutatingOrIo: true,
-    wave: "Wave 2 (C13)",
+    wave: "Wave 3 (C14)",
     handler: async (ctx: CommandContext) => {
       const f = parseFlags(
         ctx.argv,
         {
-          value: ["--transport", "--host", "--port", "--auth-token"],
+          value: ["--transport", "--host", "--port", "--auth-token", "--tool-mode"],
         },
         "mcp",
       );
@@ -45,17 +50,27 @@ export function createMcpCommand(
         );
       }
       const transport: SelfMcpTransportMode = rawTransport;
+      const toolMode = parseEnumFlag<SelfMcpToolMode>(
+        f.values.get("--tool-mode"),
+        "--tool-mode",
+        ["individual", "dynamic"],
+        "individual",
+      );
+      const exposedTools =
+        toolMode === "dynamic"
+          ? [...DYNAMIC_MCP_META_TOOL_NAMES]
+          : SELF_MCP_TOOLS.map((t) => t.name);
       const workdir = ctx.workdir ?? process.cwd();
 
       if (transport === "stdio") {
-        const running = await startSelfMcpStdioServer({ dispatcher, workdir });
+        const running = await startSelfMcpStdioServer({ dispatcher, workdir, toolMode });
         try {
           await waitForShutdownSignal([running.closed], true);
         } finally {
           await running.close();
         }
         return {
-          data: { transport: "stdio", tools: SELF_MCP_TOOLS.map((t) => t.name) },
+          data: { transport: "stdio", toolMode, tools: exposedTools },
           silent: true,
           textRenderer: () => "",
           ndjsonRenderer: (): readonly NdjsonRecord[] => [],
@@ -72,6 +87,7 @@ export function createMcpCommand(
         dispatcher,
         workdir,
         transport,
+        toolMode,
         host,
         port,
         ...(authToken ? { authToken } : {}),
@@ -85,10 +101,12 @@ export function createMcpCommand(
       return {
         data: {
           transport: running.transport,
+          toolMode,
           url: running.url,
-          tools: SELF_MCP_TOOLS.map((t) => t.name),
+          tools: exposedTools,
         },
-        textRenderer: (d) => `ApiForge MCP (${String(d.transport)}) stopped (${String(d.url)})`,
+        textRenderer: (d) =>
+          `ApiForge MCP (${String(d.transport)}, mode=${String(d.toolMode)}) stopped (${String(d.url)})`,
         ndjsonRenderer: (d): readonly NdjsonRecord[] => [
           { type: "summary", payload: d },
         ],

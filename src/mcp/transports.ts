@@ -1,8 +1,9 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import http, { type IncomingMessage, type ServerResponse } from "node:http";
-import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/sse.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { toNodeHandler } from "@modelcontextprotocol/node";
+import { createMcpHandler } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { SSEServerTransport } from "@modelcontextprotocol/server-legacy/sse";
 import { WireError, redactSecrets } from "../core/exit-codes.js";
 import { isLoopbackHost } from "../core/network-guard.js";
 import { createSelfMcpServer, type SelfMcpServerOptions } from "./self-mcp-server.js";
@@ -102,31 +103,33 @@ export interface RunningMcpHttpServer {
 }
 
 /**
- * 启动默认 stdio MCP Server（零端口监听、零 Redis）
+ * 启动默认 stdio MCP Server（SDK v2 serveStdio 双栈 2026-07-28 + 2025，零端口监听、零 Redis）
  */
 export async function startSelfMcpStdioServer(
   options: SelfMcpServerOptions,
 ): Promise<{ readonly closed: Promise<void>; close(): Promise<void> }> {
-  const server = createSelfMcpServer(options);
-  const transport = new StdioServerTransport();
+  const handle = await serveStdio(() => createSelfMcpServer(options));
   let resolveClosed!: () => void;
   const closed = new Promise<void>((resolve) => {
     resolveClosed = resolve;
   });
-  const onTransportClose = () => resolveClosed();
-  transport.onclose = onTransportClose;
-  await server.connect(transport);
+  const onStdinClose = () => resolveClosed();
+  process.stdin.once("end", onStdinClose);
+  process.stdin.once("close", onStdinClose);
+
   return {
     closed,
     close: async () => {
-      await server.close().catch(() => {});
+      process.stdin.removeListener("end", onStdinClose);
+      process.stdin.removeListener("close", onStdinClose);
+      await handle.close().catch(() => {});
       resolveClosed();
     },
   };
 }
 
 /**
- * 启动受 Bearer Token 保护的本地 HTTP (Streamable HTTP /mcp) 或 SSE (/sse + /messages) MCP Server
+ * 启动受 Bearer Token 保护的本地 HTTP (SDK v2 createMcpHandler 双栈 /mcp) 或兼容 SSE (/sse + /messages) MCP Server
  * 默认仅绑定 127.0.0.1，缺失令牌时抛出 AUTH_REQUIRED（退出码 8），全内存管理零 Redis
  */
 export async function startSelfMcpHttpServer(
@@ -154,6 +157,11 @@ export async function startSelfMcpHttpServer(
   if (!Number.isInteger(port) || port < 0 || port > 65535) {
     throw new WireError("INVALID_ARGUMENT", `Invalid --port '${port}'`);
   }
+
+  const mcpNodeHandler =
+    options.transport === "http"
+      ? toNodeHandler(createMcpHandler(() => createSelfMcpServer(options)))
+      : undefined;
 
   const sseSessions = new Map<string, { transport: SSEServerTransport; close: () => Promise<void> }>();
   const urlHost = formatHostForUrl(host);
@@ -209,27 +217,8 @@ export async function startSelfMcpHttpServer(
       }
       const pathname = parsedUrl.pathname;
 
-      if (options.transport === "http" && pathname === "/mcp") {
-        const mcpServer = createSelfMcpServer(options);
-        const transport = new StreamableHTTPServerTransport({
-          sessionIdGenerator: undefined,
-        });
-        let cleaned = false;
-        const cleanup = () => {
-          if (cleaned) return;
-          cleaned = true;
-          void transport.close().catch(() => {});
-          void mcpServer.close().catch(() => {});
-        };
-        res.once("close", cleanup);
-        try {
-          await mcpServer.connect(transport);
-          const body = req.method === "POST" ? await readJsonBody(req) : undefined;
-          await transport.handleRequest(req, res, body);
-        } catch (err) {
-          cleanup();
-          throw err;
-        }
+      if (options.transport === "http" && pathname === "/mcp" && mcpNodeHandler) {
+        await mcpNodeHandler(req, res);
         return;
       }
 

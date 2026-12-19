@@ -39,7 +39,10 @@
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.107",
     "@firecrawl/anydoc": "^0.2.5",
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/client": "^2.5.0",
+    "@modelcontextprotocol/node": "^2.1.0",
+    "@modelcontextprotocol/server": "^2.5.0",
+    "@modelcontextprotocol/server-legacy": "^2.4.0",
     "ai": "^7.1.10",
     "ts-morph": "^28.0.0",
     "yaml": "^2.9.1",

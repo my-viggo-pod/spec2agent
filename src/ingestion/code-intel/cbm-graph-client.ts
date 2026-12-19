@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { assertWithinWorkdir } from "../../core/workdir-guard.js";
 import { validateCallGraphIR, type CallGraphEdge, type CallGraphNode } from "../../ir/call-graph-ir.js";
 import { computeContentHash } from "../../ir/hash.js";

@@ -47,57 +47,44 @@ describe("TC-02 TypeScript/JS Code Intelligence & Spec-Code Parity", () => {
 
     // 可控本地 stdio MCP 服务端（使用已安装的 @modelcontextprotocol/sdk 响应真实 MCP 协议握手与工具调用）
     const mcpServerScript = path.join(tmpDir, "mock-cbm-mcp.mjs");
-    const sdkPath = path.join(
-      REPO_ROOT,
-      "node_modules/@modelcontextprotocol/sdk/dist/esm/server/index.js",
-    );
-    const stdioPath = path.join(
-      REPO_ROOT,
-      "node_modules/@modelcontextprotocol/sdk/dist/esm/server/stdio.js",
-    );
-    const typesPath = path.join(
-      REPO_ROOT,
-      "node_modules/@modelcontextprotocol/sdk/dist/esm/types.js",
-    );
+    const serverModUrl = import.meta.resolve("@modelcontextprotocol/server");
+    const stdioModUrl = import.meta.resolve("@modelcontextprotocol/server/stdio");
 
     await fs.writeFile(
       mcpServerScript,
       [
-        `import { Server } from ${JSON.stringify(sdkPath)};`,
-        `import { StdioServerTransport } from ${JSON.stringify(stdioPath)};`,
-        `import { CallToolRequestSchema, ListToolsRequestSchema } from ${JSON.stringify(typesPath)};`,
-        "",
-        "const server = new Server({ name: 'mock-cbm', version: '0.1.0' }, { capabilities: { tools: {} } });",
+        `import { McpServer, fromJsonSchema } from ${JSON.stringify(serverModUrl)};`,
+        `import { serveStdio } from ${JSON.stringify(stdioModUrl)};`,
+        "const anyObj = () => fromJsonSchema({ type: 'object', additionalProperties: true });",
         "let indexed = false;",
-        "server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: [] }));",
-        "server.setRequestHandler(CallToolRequestSchema, async (req) => {",
-        "  const { name, arguments: args = {} } = req.params;",
-        "  if (name === 'list_projects') {",
-        `    const text = indexed ? 'projects: 1  (cols: name root_path branch)\\n  sample-app ' + ${JSON.stringify(projectDir)} + ' main\\n' : 'projects: 0\\n';`,
+        "await serveStdio(() => {",
+        "  const server = new McpServer({ name: 'mock-cbm', version: '0.1.0' });",
+        "  server.registerTool('list_projects', { inputSchema: anyObj() }, async () => {",
+        `    const text = indexed ? 'projects: 1  (cols: name root_path branch)\n  sample-app ' + ${JSON.stringify(projectDir)} + ' main\n' : 'projects: 0\n';`,
         "    return { content: [{ type: 'text', text }] };",
-        "  }",
-        "  if (name === 'index_repository') {",
+        "  });",
+        "  server.registerTool('index_repository', { inputSchema: anyObj() }, async () => {",
         "    indexed = true;",
         "    return { content: [{ type: 'text', text: 'indexed sample-app' }] };",
-        "  }",
-        "  if (name === 'query_graph') {",
+        "  });",
+        "  server.registerTool('query_graph', { inputSchema: anyObj() }, async (args = {}) => {",
         "    const q = String(args.query || '');",
         "    if (q.includes('HANDLES')) {",
-        "      return { content: [{ type: 'text', text: 'rows: 1  (cols: r.name r.method r.path h.name h.qualified_name h.file_path h.start_line)\\n  orders POST /v1/orders createOrder orders.ts.createOrder orders.ts \"8\"\\n' }] };",
+        '      return { content: [{ type: 'text', text: 'rows: 1  (cols: r.name r.method r.path h.name h.qualified_name h.file_path h.start_line)\n  orders POST /v1/orders createOrder orders.ts.createOrder orders.ts "8"\n' }] };',
         "    }",
         "    if (q.includes('HTTP_CALLS')) {",
-        "      return { content: [{ type: 'text', text: 'rows: 1  (cols: a.qualified_name a.name b.qualified_name b.name e.method e.url)\\n  orders.ts.createOrder createOrder inventory.reserve reserve POST /internal/reserve\\n' }] };",
+        "      return { content: [{ type: 'text', text: 'rows: 1  (cols: a.qualified_name a.name b.qualified_name b.name e.method e.url)\n  orders.ts.createOrder createOrder inventory.reserve reserve POST /internal/reserve\n' }] };",
         "    }",
         "    if (q.includes('IMPLEMENTS')) {",
-        "      return { content: [{ type: 'text', text: 'rows: 1  (cols: c.qualified_name c.name i.qualified_name i.name)\\n  SqlOrderRepo SqlOrderRepo OrderRepository OrderRepository\\n' }] };",
+        "      return { content: [{ type: 'text', text: 'rows: 1  (cols: c.qualified_name c.name i.qualified_name i.name)\n  SqlOrderRepo SqlOrderRepo OrderRepository OrderRepository\n' }] };",
         "    }",
-        "  }",
-        "  if (name === 'trace_path') {",
-        "    return { content: [{ type: 'text', text: 'callees: 1  (cols: qn hop)\\n  inventory.reserve 1\\ncallers: 1  (cols: qn hop)\\n  router.registerOrderRoutes 1\\n' }] };",
-        "  }",
-        "  return { content: [{ type: 'text', text: 'rows: 0\\n' }] };",
+        "    return { content: [{ type: 'text', text: 'rows: 0\n' }] };",
+        "  });",
+        "  server.registerTool('trace_path', { inputSchema: anyObj() }, async () => ({",
+        "    content: [{ type: 'text', text: JSON.stringify({ callers: ['routes.orders'], callees: ['inventory.reserve'] }) }],",
+        "  }));",
+        "  return server;",
         "});",
-        "await server.connect(new StdioServerTransport());",
       ].join("\n"),
       "utf8",
     );

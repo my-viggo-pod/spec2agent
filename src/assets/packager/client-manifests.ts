@@ -32,7 +32,7 @@ export function getEmbeddedCliSkills(): readonly EmbeddedCliSkillDescriptor[] {
 }
 
 /**
- * O06 C4 多 AI 客户端一键导入清单生成器（Dify / Cline / Continue / VS Code）
+ * Tier-1 大平台一键导入清单生成器（Claude / VS Code / Cursor / Codex / Dify）
  */
 export function buildClientImportManifests(params: {
   readonly clients: readonly AiClientTarget[];
@@ -75,41 +75,6 @@ export function buildClientImportManifests(params: {
           })),
         },
       });
-    } else if (client === "cline") {
-      files.push({
-        client,
-        fileName: "cline-mcp-settings.json",
-        content: {
-          mcpServers: {
-            [params.slug]: {
-              command: serverEntry.command,
-              args: serverEntry.args,
-              ...(serverEntry.env ? { env: serverEntry.env } : {}),
-              disabled: false,
-              autoApprove: [],
-            },
-          },
-          toolNames: params.tools.map((t) => t.name),
-        },
-      });
-    } else if (client === "continue") {
-      files.push({
-        client,
-        fileName: "continue-config.json",
-        content: {
-          name: params.slug,
-          version: params.apiSpec.info.version,
-          mcpServers: [
-            {
-              name: params.slug,
-              command: serverEntry.command,
-              args: serverEntry.args,
-              ...(serverEntry.env ? { env: serverEntry.env } : {}),
-            },
-          ],
-          toolNames: params.tools.map((t) => t.name),
-        },
-      });
     } else if (client === "vscode") {
       files.push({
         client,
@@ -118,6 +83,36 @@ export function buildClientImportManifests(params: {
           servers: {
             [params.slug]: {
               type: "stdio",
+              command: serverEntry.command,
+              args: serverEntry.args,
+              ...(serverEntry.env ? { env: serverEntry.env } : {}),
+            },
+          },
+          toolNames: params.tools.map((t) => t.name),
+        },
+      });
+    } else if (client === "cursor") {
+      files.push({
+        client,
+        fileName: "cursor-mcp.json",
+        content: {
+          mcpServers: {
+            [params.slug]: {
+              command: serverEntry.command,
+              args: serverEntry.args,
+              ...(serverEntry.env ? { env: serverEntry.env } : {}),
+            },
+          },
+          toolNames: params.tools.map((t) => t.name),
+        },
+      });
+    } else if (client === "codex") {
+      files.push({
+        client,
+        fileName: "codex-mcp.json",
+        content: {
+          mcp_servers: {
+            [params.slug]: {
               command: serverEntry.command,
               args: serverEntry.args,
               ...(serverEntry.env ? { env: serverEntry.env } : {}),
@@ -164,16 +159,13 @@ export function verifySkillMcpParity(params: {
   }
 
   for (const manifest of params.clientManifests ?? []) {
-    let manifestNames: string[] = [];
-    if (manifest.client === "dify") {
-      const tools = manifest.content.tools as Array<{ name: string }> | undefined;
-      manifestNames = (tools ?? []).map((t) => t.name);
-    } else {
-      manifestNames = (manifest.content.toolNames as string[] | undefined) ?? [];
-    }
-    const set = new Set(manifestNames);
+    const declared =
+      manifest.client === "dify"
+        ? ((manifest.content.tools as Array<{ name: string }> | undefined) ?? []).map((t) => t.name)
+        : ((manifest.content.toolNames as string[] | undefined) ?? []);
+    const declaredSet = new Set(declared);
     for (const name of expectedNames) {
-      if (!set.has(name)) {
+      if (!declaredSet.has(name)) {
         clientMismatches.push(`${manifest.client}:${name}`);
       }
     }

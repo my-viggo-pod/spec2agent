@@ -3,9 +3,9 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/client/streamableHttp";
 import { afterEach, describe, expect, it } from "vitest";
 import { hasSpecRepo } from "../helpers-spec.js";
 import { SELF_MCP_TOOLS } from "../../src/mcp/tool-registry.js";
@@ -73,7 +73,10 @@ describe("TC-16 ApiForge Self MCP Server & CLI-MCP Tool Parity", () => {
           "apiforge_export_rag",
           "apiforge_gen_eval",
           "apiforge_gen_mock",
+          "apiforge_ingest",
           "apiforge_kb_query",
+          "apiforge_kb_recall_test",
+          "apiforge_kb_sync",
           "apiforge_package",
           "apiforge_parse",
           "apiforge_preview",
@@ -240,7 +243,7 @@ describe("TC-16 ApiForge Self MCP Server & CLI-MCP Tool Parity", () => {
       await client.connect(httpTransport);
       try {
         const list = await client.listTools();
-        expect(list.tools).toHaveLength(8);
+        expect(list.tools).toHaveLength(11);
         const call = await client.callTool({
           name: "apiforge_preview",
           arguments: { input: "api.json", output: "http-prev" },

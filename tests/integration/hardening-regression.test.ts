@@ -2,8 +2,8 @@ import fs from "node:fs/promises";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { SSEClientTransport } from "@modelcontextprotocol/sdk/client/sse.js";
+import { Client } from "@modelcontextprotocol/client";
+import { SSEClientTransport } from "@modelcontextprotocol/client/sse";
 import { afterEach, describe, expect, it } from "vitest";
 import { dispatchToolCaptured } from "../../src/mcp/self-mcp-server.js";
 import { SELF_MCP_TOOLS } from "../../src/mcp/tool-registry.js";
@@ -151,11 +151,13 @@ describe("Wave H1-H4 Security, Pattern & Test-Gap Hardening Regressions", () => 
     expect(prevEnv.ok).toBe(true);
     expect(prevEnv.data.endpointCount).toBe(1);
 
-    // 未知工具名返回结构化 INVALID_ARGUMENT
-    const unknownTool = await client.callTool({ name: "apiforge_unknown", arguments: {} });
-    expect(unknownTool.isError).toBe(true);
-    const unknownEnv = JSON.parse((unknownTool.content as Array<{ text: string }>)[0]!.text);
-    expect(unknownEnv.error.code).toBe("INVALID_ARGUMENT");
+    // 未知工具名应被拒绝（SDK v2 McpServer 返回 isError 或抛出 -32602）
+    try {
+      const unknownTool = await client.callTool({ name: "apiforge_unknown", arguments: {} });
+      expect(unknownTool.isError).toBe(true);
+    } catch (err) {
+      expect(String(err)).toMatch(/not found|-32602|INVALID_ARGUMENT/i);
+    }
 
     // 缺 token 的 CLI mcp --transport sse 返回退出码 8 AUTH_REQUIRED，非法 transport 返回 2
     const noTok = await runCapture(["mcp", "--transport", "sse", "--json"]);
