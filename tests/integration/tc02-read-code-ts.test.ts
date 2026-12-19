@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
+import { hasSpecRepo } from "../helpers-spec.js";
 import { runCli } from "../../src/cli/main.js";
 import { runReadCodePipeline } from "../../src/ingestion/code-intel/read-code-pipeline.js";
 import { validateApiSpecIR } from "../../src/ir/api-spec-ir.js";
@@ -186,7 +187,7 @@ describe("TC-02 TypeScript/JS Code Intelligence & Spec-Code Parity", () => {
     }
   });
 
-  it("matches ingestion/code-intelligence spec (Spec-Code Parity)", async () => {
+  it.skipIf(!hasSpecRepo())("matches ingestion/code-intelligence spec (Spec-Code Parity)", async () => {
     const specRoot =
       process.env.APIFORGE_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
     const active = path.join(

@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
+import { hasSpecRepo } from "../helpers-spec.js";
 import { DefaultMockGenStrategy } from "../../src/verification/mock-generator.js";
 import { startLocalMockServer } from "../../src/verification/mock-server.js";
 import { buildOfflinePreviewHtml } from "../../src/verification/preview-builder.js";
@@ -326,7 +327,7 @@ describe("TC-05 Preview, Mock, Eval & Smoke Loop", () => {
     expect(diagRun.json.data.smoke.attempts).toHaveLength(2);
   });
 
-  it("matches verification/mock-and-eval spec (Spec-Code Parity)", async () => {
+  it.skipIf(!hasSpecRepo())("matches verification/mock-and-eval spec (Spec-Code Parity)", async () => {
     const specRoot = process.env.APIFORGE_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
     const active = path.join(
       specRoot,

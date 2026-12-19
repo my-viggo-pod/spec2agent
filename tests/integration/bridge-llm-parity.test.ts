@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { hasSpecRepo } from "../helpers-spec.js";
 import { ExitCodeRegistry } from "../../src/core/exit-codes.js";
 import { LlmAdapterFacade } from "../../src/llm/adapter-facade.js";
 import {
@@ -40,7 +41,7 @@ function resolveLlmSpecPath(): string {
 }
 
 describe("bridge-llm: 1.0 Spec-Code Parity", () => {
-  it("matches foundation/llm-adapter/spec.md contract, optional tenant/pricing fields, and exit code 5", async () => {
+  it.skipIf(!hasSpecRepo())("matches foundation/llm-adapter/spec.md contract, optional tenant/pricing fields, and exit code 5", async () => {
     const specText = fs.readFileSync(resolveLlmSpecPath(), "utf8");
 
     // 1. 确认 spec 中定义的四接口名称存在且 Facade 全部暴露对应方法

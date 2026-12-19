@@ -12,11 +12,29 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 22
+      - name: Checkout sibling api-forge-spec repository (optional)
+        if: env.SPEC_REPO_TOKEN != ''
+        env:
+          SPEC_REPO_TOKEN: ${{ secrets.SPEC_REPO_TOKEN }}
+        uses: actions/checkout@v4
+        with:
+          repository: viggo-pod/api-forge-spec
+          token: ${{ secrets.SPEC_REPO_TOKEN }}
+          path: .spec-repo
+
+      - name: Setup Node.js 22 (with SQLite FTS5)
         uses: actions/setup-node@v4
         with:
-          node-version: "22.14.0"
+          node-version: "22"
           cache: "npm"
+
+      - name: Setup Python for pytest smoke tests
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python test dependencies
+        run: python3 -m pip install --quiet pytest jsonschema
 
       - name: Install dependencies
         run: npm ci
@@ -28,6 +46,8 @@ jobs:
         run: npm run build
 
       - name: Run full test suite
+        env:
+          APIFORGE_SPEC_ROOT: ${{ github.workspace }}/.spec-repo
         run: npm test
 
       - name: Verify release tarball and unpacked CLI binary smoke
