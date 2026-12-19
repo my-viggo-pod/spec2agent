@@ -7,6 +7,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterEach, describe, expect, it } from "vitest";
+import { hasSpecRepo } from "../helpers-spec.js";
 import { SELF_MCP_TOOLS } from "../../src/mcp/tool-registry.js";
 import { startSelfMcpHttpServer } from "../../src/mcp/transports.js";
 import { createDefaultDispatcher } from "../../src/cli/main.js";
@@ -254,7 +255,7 @@ describe("TC-16 ApiForge Self MCP Server & CLI-MCP Tool Parity", () => {
     }
   });
 
-  it("verifies CLI-MCP Tool Parity, zero Redis dependencies, and Spec-Code Parity", async () => {
+  it.skipIf(!hasSpecRepo())("verifies CLI-MCP Tool Parity, zero Redis dependencies, and Spec-Code Parity", async () => {
     const dispatcher = createDefaultDispatcher();
     const byName = new Map(dispatcher.listCommands().map((c) => [c.name, c]));
     for (const tool of SELF_MCP_TOOLS) {

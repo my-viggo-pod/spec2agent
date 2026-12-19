@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
+import { hasSpecRepo } from "../helpers-spec.js";
 import { runCli } from "../../src/cli/main.js";
 import {
   createDefaultParserRegistry,
@@ -19,6 +20,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "../..");
 const DETECT_PDF_BIN = path.join(REPO_ROOT, ".tools/bin/detect-pdf");
 const PDF2MD_BIN = path.join(REPO_ROOT, ".tools/bin/pdf2md");
+const hasPdfInspectorBins = fsSync.existsSync(DETECT_PDF_BIN) && fsSync.existsSync(PDF2MD_BIN);
 
 const tempDirs: string[] = [];
 
@@ -179,7 +181,7 @@ function resolveDocParserSpecPath(): string {
 }
 
 describe("TC-01 PDF smart classification, selective OCR & Spec-Code Parity", () => {
-  it("classifies text/scanned/mixed PDFs with real pdf-inspector and selectively routes OCR", async () => {
+  it.skipIf(!hasPdfInspectorBins)("classifies text/scanned/mixed PDFs with real pdf-inspector and selectively routes OCR", async () => {
     const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-tc01-"));
     tempDirs.push(tmpDir);
 
@@ -322,7 +324,7 @@ describe("TC-01 PDF smart classification, selective OCR & Spec-Code Parity", () 
     expect(brokenOff.document.pages![0]!.ocrApplied).toBe(false);
   });
 
-  it("rejects missing OCR runtime cleanly with actionable PARSE_FAILED when --ocr force runs without paddleocr", async () => {
+  it.skipIf(!hasPdfInspectorBins)("rejects missing OCR runtime cleanly with actionable PARSE_FAILED when --ocr force runs without paddleocr", async () => {
     const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-noocr-"));
     tempDirs.push(tmpDir);
     const pdfPath = path.join(tmpDir, "sample.pdf");
@@ -344,7 +346,7 @@ describe("TC-01 PDF smart classification, selective OCR & Spec-Code Parity", () 
     expect(env.error.hint).toContain("setup-paddleocr-venv.sh");
   });
 
-  it("matches core 7 format families in ingestion/doc-parser spec (Spec-Code Parity)", async () => {
+  it.skipIf(!hasSpecRepo())("matches core 7 format families in ingestion/doc-parser spec (Spec-Code Parity)", async () => {
     const specRoot =
       process.env.APIFORGE_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
     const activeSpec = path.join(

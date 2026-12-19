@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { hasSpecRepo } from "../helpers-spec.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "../..");
@@ -164,7 +165,7 @@ describe("TC-12 CLI Wire Contract E2E & Spec-Code Parity", () => {
     }
   });
 
-  it("matches canonical 0..9 exit codes in foundation/cli-wire-contract/spec.md (Spec-Code Parity)", () => {
+  it.skipIf(!hasSpecRepo())("matches canonical 0..9 exit codes in foundation/cli-wire-contract/spec.md (Spec-Code Parity)", () => {
     const specPath = resolveCliWireSpecPath();
     const specText = fs.readFileSync(specPath, "utf8");
     const specEntries = parseExitCodeTableFromSpec(specText);
