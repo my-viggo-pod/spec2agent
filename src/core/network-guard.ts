@@ -7,11 +7,11 @@ import { isIP } from "node:net";
  * 去除 IPv6 主机名方括号、尾随点号并转小写
  */
 export function stripIpv6Brackets(host: string): string {
-  const lowered = host.trim().toLowerCase();
+  const trimmed = host.trim().toLowerCase().replace(/\.+$/, "");
   const unbracketed =
-    lowered.startsWith("[") && lowered.endsWith("]")
-      ? lowered.slice(1, -1)
-      : lowered;
+    trimmed.startsWith("[") && trimmed.endsWith("]")
+      ? trimmed.slice(1, -1)
+      : trimmed;
   return unbracketed.replace(/\.+$/, "");
 }
 
