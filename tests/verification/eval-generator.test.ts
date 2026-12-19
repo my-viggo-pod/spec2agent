@@ -71,8 +71,8 @@ describe("verification/eval-generator", () => {
     const testPy = await fs.readFile(path.join(tmpDir, "test_orders.py"), "utf8");
     expect(testPy).toContain("def test_getorder_happy");
     expect(testPy).toContain("def test_getorder_error_4xx");
-    expect(testPy).toContain("def test_getorder_boundary_5xx");
-    expect(testPy).toContain("def test_getorder_schema");
+    expect(testPy).toContain("def test_getorder_boundary");
+    expect(testPy).toContain("def test_getorder_schema_contract");
     expect(testPy).toContain("/v1/orders/ord-42");
   });
 });

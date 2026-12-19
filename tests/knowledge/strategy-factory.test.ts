@@ -19,11 +19,9 @@ describe("knowledge/strategy-factory", () => {
   });
 
   it("resolves embedding strategies across auto, noop, loopback, and local-onnx", () => {
-    expect(resolveEmbeddingStrategy({}).id).toBe("noop-bm25");
-    expect(resolveEmbeddingStrategy({ embeddingEngine: "noop" }).id).toBe("noop-bm25");
-    expect(resolveEmbeddingStrategy({ embeddingEngine: "local-onnx" }).id).toBe(
-      "local-onnx-embedding",
-    );
+    expect(resolveEmbeddingStrategy({}).id).toBe("noop-bm25-fallback");
+    expect(resolveEmbeddingStrategy({ embeddingEngine: "noop" }).id).toBe("noop-bm25-fallback");
+    expect(resolveEmbeddingStrategy({ embeddingEngine: "local-onnx" }).id).toBe("local-onnx");
 
     const autoLoopback = resolveEmbeddingStrategy({
       embeddingEngine: "auto",
