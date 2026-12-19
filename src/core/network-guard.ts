@@ -1,4 +1,6 @@
 import dns from "node:dns/promises";
+import http from "node:http";
+import https from "node:https";
 import { isIP } from "node:net";
 
 /**
@@ -249,10 +251,17 @@ export function isPrivateOrLoopbackHost(hostname: string): boolean {
  * - 始终拒绝云元数据与链路本地地址
  * - 默认拒绝私有网络与环回地址（allowLoopback=true 仅放行环回地址用于显式本地回环场景）
  */
+export interface SsrfValidationResult {
+  readonly allowed: boolean;
+  readonly reason?: string;
+  readonly resolvedAddress?: string;
+  readonly resolvedFamily?: 4 | 6;
+}
+
 export async function validateRemoteHostForSsrf(
   hostname: string,
   options: { readonly allowLoopback?: boolean } = {},
-): Promise<{ readonly allowed: boolean; readonly reason?: string }> {
+): Promise<SsrfValidationResult> {
   const host = stripIpv6Brackets(hostname);
   if (!host) {
     return { allowed: false, reason: "Empty hostname" };
@@ -261,22 +270,40 @@ export async function validateRemoteHostForSsrf(
     return { allowed: false, reason: `Metadata or link-local host '${host}' is blocked` };
   }
   if (isLoopbackHost(host)) {
-    if (options.allowLoopback) {
-      return { allowed: true };
+    if (!options.allowLoopback) {
+      return { allowed: false, reason: `Loopback host '${host}' is blocked` };
     }
-    return { allowed: false, reason: `Loopback host '${host}' is blocked` };
+    const ipVer = isIP(host);
+    if (ipVer === 4 || ipVer === 6) {
+      return { allowed: true, resolvedAddress: host, resolvedFamily: ipVer };
+    }
+    try {
+      const records = await dns.lookup(host, { all: true, verbatim: true });
+      const safeLoopback = records.find((rec) => isLoopbackHost(rec.address));
+      if (safeLoopback && (safeLoopback.family === 4 || safeLoopback.family === 6)) {
+        return {
+          allowed: true,
+          resolvedAddress: safeLoopback.address,
+          resolvedFamily: safeLoopback.family,
+        };
+      }
+    } catch {
+      // localhost 在极端隔离环境下回退至 IPv4 环回地址
+    }
+    return { allowed: true, resolvedAddress: "127.0.0.1", resolvedFamily: 4 };
   }
   if (isPrivateOrLoopbackHost(host)) {
     return { allowed: false, reason: `Private network host '${host}' is blocked` };
   }
 
   // 若本身已是公网 IP 字面量，无需 DNS 查询
-  if (isIP(host) !== 0) {
-    return { allowed: true };
+  const literalFamily = isIP(host);
+  if (literalFamily === 4 || literalFamily === 6) {
+    return { allowed: true, resolvedAddress: host, resolvedFamily: literalFamily };
   }
 
   // 解析 DNS A/AAAA 记录，防止 DNS 重绑定指向内网或云元数据地址（fail-closed）
-  let records: Array<{ address: string }>;
+  let records: Array<{ address: string; family: number }>;
   try {
     records = await dns.lookup(host, { all: true, verbatim: true });
   } catch (err) {
@@ -313,5 +340,126 @@ export async function validateRemoteHostForSsrf(
     }
   }
 
-  return { allowed: true };
+  const first = records[0];
+  const family: 4 | 6 = first.family === 6 ? 6 : 4;
+  return { allowed: true, resolvedAddress: first.address, resolvedFamily: family };
+}
+
+export class PinnedResponseSizeError extends Error {
+  public readonly maxBytes: number;
+  constructor(maxBytes: number) {
+    super(`Response body exceeded maximum allowed size (${maxBytes} bytes)`);
+    this.name = "PinnedResponseSizeError";
+    this.maxBytes = maxBytes;
+  }
+}
+
+export interface PinnedHttpRequestOptions {
+  readonly url: URL;
+  readonly resolvedAddress: string;
+  readonly resolvedFamily: 4 | 6;
+  readonly method?: string;
+  readonly headers?: Readonly<Record<string, string>>;
+  readonly body?: string | Uint8Array;
+  readonly maxBytes: number;
+  readonly signal?: AbortSignal;
+}
+
+export interface PinnedHttpResponse {
+  readonly status: number;
+  readonly headers: http.IncomingHttpHeaders;
+  readonly body: Uint8Array;
+}
+
+/**
+ * 使用已校验的 IP/地址族钉扎底层 TCP 连接，消除 DNS 校验与实际连接之间的 DNS Rebinding TOCTOU 窗口。
+ * 底层基于 node:http / node:https，天然不自动跟随重定向，且为 HTTPS 保留原始 hostname 作为 TLS SNI。
+ */
+export async function pinnedHttpRequest(
+  options: PinnedHttpRequestOptions,
+): Promise<PinnedHttpResponse> {
+  const isHttps = options.url.protocol === "https:";
+  const cleanHost = stripIpv6Brackets(options.url.hostname);
+  const pinnedLookup = (
+    _hostname: string,
+    lookupOpts: unknown,
+    callback: (...args: unknown[]) => void,
+  ): void => {
+    const wantsAll =
+      typeof lookupOpts === "object" &&
+      lookupOpts !== null &&
+      "all" in lookupOpts &&
+      Boolean((lookupOpts as { all?: boolean }).all);
+    if (wantsAll) {
+      callback(null, [{ address: options.resolvedAddress, family: options.resolvedFamily }]);
+      return;
+    }
+    callback(null, options.resolvedAddress, options.resolvedFamily);
+  };
+
+  return new Promise<PinnedHttpResponse>((resolve, reject) => {
+    let settled = false;
+    const finishReject = (err: Error): void => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    };
+    const finishResolve = (res: PinnedHttpResponse): void => {
+      if (settled) return;
+      settled = true;
+      resolve(res);
+    };
+
+    const reqOptions: http.RequestOptions & { servername?: string } = {
+      protocol: options.url.protocol,
+      hostname: options.url.hostname,
+      port: options.url.port || (isHttps ? 443 : 80),
+      path: `${options.url.pathname}${options.url.search}`,
+      method: options.method ?? "GET",
+      headers: {
+        host: options.url.host,
+        ...(options.headers ?? {}),
+      },
+      lookup: pinnedLookup as unknown as http.RequestOptions["lookup"],
+      ...(options.signal ? { signal: options.signal } : {}),
+      ...(isHttps && isIP(cleanHost) === 0 ? { servername: cleanHost } : {}),
+    };
+
+    const transport = isHttps ? https : http;
+    const req = transport.request(reqOptions, (res) => {
+      const declared = Number(res.headers["content-length"] ?? 0);
+      if (Number.isFinite(declared) && declared > options.maxBytes) {
+        res.destroy();
+        finishReject(new PinnedResponseSizeError(options.maxBytes));
+        return;
+      }
+      const chunks: Buffer[] = [];
+      let total = 0;
+      res.on("data", (chunk: Buffer | string) => {
+        const buf = typeof chunk === "string" ? Buffer.from(chunk) : chunk;
+        total += buf.byteLength;
+        if (total > options.maxBytes) {
+          res.destroy();
+          finishReject(new PinnedResponseSizeError(options.maxBytes));
+          return;
+        }
+        chunks.push(buf);
+      });
+      res.on("error", (err) => finishReject(err));
+      res.on("end", () => {
+        const merged = Buffer.concat(chunks, total);
+        finishResolve({
+          status: res.statusCode ?? 0,
+          headers: res.headers,
+          body: new Uint8Array(merged.buffer, merged.byteOffset, merged.byteLength),
+        });
+      });
+    });
+
+    req.on("error", (err) => finishReject(err));
+    if (options.body !== undefined) {
+      req.write(options.body);
+    }
+    req.end();
+  });
 }

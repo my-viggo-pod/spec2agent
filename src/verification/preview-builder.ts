@@ -1,10 +1,11 @@
 import { WireError } from "../core/exit-codes.js";
 import { computeContentHash } from "../ir/hash.js";
-import type {
-  EndpointMockSet,
-  MockBundle,
-  PreviewBuildResult,
-  PreviewCategoryMap,
+import {
+  DEFAULT_PREVIEW_BASE_URL,
+  type EndpointMockSet,
+  type MockBundle,
+  type PreviewBuildResult,
+  type PreviewCategoryMap,
 } from "./types.js";
 
 function escapeHtml(text: string): string {
@@ -66,7 +67,7 @@ export function buildOfflinePreviewHtml(
   } = {},
 ): PreviewBuildResult {
   const lang = options.lang ?? "zh";
-  const baseUrl = options.defaultBaseUrl ?? "http://127.0.0.1:4000";
+  const baseUrl = options.defaultBaseUrl ?? DEFAULT_PREVIEW_BASE_URL;
 
   const groupMap = new Map<string, { slug: string; title: string; items: EndpointMockSet[] }>();
   for (const ep of bundle.endpoints) {

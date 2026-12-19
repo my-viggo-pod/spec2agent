@@ -335,6 +335,26 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
     const prevPush = process.env.APIFORGE_ALLOW_LOOPBACK_PUSH;
     delete process.env.APIFORGE_ALLOW_LOOPBACK_PUSH;
     try {
+      // SEC-02: 未显式传入 usePlugins=true 时默认 fail-closed 拒绝（plugins.enabled_default=false）
+      await expect(
+        new DifyOutputPlugin().push({
+          baseUrl: `http://127.0.0.1:${port}`,
+          datasetId: "ds-1",
+          documentName: "doc.md",
+          chunks: [],
+          allowLoopback: true,
+        }),
+      ).rejects.toMatchObject({ code: "PERMISSION_DENIED" });
+      await expect(
+        new RagflowOutputPlugin().push({
+          baseUrl: `http://127.0.0.1:${port}`,
+          datasetId: "ds-1",
+          documentName: "doc.md",
+          chunks: [],
+          allowLoopback: true,
+        }),
+      ).rejects.toMatchObject({ code: "PERMISSION_DENIED" });
+
       // F-03: 默认禁止 loopback 直推（未经 APIFORGE_ALLOW_LOOPBACK_PUSH=1）
       await expect(
         new DifyOutputPlugin().push({
@@ -342,6 +362,7 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
           datasetId: "ds-1",
           documentName: "doc.md",
           chunks: [],
+          usePlugins: true,
         }),
       ).rejects.toMatchObject({ code: "PERMISSION_DENIED" });
 
@@ -352,6 +373,7 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
           datasetId: "ds-1",
           documentName: "doc.md",
           chunks: [],
+          usePlugins: true,
         }),
       ).rejects.toMatchObject({ code: "PERMISSION_DENIED" });
       await expect(
@@ -360,6 +382,7 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
           datasetId: "ds-1",
           documentName: "doc.md",
           chunks: [],
+          usePlugins: true,
         }),
       ).rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
       await expect(
@@ -368,6 +391,7 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
           datasetId: "ds-1",
           documentName: "doc.md",
           chunks: [],
+          usePlugins: true,
         }),
       ).rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
       await expect(
@@ -377,6 +401,7 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
           documentName: "doc.md",
           chunks: [],
           allowLoopback: true,
+          usePlugins: true,
         }),
       ).rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
 
@@ -389,6 +414,7 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
           documentName: "doc.md",
           chunks: [],
           allowLoopback: true,
+          usePlugins: true,
         }),
       ).rejects.toSatisfy((err: { code?: string; retryable?: boolean; message?: string }) => {
         expect(err.code).toBe("KB_UNAVAILABLE");
@@ -403,6 +429,7 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
           documentName: "doc.md",
           chunks: [],
           allowLoopback: true,
+          usePlugins: true,
         }),
       ).rejects.toMatchObject({ code: "KB_UNAVAILABLE", retryable: true });
       await expect(
@@ -412,6 +439,7 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
           documentName: "doc.md",
           chunks: [],
           allowLoopback: true,
+          usePlugins: true,
         }),
       ).rejects.toMatchObject({ code: "KB_UNAVAILABLE", retryable: true });
       await expect(
@@ -421,6 +449,7 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
           documentName: "doc.md",
           chunks: [],
           allowLoopback: true,
+          usePlugins: true,
         }),
       ).rejects.toMatchObject({ code: "KB_UNAVAILABLE" });
 
@@ -468,12 +497,22 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
       else process.env.APIFORGE_ALLOW_LOOPBACK_PUSH = prevPush;
     }
 
-    // F-05 + F-08: StaticSitePublishPlugin XSS 转义、CSP、previewHtml 校验与越界拒绝
+    // F-05 + F-08 + SEC-02: StaticSitePublishPlugin 默认 fail-closed、XSS 转义、CSP、previewHtml 校验与越界拒绝
     const sitePlugin = new StaticSitePublishPlugin();
+    await expect(
+      sitePlugin.publish({
+        title: "Disabled By Default",
+        outputDir: path.join(tmpDir, "disabled-site"),
+        workdir: tmpDir,
+        chunks: [],
+      }),
+    ).rejects.toMatchObject({ code: "PERMISSION_DENIED" });
+
     const xssSite = await sitePlugin.publish({
       title: `API <script>alert("x")</script> & 'test'`,
       outputDir: path.join(tmpDir, "xss-site"),
       workdir: tmpDir,
+      usePlugins: true,
       chunks: [
         {
           id: "c-<1>",
@@ -498,6 +537,7 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
         outputDir: path.join(tmpDir, "unsafe-site"),
         workdir: tmpDir,
         chunks: [],
+        usePlugins: true,
         previewHtml: `<html><script>alert(1)</script></html>`,
       }),
     ).rejects.toMatchObject({ code: "INVALID_INPUT" });
@@ -507,6 +547,7 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
         outputDir: path.join(tmpDir, "cdn-site"),
         workdir: tmpDir,
         chunks: [],
+        usePlugins: true,
         previewHtml: `<html><link rel="stylesheet" href="https://cdn.example.com/a.css"></html>`,
       }),
     ).rejects.toMatchObject({ code: "INVALID_INPUT" });
@@ -516,6 +557,7 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
         outputDir: path.join(tmpDir, "..", "outside-site"),
         workdir: tmpDir,
         chunks: [],
+        usePlugins: true,
       }),
     ).rejects.toMatchObject({ code: "PERMISSION_DENIED" });
   });

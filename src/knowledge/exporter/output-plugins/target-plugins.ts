@@ -1,7 +1,12 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { WireError, redactSecrets } from "../../../core/exit-codes.js";
-import { validateRemoteHostForSsrf } from "../../../core/network-guard.js";
+import {
+  PinnedResponseSizeError,
+  pinnedHttpRequest,
+  validateRemoteHostForSsrf,
+  type PinnedHttpResponse,
+} from "../../../core/network-guard.js";
 import { assertPluginsEnabled } from "../../../core/plugin-guard.js";
 import { assertWithinWorkdir } from "../../../core/workdir-guard.js";
 import { computeContentHash } from "../../../ir/hash.js";
@@ -46,10 +51,16 @@ function validateDatasetId(datasetId: string): string {
   return trimmed;
 }
 
+interface SafeTargetResolution {
+  readonly url: URL;
+  readonly resolvedAddress: string;
+  readonly resolvedFamily: 4 | 6;
+}
+
 async function assertSafeTargetUrl(
   rawUrl: string,
   options: { readonly allowLoopback?: boolean } = {},
-): Promise<URL> {
+): Promise<SafeTargetResolution> {
   let parsed: URL;
   try {
     parsed = new URL(rawUrl);
@@ -71,48 +82,25 @@ async function assertSafeTargetUrl(
   const allowLoopback =
     options.allowLoopback === true || process.env.APIFORGE_ALLOW_LOOPBACK_PUSH === "1";
   const verdict = await validateRemoteHostForSsrf(parsed.hostname, { allowLoopback });
-  if (!verdict.allowed) {
+  if (!verdict.allowed || !verdict.resolvedAddress || !verdict.resolvedFamily) {
     throw new WireError(
       "PERMISSION_DENIED",
       verdict.reason ?? `Blocked target URL '${redactSecrets(rawUrl)}'`,
     );
   }
-  return parsed;
-}
-
-async function readResponseTextBounded(res: Response, maxBytes: number): Promise<string> {
-  if (!res.body) {
-    return (await res.text()).slice(0, maxBytes);
-  }
-  const reader = res.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (!value) continue;
-      total += value.byteLength;
-      if (total > maxBytes) {
-        await reader.cancel();
-        throw new WireError(
-          "KB_UNAVAILABLE",
-          `Upstream response exceeded maximum allowed size (${maxBytes} bytes)`,
-          { retryable: false },
-        );
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  return Buffer.concat(chunks.map((c) => Buffer.from(c))).toString("utf8");
+  return {
+    url: parsed,
+    resolvedAddress: verdict.resolvedAddress,
+    resolvedFamily: verdict.resolvedFamily,
+  };
 }
 
 async function pushJsonToPlatform(params: {
   readonly pluginId: "dify" | "ragflow";
   readonly label: string;
   readonly endpoint: string;
+  readonly resolvedAddress: string;
+  readonly resolvedFamily: 4 | 6;
   readonly datasetId: string;
   readonly apiToken?: string;
   readonly chunkCount: number;
@@ -120,19 +108,29 @@ async function pushJsonToPlatform(params: {
   readonly body: Record<string, unknown>;
 }): Promise<PlatformPushResult> {
   const extraSecrets = params.apiToken ? [params.apiToken] : [];
-  let res: Response;
+  let res: PinnedHttpResponse;
   try {
-    res = await fetch(params.endpoint, {
+    res = await pinnedHttpRequest({
+      url: new URL(params.endpoint),
+      resolvedAddress: params.resolvedAddress,
+      resolvedFamily: params.resolvedFamily,
       method: "POST",
       headers: {
         "content-type": "application/json",
         ...(params.apiToken ? { authorization: `Bearer ${params.apiToken}` } : {}),
       },
       body: JSON.stringify(params.body),
-      redirect: "error",
+      maxBytes: MAX_PUSH_RESPONSE_BYTES,
       signal: AbortSignal.timeout(params.timeoutMs ?? 15_000),
     });
   } catch (err) {
+    if (err instanceof PinnedResponseSizeError) {
+      throw new WireError(
+        "KB_UNAVAILABLE",
+        `Upstream response exceeded maximum allowed size (${MAX_PUSH_RESPONSE_BYTES} bytes)`,
+        { retryable: false, cause: err },
+      );
+    }
     const isTimeout =
       err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
     const msg = redactSecrets(err instanceof Error ? err.message : String(err), extraSecrets);
@@ -148,8 +146,15 @@ async function pushJsonToPlatform(params: {
     });
   }
 
-  const text = await readResponseTextBounded(res, MAX_PUSH_RESPONSE_BYTES);
-  if (!res.ok) {
+  if (res.status >= 300 && res.status < 400) {
+    throw new WireError(
+      "KB_UNAVAILABLE",
+      `${params.label} push rejected unexpected redirect (HTTP ${res.status})`,
+      { retryable: false },
+    );
+  }
+  const text = Buffer.from(res.body).toString("utf8");
+  if (res.status < 200 || res.status >= 300) {
     const safeExcerpt = redactSecrets(text.slice(0, 200), extraSecrets);
     throw new WireError(
       "KB_UNAVAILABLE",
@@ -207,19 +212,20 @@ export class DifyOutputPlugin {
   public readonly id = "dify" as const;
 
   public async push(options: PlatformPushOptions): Promise<PlatformPushResult> {
-    if (options.usePlugins === false) {
-      assertPluginsEnabled(false, "output-plugin:dify");
-    }
+    assertPluginsEnabled(Boolean(options.usePlugins), "output-plugin:dify");
     const datasetId = validateDatasetId(options.datasetId);
-    const base = await assertSafeTargetUrl(options.baseUrl, {
+    const target = await assertSafeTargetUrl(options.baseUrl, {
       ...(options.allowLoopback !== undefined ? { allowLoopback: options.allowLoopback } : {}),
     });
+    const base = target.url;
     const safeDataset = encodeURIComponent(datasetId);
     const endpoint = `${base.origin}${base.pathname.replace(/\/+$/, "")}/v1/datasets/${safeDataset}/document/create-by-text`;
     return pushJsonToPlatform({
       pluginId: this.id,
       label: "Dify",
       endpoint,
+      resolvedAddress: target.resolvedAddress,
+      resolvedFamily: target.resolvedFamily,
       datasetId,
       ...(options.apiToken !== undefined ? { apiToken: options.apiToken } : {}),
       chunkCount: options.chunks.length,
@@ -246,19 +252,20 @@ export class RagflowOutputPlugin {
   public readonly id = "ragflow" as const;
 
   public async push(options: PlatformPushOptions): Promise<PlatformPushResult> {
-    if (options.usePlugins === false) {
-      assertPluginsEnabled(false, "output-plugin:ragflow");
-    }
+    assertPluginsEnabled(Boolean(options.usePlugins), "output-plugin:ragflow");
     const datasetId = validateDatasetId(options.datasetId);
-    const base = await assertSafeTargetUrl(options.baseUrl, {
+    const target = await assertSafeTargetUrl(options.baseUrl, {
       ...(options.allowLoopback !== undefined ? { allowLoopback: options.allowLoopback } : {}),
     });
+    const base = target.url;
     const safeDataset = encodeURIComponent(datasetId);
     const endpoint = `${base.origin}${base.pathname.replace(/\/+$/, "")}/api/v1/datasets/${safeDataset}/documents`;
     return pushJsonToPlatform({
       pluginId: this.id,
       label: "RAGFlow",
       endpoint,
+      resolvedAddress: target.resolvedAddress,
+      resolvedFamily: target.resolvedFamily,
       datasetId,
       ...(options.apiToken !== undefined ? { apiToken: options.apiToken } : {}),
       chunkCount: options.chunks.length,
@@ -300,9 +307,7 @@ export class StaticSitePublishPlugin {
   public readonly id = "static-site" as const;
 
   public async publish(options: StaticSitePublishOptions): Promise<StaticSitePublishResult> {
-    if (options.usePlugins === false) {
-      assertPluginsEnabled(false, "output-plugin:static-site");
-    }
+    assertPluginsEnabled(Boolean(options.usePlugins), "output-plugin:static-site");
     const safeOut = assertWithinWorkdir(options.workdir, options.outputDir);
     await fs.mkdir(safeOut, { recursive: true });
 

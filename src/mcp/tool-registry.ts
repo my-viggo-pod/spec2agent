@@ -1,4 +1,5 @@
 import { CORE_CLI_TOOL_BY_MCP_NAME } from "../core/cli-tool-catalog.js";
+import { WireError } from "../core/exit-codes.js";
 
 export interface SelfMcpToolSpec {
   readonly name: string;
@@ -267,3 +268,114 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
 export const SELF_MCP_TOOL_BY_NAME: ReadonlyMap<string, SelfMcpToolSpec> = new Map(
   SELF_MCP_TOOLS.map((t) => [t.name, t]),
 );
+
+
+/**
+ * 在进入 CLI 参数转换前对 MCP 工具入参执行严格 inputSchema 运行时校验：
+ * 校验对象类型、拒绝未声明字段、校验必填项、基本类型、数组元素类型及 enum 枚举。
+ */
+export function validateMcpToolArguments(
+  spec: SelfMcpToolSpec,
+  rawArgs: unknown,
+): Record<string, unknown> {
+  if (rawArgs === undefined || rawArgs === null) {
+    rawArgs = {};
+  }
+  if (typeof rawArgs !== "object" || Array.isArray(rawArgs)) {
+    throw new WireError(
+      "INVALID_ARGUMENT",
+      `Tool '${spec.name}' arguments must be a JSON object`,
+    );
+  }
+
+  const args = rawArgs as Record<string, unknown>;
+  const props = spec.inputSchema.properties;
+
+  for (const key of Object.keys(args)) {
+    if (!Object.prototype.hasOwnProperty.call(props, key)) {
+      throw new WireError(
+        "INVALID_ARGUMENT",
+        `Unknown argument '${key}' for MCP tool '${spec.name}'`,
+      );
+    }
+  }
+
+  for (const reqKey of spec.inputSchema.required ?? []) {
+    const val = args[reqKey];
+    if (val === undefined || val === null || (typeof val === "string" && val.trim() === "")) {
+      throw new WireError(
+        "INVALID_ARGUMENT",
+        `Missing required argument '${reqKey}' for MCP tool '${spec.name}'`,
+      );
+    }
+  }
+
+  for (const [key, val] of Object.entries(args)) {
+    if (val === undefined) continue;
+    const schema = props[key];
+    const expectedType = schema?.type;
+
+    if (expectedType === "string") {
+      if (typeof val !== "string") {
+        throw new WireError(
+          "INVALID_ARGUMENT",
+          `Argument '${key}' for MCP tool '${spec.name}' must be a string`,
+        );
+      }
+    } else if (expectedType === "boolean") {
+      if (typeof val !== "boolean") {
+        throw new WireError(
+          "INVALID_ARGUMENT",
+          `Argument '${key}' for MCP tool '${spec.name}' must be a boolean`,
+        );
+      }
+    } else if (expectedType === "integer") {
+      if (typeof val !== "number" || !Number.isInteger(val)) {
+        throw new WireError(
+          "INVALID_ARGUMENT",
+          `Argument '${key}' for MCP tool '${spec.name}' must be an integer`,
+        );
+      }
+    } else if (expectedType === "number") {
+      if (typeof val !== "number" || !Number.isFinite(val)) {
+        throw new WireError(
+          "INVALID_ARGUMENT",
+          `Argument '${key}' for MCP tool '${spec.name}' must be a finite number`,
+        );
+      }
+    } else if (expectedType === "array") {
+      if (!Array.isArray(val)) {
+        throw new WireError(
+          "INVALID_ARGUMENT",
+          `Argument '${key}' for MCP tool '${spec.name}' must be an array`,
+        );
+      }
+      const itemSchema = schema?.items as Record<string, unknown> | undefined;
+      if (itemSchema) {
+        for (const item of val) {
+          if (itemSchema.type === "string" && typeof item !== "string") {
+            throw new WireError(
+              "INVALID_ARGUMENT",
+              `Array item in '${key}' for MCP tool '${spec.name}' must be a string`,
+            );
+          }
+          if (Array.isArray(itemSchema.enum) && !itemSchema.enum.includes(item)) {
+            throw new WireError(
+              "INVALID_ARGUMENT",
+              `Invalid item '${String(item)}' in '${key}' for MCP tool '${spec.name}' (allowed: ${itemSchema.enum.join(", ")})`,
+            );
+          }
+        }
+      }
+    }
+
+    if (Array.isArray(schema?.enum) && !schema.enum.includes(val)) {
+      throw new WireError(
+        "INVALID_ARGUMENT",
+        `Invalid value '${String(val)}' for '${key}' in MCP tool '${spec.name}' (allowed: ${schema.enum.join(", ")})`,
+      );
+    }
+  }
+
+  return args;
+}

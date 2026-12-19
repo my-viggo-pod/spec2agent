@@ -6,7 +6,7 @@ import {
 import { EnvelopeFormatter } from "../core/envelope.js";
 import { WireError } from "../core/exit-codes.js";
 import { CommandDispatcher } from "../dispatcher/command-dispatcher.js";
-import { SELF_MCP_TOOL_BY_NAME, SELF_MCP_TOOLS } from "./tool-registry.js";
+import { SELF_MCP_TOOL_BY_NAME, SELF_MCP_TOOLS, validateMcpToolArguments } from "./tool-registry.js";
 
 export interface SelfMcpServerOptions {
   readonly dispatcher: CommandDispatcher;
@@ -85,7 +85,16 @@ export function createSelfMcpServer(options: SelfMcpServerOptions): Server {
       };
     }
 
-    const args = (req.params.arguments ?? {}) as Record<string, unknown>;
+    let args: Record<string, unknown>;
+    try {
+      args = validateMcpToolArguments(spec, req.params.arguments);
+    } catch (err) {
+      const wireErr = WireError.fromUnknown(err, "INVALID_ARGUMENT");
+      return {
+        isError: true,
+        content: [{ type: "text", text: JSON.stringify(wireErr.toErrorEnvelope()) }],
+      };
+    }
     const argv = spec.toArgv(args);
     const result = await dispatchToolCaptured(options.dispatcher, argv, options.workdir);
 

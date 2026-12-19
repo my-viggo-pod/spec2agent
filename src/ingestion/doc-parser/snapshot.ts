@@ -2,7 +2,12 @@ import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { WireError } from "../../core/exit-codes.js";
-import { validateRemoteHostForSsrf } from "../../core/network-guard.js";
+import {
+  PinnedResponseSizeError,
+  pinnedHttpRequest,
+  validateRemoteHostForSsrf,
+  type PinnedHttpResponse,
+} from "../../core/network-guard.js";
 import { assertWithinWorkdir } from "../../core/workdir-guard.js";
 
 const MAX_PAGE_BYTES = 10 * 1024 * 1024;
@@ -41,37 +46,6 @@ export async function saveSnapshot(workdir: string, bytes: Uint8Array, ext = ".h
   return target;
 }
 
-async function readResponseWithLimit(res: Response, maxBytes: number): Promise<Uint8Array> {
-  if (!res.body) {
-    return new Uint8Array(0);
-  }
-  const reader = res.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (!value) continue;
-      total += value.byteLength;
-      if (total > maxBytes) {
-        await reader.cancel().catch(() => {});
-        throw new WireError("INVALID_INPUT", `Remote page exceeds ${maxBytes} bytes`);
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  const merged = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    merged.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return merged;
-}
-
 /**
  * 抓取远程 HTML（仅 http/https、SSRF 主机/DNS/逐跳重定向拦截、15s 超时、10MiB 流式上限）并留存快照
  */
@@ -91,7 +65,7 @@ export async function fetchRemotePage(
   timer.unref?.();
   try {
     let currentUrl = url;
-    let res: Response | undefined;
+    let res: PinnedHttpResponse | undefined;
     for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
       let parsed: URL;
       try {
@@ -103,7 +77,7 @@ export async function fetchRemotePage(
         throw new WireError("PERMISSION_DENIED", "Redirect to non-http(s) URL rejected");
       }
       const ssrfCheck = await validateRemoteHostForSsrf(parsed.hostname, { allowLoopback });
-      if (!ssrfCheck.allowed) {
+      if (!ssrfCheck.allowed || !ssrfCheck.resolvedAddress || !ssrfCheck.resolvedFamily) {
         throw new WireError(
           "PERMISSION_DENIED",
           `Blocked SSRF remote target '${currentUrl}': ${ssrfCheck.reason ?? "forbidden host"}`,
@@ -111,9 +85,17 @@ export async function fetchRemotePage(
         );
       }
 
-      res = await fetch(currentUrl, { redirect: "manual", signal: controller.signal });
+      res = await pinnedHttpRequest({
+        url: parsed,
+        resolvedAddress: ssrfCheck.resolvedAddress,
+        resolvedFamily: ssrfCheck.resolvedFamily,
+        method: "GET",
+        maxBytes: MAX_PAGE_BYTES,
+        signal: controller.signal,
+      });
       if (res.status >= 300 && res.status < 400) {
-        const location = res.headers.get("location");
+        const rawLoc = res.headers.location;
+        const location = Array.isArray(rawLoc) ? rawLoc[0] : rawLoc;
         if (!location) break;
         if (hop === MAX_REDIRECTS) {
           throw new WireError("PARSE_FAILED", `Too many redirects (>${MAX_REDIRECTS}) fetching ${url}`);
@@ -127,17 +109,15 @@ export async function fetchRemotePage(
     if (!res) {
       throw new WireError("PARSE_FAILED", `No HTTP response received for ${url}`, { retryable: true });
     }
-    if (!res.ok) {
+    if (res.status < 200 || res.status >= 300) {
       throw new WireError("PARSE_FAILED", `Fetch ${currentUrl} failed with HTTP ${res.status}`, { retryable: true });
     }
-    const declared = Number(res.headers.get("content-length") ?? 0);
-    if (Number.isFinite(declared) && declared > MAX_PAGE_BYTES) {
-      throw new WireError("INVALID_INPUT", `Remote page exceeds ${MAX_PAGE_BYTES} bytes`);
-    }
-    const bytes = await readResponseWithLimit(res, MAX_PAGE_BYTES);
-    return { snapshotPath: await saveSnapshot(workdir, bytes), finalUrl: currentUrl };
+    return { snapshotPath: await saveSnapshot(workdir, res.body), finalUrl: currentUrl };
   } catch (err) {
     if (err instanceof WireError) throw err;
+    if (err instanceof PinnedResponseSizeError) {
+      throw new WireError("INVALID_INPUT", `Remote page exceeds ${MAX_PAGE_BYTES} bytes`);
+    }
     throw new WireError(
       "PARSE_FAILED",
       `Fetch ${url} failed: ${err instanceof Error ? err.message : String(err)}`,

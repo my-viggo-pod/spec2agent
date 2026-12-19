@@ -5,7 +5,7 @@ set -euo pipefail
 # 要求 Go >= 1.26.0（通过 GOTOOLCHAIN=auto 自动适配）及 CGO + gcc/g++ 工具链
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
-WEKNORA_DIR="${WEKNORA_DIR:-/root/codespace/source-code/agent-platforms/WeKnora}"
+WEKNORA_DIR="${WEKNORA_DIR:-${REPO_ROOT}/../WeKnora}"
 OUT_BIN="${REPO_ROOT}/.tools/bin/WeKnora-lite"
 
 if [[ ! -f "${WEKNORA_DIR}/go.mod" ]]; then

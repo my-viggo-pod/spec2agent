@@ -1,6 +1,12 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import type { EndpointMockSet, EvalGenerateResult, EvalTarget, MockBundle } from "./types.js";
+import {
+  DEFAULT_PREVIEW_BASE_URL,
+  type EndpointMockSet,
+  type EvalGenerateResult,
+  type EvalTarget,
+  type MockBundle,
+} from "./types.js";
 
 function pyIdent(raw: string): string {
   const cleaned = raw.replace(/[^a-zA-Z0-9_]+/g, "_").replace(/^_+|_+$/g, "").toLowerCase();
@@ -167,7 +173,7 @@ export async function generatePytestSuite(
   const conftestPath = path.join(options.outputDir, "conftest.py");
   await fs.writeFile(
     conftestPath,
-    renderConftest(options.target, options.baseUrl ?? "http://127.0.0.1:4000"),
+    renderConftest(options.target, options.baseUrl ?? DEFAULT_PREVIEW_BASE_URL),
     "utf8",
   );
   files.push(conftestPath);
