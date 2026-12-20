@@ -96,25 +96,23 @@ describe("C16 WeKnora-lite v0.9.1 Delegation, PDF Specialist Guardrail & Dify Ex
     try {
       await driver.ingest(
         {
-          docId: "doc-orders-1",
           domain: "orders",
           sourcePath: "orders.md",
-          contentHash: "sha256:orders1",
-          content: "# Orders API\n\nPOST /v1/orders creates a new checkout order with idempotency key.",
+          rawContent: "# Orders API\n\nPOST /v1/orders creates a new checkout order with idempotency key.",
+          processConfig: {},
         },
-        chunker,
         embedding,
+        chunker,
       );
       await driver.ingest(
         {
-          docId: "doc-payments-1",
           domain: "payments",
           sourcePath: "payments.md",
-          contentHash: "sha256:payments1",
-          content: "# Payments API\n\nPOST /v1/refunds refunds a settled payment transaction.",
+          rawContent: "# Payments API\n\nPOST /v1/refunds refunds a settled payment transaction.",
+          processConfig: {},
         },
-        chunker,
         embedding,
+        chunker,
       );
 
       const server = await startDifyExternalKbServer({
