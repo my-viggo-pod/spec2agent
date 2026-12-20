@@ -28,7 +28,7 @@ function catalogDescription(mcpToolName: string): string {
 }
 
 /**
- * ApiForge 自身 MCP Server 完整 8 工具注册表（严格 1:1 映射 CLI 命令，与 CORE_CLI_TOOL_CATALOG 共享单一真值）
+ * ApiForge 自身 MCP Server 完整 11 工具注册表（严格 1:1 映射 CLI 命令，与 CORE_CLI_TOOL_CATALOG 共享单一真值）
  */
 export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
   {
@@ -120,6 +120,46 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
     },
   },
   {
+    name: "apiforge_ingest",
+    cliCommand: "ingest",
+    description: catalogDescription("apiforge_ingest"),
+    inputSchema: {
+      type: "object",
+      properties: {
+        source: { type: "string", description: "Source document/spec path inside workdir" },
+        domain: { type: "string", enum: ["api", "design", "intel"] },
+        chunkTypes: { type: "array", items: { type: "string" } },
+        embedding: { type: "string" },
+        embeddingUrl: { type: "string" },
+        embeddingEngine: { type: "string", enum: ["auto", "noop", "loopback", "local-onnx"] },
+        chunker: { type: "string", enum: ["adaptive", "module"] },
+        reparse: { type: "string", description: "Existing docId to reparse" },
+        driver: { type: "string", enum: ["auto", "weknora-lite", "local-sqlite"] },
+        db: { type: "string" },
+        recallDataset: { type: "string" },
+        parentChild: { type: "boolean" },
+      },
+    },
+    toArgv: (a) => {
+      const argv = ["ingest"];
+      pushOpt(argv, "--source", a.source);
+      pushOpt(argv, "--domain", a.domain);
+      if (Array.isArray(a.chunkTypes) && a.chunkTypes.length > 0) {
+        argv.push(`--chunk-types=${a.chunkTypes.map(String).join(",")}`);
+      }
+      pushOpt(argv, "--embedding", a.embedding);
+      pushOpt(argv, "--embedding-url", a.embeddingUrl);
+      pushOpt(argv, "--embedding-engine", a.embeddingEngine);
+      pushOpt(argv, "--chunker", a.chunker);
+      pushOpt(argv, "--reparse", a.reparse);
+      pushOpt(argv, "--driver", a.driver);
+      pushOpt(argv, "--db", a.db);
+      pushOpt(argv, "--recall-dataset", a.recallDataset);
+      pushBool(argv, "--parent-child", a.parentChild);
+      return argv;
+    },
+  },
+  {
     name: "apiforge_kb_query",
     cliCommand: "kb query",
     description: catalogDescription("apiforge_kb_query"),
@@ -149,6 +189,66 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
       pushOpt(argv, "--db", a.db);
       pushOpt(argv, "--embedding-engine", a.embeddingEngine);
       pushOpt(argv, "--retrieval", a.retrieval);
+      return argv;
+    },
+  },
+  {
+    name: "apiforge_kb_sync",
+    cliCommand: "kb sync",
+    description: catalogDescription("apiforge_kb_sync"),
+    inputSchema: {
+      type: "object",
+      required: ["target"],
+      properties: {
+        target: { type: "string", description: "Target directory inside workdir" },
+        domain: { type: "string", enum: ["api", "design", "intel"] },
+        since: { type: "string", description: "Optional incremental sync cursor" },
+        driver: { type: "string", enum: ["auto", "weknora-lite", "local-sqlite"] },
+        db: { type: "string" },
+      },
+    },
+    toArgv: (a) => {
+      const argv = ["kb", "sync"];
+      pushOpt(argv, "--target", a.target);
+      pushOpt(argv, "--domain", a.domain);
+      pushOpt(argv, "--since", a.since);
+      pushOpt(argv, "--driver", a.driver);
+      pushOpt(argv, "--db", a.db);
+      return argv;
+    },
+  },
+  {
+    name: "apiforge_kb_recall_test",
+    cliCommand: "kb recall-test",
+    description: catalogDescription("apiforge_kb_recall_test"),
+    inputSchema: {
+      type: "object",
+      required: ["dataset"],
+      properties: {
+        dataset: { type: "string", description: "QA dataset JSONL path inside workdir" },
+        domain: { type: "string", enum: ["api", "design", "intel"] },
+        topK: { type: "integer" },
+        driver: { type: "string", enum: ["auto", "weknora-lite", "local-sqlite"] },
+        db: { type: "string" },
+        embedding: { type: "string" },
+        embeddingUrl: { type: "string" },
+        embeddingEngine: { type: "string", enum: ["auto", "noop", "loopback", "local-onnx"] },
+        chunker: { type: "string", enum: ["adaptive", "module"] },
+        withAttribution: { type: "boolean" },
+      },
+    },
+    toArgv: (a) => {
+      const argv = ["kb", "recall-test"];
+      pushOpt(argv, "--dataset", a.dataset);
+      pushOpt(argv, "--domain", a.domain);
+      pushOpt(argv, "--top-k", a.topK);
+      pushOpt(argv, "--driver", a.driver);
+      pushOpt(argv, "--db", a.db);
+      pushOpt(argv, "--embedding", a.embedding);
+      pushOpt(argv, "--embedding-url", a.embeddingUrl);
+      pushOpt(argv, "--embedding-engine", a.embeddingEngine);
+      pushOpt(argv, "--chunker", a.chunker);
+      pushBool(argv, "--with-attribution", a.withAttribution);
       return argv;
     },
   },
@@ -242,8 +342,9 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
         template: { type: "string", enum: ["anthropic", "enterprise"] },
         clients: {
           type: "array",
-          items: { type: "string", enum: ["claude", "dify", "cline", "continue", "vscode", "all"] },
+          items: { type: "string", enum: ["claude", "vscode", "cursor", "codex", "dify", "all"] },
         },
+        mcpGenerator: { type: "string", enum: ["builtin", "openapi-mcp-generator"] },
         skill: { type: "boolean" },
         mcp: { type: "boolean" },
       },
@@ -258,6 +359,7 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
       if (Array.isArray(a.clients) && a.clients.length > 0) {
         argv.push(`--clients=${a.clients.map(String).join(",")}`);
       }
+      pushOpt(argv, "--mcp-generator", a.mcpGenerator);
       pushBool(argv, "--skill", a.skill);
       pushBool(argv, "--mcp", a.mcp);
       return argv;
@@ -269,6 +371,21 @@ export const SELF_MCP_TOOL_BY_NAME: ReadonlyMap<string, SelfMcpToolSpec> = new M
   SELF_MCP_TOOLS.map((t) => [t.name, t]),
 );
 
+export function searchSelfMcpTools(
+  query?: string,
+  limit = SELF_MCP_TOOLS.length,
+): readonly SelfMcpToolSpec[] {
+  const maxItems = Number.isInteger(limit) && limit > 0 ? limit : SELF_MCP_TOOLS.length;
+  const trimmed = query?.trim().toLowerCase() ?? "";
+  if (!trimmed) {
+    return SELF_MCP_TOOLS.slice(0, maxItems);
+  }
+  const tokens = trimmed.split(/\s+/).filter(Boolean);
+  return SELF_MCP_TOOLS.filter((tool) => {
+    const haystack = `${tool.name} ${tool.cliCommand} ${tool.description}`.toLowerCase();
+    return tokens.every((tok) => haystack.includes(tok));
+  }).slice(0, maxItems);
+}
 
 /**
  * 在进入 CLI 参数转换前对 MCP 工具入参执行严格 inputSchema 运行时校验：

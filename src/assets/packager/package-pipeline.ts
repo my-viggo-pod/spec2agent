@@ -15,9 +15,12 @@ import {
   buildMcpServerConfigArtifact,
   buildSkillsBatchManifest,
 } from "./mcp-bundle-builder.js";
+import { runOpenApiMcpGenerator } from "./openapi-mcp-gen-adapter.js";
 import { extractToolsFromApiSpec } from "./openapi-tool-extractor.js";
 import { slugifyApiName } from "./tool-name-normalizer.js";
 import type {
+  ExternalMcpGeneratorSummary,
+  McpGeneratorKind,
   PackageRequest,
   PackageResult,
   PackagedArtifactDigest,
@@ -70,13 +73,14 @@ function resolveDefaultBaseUrl(spec: ApiSpecIR, overrideUrl?: string): string {
 }
 
 /**
- * 执行 F4 Skill/MCP 本地自动封装管线（零外部 LLM 与网络依赖）
+ * 执行 F4 Skill/MCP 本地自动封装管线（零外部 LLM 与网络依赖，支持 builtin 或上游 openapi-mcp-generator v5）
  */
 export async function runPackagePipeline(
   req: PackageRequest,
 ): Promise<PackageResult> {
   const safeInput = assertWithinWorkdir(req.workdir, req.inputPath);
   const safeOutDir = assertWithinWorkdir(req.workdir, req.outputDir);
+  const mcpGenerator: McpGeneratorKind = req.mcpGenerator ?? "builtin";
 
   let rawText: string;
   try {
@@ -98,6 +102,7 @@ export async function runPackagePipeline(
   let mcpFileRel: string | undefined;
   let skillMdContent: string | undefined;
   let mcpArtifactObj: ReturnType<typeof buildMcpServerConfigArtifact> | undefined;
+  let externalMcpServer: ExternalMcpGeneratorSummary | undefined;
 
   if (req.emitSkill) {
     const skillMd = strategy.renderSkillMarkdown({
@@ -128,6 +133,24 @@ export async function runPackagePipeline(
       baseUrl,
       tools,
     });
+  }
+
+  if (req.emitMcp && mcpGenerator === "openapi-mcp-generator") {
+    const extOutDir = assertWithinWorkdir(safeOutDir, path.join(safeOutDir, "mcp-server-ts"));
+    const extRes = await runOpenApiMcpGenerator({
+      inputPath: safeInput,
+      outputDir: extOutDir,
+      workdir: req.workdir,
+      serverName: slug,
+      baseUrl,
+      ...(req.mcpGeneratorCommand ? { command: req.mcpGeneratorCommand } : {}),
+    });
+    externalMcpServer = {
+      generator: extRes.generator,
+      outputDir: extRes.outputDir,
+      serverName: extRes.serverName,
+      generatedFiles: extRes.generatedFiles,
+    };
   }
 
   if (req.emitMcp && mcpArtifactObj) {
@@ -163,7 +186,7 @@ export async function runPackagePipeline(
     });
   }
 
-  // O06 C4：多 AI 客户端一键导入清单（dify / cline / continue / vscode）
+  // Tier-1 大平台一键导入清单（claude / vscode / cursor / codex / dify）
   const clientManifests: ClientManifestFile[] =
     req.clients && req.clients.length > 0 && mcpArtifactObj
       ? buildClientImportManifests({
@@ -200,9 +223,11 @@ export async function runPackagePipeline(
     outputDir: safeOutDir,
     slug,
     strategyId: strategy.id,
+    mcpGenerator,
     toolCount: tools.length,
     tools,
     artifacts,
     parity,
+    ...(externalMcpServer ? { externalMcpServer } : {}),
   };
 }

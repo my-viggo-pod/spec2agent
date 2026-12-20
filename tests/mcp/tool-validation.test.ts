@@ -11,8 +11,8 @@ describe("mcp/tool-registry argument validation", () => {
   const parseSpec = SELF_MCP_TOOL_BY_NAME.get("apiforge_parse")!;
   const genEvalSpec = SELF_MCP_TOOL_BY_NAME.get("apiforge_gen_eval")!;
 
-  it("registers all 8 MCP tools with object inputSchema", () => {
-    expect(SELF_MCP_TOOLS).toHaveLength(8);
+  it("registers all 11 MCP tools with object inputSchema", () => {
+    expect(SELF_MCP_TOOLS).toHaveLength(11);
     for (const tool of SELF_MCP_TOOLS) {
       expect(tool.inputSchema.type).toBe("object");
     }

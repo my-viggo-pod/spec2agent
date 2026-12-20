@@ -912,17 +912,17 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
       "--input",
       specPath,
       "--clients",
-      "dify,cline",
+      "dify,cursor",
       "--output",
       subsetDir,
       "--json",
     ]);
     expect(subsetCli.code).toBe(0);
-    const clineJson = JSON.parse(
-      await fs.readFile(path.join(subsetDir, "cline-mcp-settings.json"), "utf8"),
-    ) as { mcpServers: Record<string, { command: string; autoApprove: string[] }> };
-    expect(clineJson.mcpServers["hardening-api"]?.command).toBe("api-forge");
-    expect(clineJson.mcpServers["hardening-api"]?.autoApprove).toEqual([]);
+    const cursorJson = JSON.parse(
+      await fs.readFile(path.join(subsetDir, "cursor-mcp.json"), "utf8"),
+    ) as { mcpServers: Record<string, { command: string; args: string[] }> };
+    expect(cursorJson.mcpServers["hardening-api"]?.command).toBe("api-forge");
+    expect(Array.isArray(cursorJson.mcpServers["hardening-api"]?.args)).toBe(true);
     await expect(fs.stat(path.join(subsetDir, "vscode-mcp.json"))).rejects.toThrow();
 
     // verifySkillMcpParity 检出 missingInMcp 与 clientMismatches

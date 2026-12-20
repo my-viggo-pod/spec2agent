@@ -512,9 +512,9 @@ describe("TC-23 Optional Wave O3 / O06 — Input Plugins, Output Targets & Clien
       "mcp-server.json",
       "skills-batch.json",
       "dify-tool-provider.json",
-      "cline-mcp-settings.json",
-      "continue-config.json",
       "vscode-mcp.json",
+      "cursor-mcp.json",
+      "codex-mcp.json",
     ]) {
       const text = await fs.readFile(path.join(outDir, fname), "utf8");
       expect(text.length).toBeGreaterThan(20);

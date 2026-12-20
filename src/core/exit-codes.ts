@@ -12,6 +12,7 @@ export type ErrorCode =
   | "PARSE_FAILED"
   | "KB_UNAVAILABLE"
   | "LLM_UNAVAILABLE"
+  | "DEPENDENCY_MISSING"
   | "GATE_BLOCKED"
   | "WORKER_TIMEOUT"
   | "AUTH_REQUIRED"
@@ -93,7 +94,7 @@ const CANONICAL_EXIT_CODES: readonly ExitCodeEntry[] = [
   {
     exitCode: 5,
     code: "LLM_UNAVAILABLE",
-    aliases: [],
+    aliases: ["DEPENDENCY_MISSING"],
     retryable: true,
     risk: "medium",
     description: "No LLM provider is configured or all registered providers failed.",

@@ -179,29 +179,32 @@ describe("TC-02 Python/Go AST & Non-Native Graph Fallback", () => {
     );
 
     const mcpServerScript = path.join(tmp, "mock-cbm-rust.mjs");
-    const sdkPath = path.join(REPO_ROOT, "node_modules/@modelcontextprotocol/sdk/dist/esm/server/index.js");
-    const stdioPath = path.join(REPO_ROOT, "node_modules/@modelcontextprotocol/sdk/dist/esm/server/stdio.js");
-    const typesPath = path.join(REPO_ROOT, "node_modules/@modelcontextprotocol/sdk/dist/esm/types.js");
+    const serverModUrl = import.meta.resolve("@modelcontextprotocol/server");
+    const stdioModUrl = import.meta.resolve("@modelcontextprotocol/server/stdio");
+    const projectsOut = `projects: 1  (cols: name root_path branch)\n  rust-svc ${rustDir} main\n`;
+    const handlesOut = 'rows: 1  (cols: r.name r.method r.path h.name h.qualified_name h.file_path h.start_line)\n  items GET /api/items list_items main.rs.list_items main.rs "1"\n';
 
     await fs.writeFile(
       mcpServerScript,
       [
-        `import { Server } from ${JSON.stringify(sdkPath)};`,
-        `import { StdioServerTransport } from ${JSON.stringify(stdioPath)};`,
-        `import { CallToolRequestSchema, ListToolsRequestSchema } from ${JSON.stringify(typesPath)};`,
-        "const server = new Server({ name: 'mock-cbm-rs', version: '0.1.0' }, { capabilities: { tools: {} } });",
-        "server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: [] }));",
-        "server.setRequestHandler(CallToolRequestSchema, async (req) => {",
-        "  const { name, arguments: args = {} } = req.params;",
-        "  if (name === 'list_projects') {",
-        `    return { content: [{ type: 'text', text: 'projects: 1  (cols: name root_path branch)\\n  rust-svc ' + ${JSON.stringify(rustDir)} + ' main\\n' }] };`,
-        "  }",
-        "  if (name === 'query_graph' && String(args.query || '').includes('HANDLES')) {",
-        "    return { content: [{ type: 'text', text: 'rows: 1  (cols: r.name r.method r.path h.name h.qualified_name h.file_path h.start_line)\\n  items GET /api/items list_items main.rs.list_items main.rs \"1\"\\n' }] };",
-        "  }",
-        "  return { content: [{ type: 'text', text: 'rows: 0\\n' }] };",
+        `import { McpServer, fromJsonSchema } from ${JSON.stringify(serverModUrl)};`,
+        `import { serveStdio } from ${JSON.stringify(stdioModUrl)};`,
+        "const anyObj = () => fromJsonSchema({ type: 'object', properties: { query: { type: 'string' }, project: { type: 'string' }, repo_path: { type: 'string' }, function_name: { type: 'string' }, direction: { type: 'string' }, depth: { type: 'integer' } }, additionalProperties: true });",
+        "await serveStdio(() => {",
+        "  const server = new McpServer({ name: 'mock-cbm-rs', version: '0.1.0' });",
+        "  server.registerTool('list_projects', { inputSchema: anyObj() }, async () => ({",
+        `    content: [{ type: 'text', text: ${JSON.stringify(projectsOut)} }],`,
+        "  }));",
+        "  server.registerTool('query_graph', { inputSchema: anyObj() }, async (args = {}) => {",
+        "    if (String(args.query || '').includes('HANDLES')) {",
+        `      return { content: [{ type: 'text', text: ${JSON.stringify(handlesOut)} }] };`,
+        "    }",
+        `    return { content: [{ type: 'text', text: ${JSON.stringify("rows: 0\n")} }] };`,
+        "  });",
+        "  server.registerTool('index_repository', { inputSchema: anyObj() }, async () => ({ content: [{ type: 'text', text: 'ok' }] }));",
+        `  server.registerTool('trace_path', { inputSchema: anyObj() }, async () => ({ content: [{ type: 'text', text: ${JSON.stringify("rows: 0\n")} }] }));`,
+        "  return server;",
         "});",
-        "await server.connect(new StdioServerTransport());",
       ].join("\n"),
       "utf8",
     );

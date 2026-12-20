@@ -1,5 +1,5 @@
 /**
- * ApiForge 核心 8 项业务 CLI Skill / Self-MCP Tool 单一真值元数据目录（零运行时依赖）
+ * ApiForge 核心 11 项业务 CLI Skill / Self-MCP Tool 单一真值元数据目录（零运行时依赖）
  */
 export interface EmbeddedCliSkillDescriptor {
   readonly id: string;
@@ -31,11 +31,32 @@ export const CORE_CLI_TOOL_CATALOG: readonly EmbeddedCliSkillDescriptor[] = [
       "Chunk and export API/document artifacts into ChromaDB and/or JSONL RAG bundles offline",
   },
   {
+    id: "apiforge-ingest",
+    cliCommand: "ingest",
+    mcpToolName: "apiforge_ingest",
+    description:
+      "Ingest API specs, docs, or code artifacts into a domain-isolated local knowledge base with incremental deduplication",
+  },
+  {
     id: "apiforge-kb-query",
     cliCommand: "kb query",
     mcpToolName: "apiforge_kb_query",
     description:
       "Query a domain-isolated local knowledge base using weighted RRF, planned retrieval, or in-memory BM25 fallback",
+  },
+  {
+    id: "apiforge-kb-sync",
+    cliCommand: "kb sync",
+    mcpToolName: "apiforge_kb_sync",
+    description:
+      "Synchronize domain knowledge base increments to a local directory with cursor tracking",
+  },
+  {
+    id: "apiforge-kb-recall-test",
+    cliCommand: "kb recall-test",
+    mcpToolName: "apiforge_kb_recall_test",
+    description:
+      "Evaluate knowledge base recall quality (HitRate, MRR, NDCG@10) with OHR-Bench cascade attribution",
   },
   {
     id: "apiforge-gen-mock",
@@ -63,7 +84,7 @@ export const CORE_CLI_TOOL_CATALOG: readonly EmbeddedCliSkillDescriptor[] = [
     cliCommand: "package",
     mcpToolName: "apiforge_package",
     description:
-      "Package target OpenAPI 3.0.3 into SKILL.md, mcp-server.json, skills-batch.json, and multi-client import manifests offline",
+      "Package target OpenAPI 3.0.3 into SKILL.md, mcp-server.json, skills-batch.json, executable MCP servers, and Tier-1 client manifests offline",
   },
 ];
 

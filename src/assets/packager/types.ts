@@ -1,7 +1,9 @@
 import type { ApiSpecIR } from "../../ir/api-spec-ir.js";
 
-export const SUPPORTED_AI_CLIENTS = ["claude", "dify", "cline", "continue", "vscode"] as const;
+export const SUPPORTED_AI_CLIENTS = ["claude", "vscode", "cursor", "codex", "dify"] as const;
 export type AiClientTarget = (typeof SUPPORTED_AI_CLIENTS)[number];
+
+export type McpGeneratorKind = "builtin" | "openapi-mcp-generator";
 
 export interface SkillMcpParityReport {
   readonly ok: boolean;
@@ -109,6 +111,8 @@ export interface PackageRequest {
   readonly baseUrl?: string;
   readonly strategy?: SkillTemplateStrategy;
   readonly clients?: readonly AiClientTarget[];
+  readonly mcpGenerator?: McpGeneratorKind;
+  readonly mcpGeneratorCommand?: string;
 }
 
 export interface PackagedArtifactDigest {
@@ -118,13 +122,22 @@ export interface PackagedArtifactDigest {
   readonly bytes: number;
 }
 
+export interface ExternalMcpGeneratorSummary {
+  readonly generator: "openapi-mcp-generator";
+  readonly outputDir: string;
+  readonly serverName: string;
+  readonly generatedFiles: readonly string[];
+}
+
 export interface PackageResult {
   readonly inputPath: string;
   readonly outputDir: string;
   readonly slug: string;
   readonly strategyId: string;
+  readonly mcpGenerator: McpGeneratorKind;
   readonly toolCount: number;
   readonly tools: readonly PackagedToolSpec[];
   readonly artifacts: readonly PackagedArtifactDigest[];
   readonly parity?: SkillMcpParityReport;
+  readonly externalMcpServer?: ExternalMcpGeneratorSummary;
 }
