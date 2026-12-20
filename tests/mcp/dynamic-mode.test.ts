@@ -1,8 +1,7 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { Client } from "@modelcontextprotocol/client";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/client/streamableHttp";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { afterEach, describe, expect, it } from "vitest";
 import { createDefaultDispatcher } from "../../src/cli/main.js";
 import { DYNAMIC_MCP_META_TOOL_NAMES } from "../../src/mcp/self-mcp-server.js";
