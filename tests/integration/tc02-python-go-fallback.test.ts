@@ -195,7 +195,7 @@ describe("TC-02 Python/Go AST & Non-Native Graph Fallback", () => {
         "  }));",
         "  server.registerTool('query_graph', { inputSchema: anyObj() }, async (args = {}) => {",
         "    if (String(args.query || '').includes('HANDLES')) {",
-        '      return { content: [{ type: 'text', text: 'rows: 1  (cols: r.name r.method r.path h.name h.qualified_name h.file_path h.start_line)\n  items GET /api/items list_items main.rs.list_items main.rs "1"\n' }] };',
+      `      return { content: [{ type: 'text', text: ${JSON.stringify('rows: 1  (cols: r.name r.method r.path h.name h.qualified_name h.file_path h.start_line)\n  items GET /api/items list_items main.rs.list_items main.rs "1"\n')} }] };`,
         "    }",
         "    return { content: [{ type: 'text', text: 'rows: 0\n' }] };",
         "  });",

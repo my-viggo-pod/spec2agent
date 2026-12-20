@@ -70,7 +70,7 @@ describe("TC-02 TypeScript/JS Code Intelligence & Spec-Code Parity", () => {
         "  server.registerTool('query_graph', { inputSchema: anyObj() }, async (args = {}) => {",
         "    const q = String(args.query || '');",
         "    if (q.includes('HANDLES')) {",
-        '      return { content: [{ type: 'text', text: 'rows: 1  (cols: r.name r.method r.path h.name h.qualified_name h.file_path h.start_line)\n  orders POST /v1/orders createOrder orders.ts.createOrder orders.ts "8"\n' }] };',
+      `      return { content: [{ type: 'text', text: ${JSON.stringify('rows: 1  (cols: r.name r.method r.path h.name h.qualified_name h.file_path h.start_line)\n  orders POST /v1/orders createOrder orders.ts.createOrder orders.ts "8"\n')} }] };`,
         "    }",
         "    if (q.includes('HTTP_CALLS')) {",
         "      return { content: [{ type: 'text', text: 'rows: 1  (cols: a.qualified_name a.name b.qualified_name b.name e.method e.url)\n  orders.ts.createOrder createOrder inventory.reserve reserve POST /internal/reserve\n' }] };",
