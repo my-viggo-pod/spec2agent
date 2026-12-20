@@ -1,6 +1,7 @@
 import fsSync from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import type { ApiSpecIR, ApiSpecOperation, ApiSpecSourceKind } from "../ir/api-spec-ir.js";
 import { computeContentHash } from "../ir/hash.js";
 import { buildOfflinePreviewHtml, resolveLocalizedText } from "./preview-builder.js";
@@ -75,18 +76,58 @@ const HTTP_METHODS = [
 
 let cachedAssets: FusionHtmlAssets | null | undefined;
 
-function readPackageFile(pkgName: string, relPaths: readonly string[]): string | undefined {
+function resolvePackageDir(pkgName: string): string | undefined {
+  // 1. Try resolving package.json directly when exported
   try {
-    const pkgJsonPath = require.resolve(`${pkgName}/package.json`);
-    const pkgDir = path.dirname(pkgJsonPath);
-    for (const rel of relPaths) {
-      const full = path.join(pkgDir, rel);
-      if (fsSync.existsSync(full)) {
-        return fsSync.readFileSync(full, "utf8");
+    return path.dirname(require.resolve(`${pkgName}/package.json`));
+  } catch {
+    // Fallback when package.json is not listed in package exports
+  }
+  // 2. Try resolving main entry and walking up to package root
+  try {
+    let dir = path.dirname(require.resolve(pkgName));
+    for (let i = 0; i < 6; i += 1) {
+      const candidate = path.join(dir, "package.json");
+      if (fsSync.existsSync(candidate)) {
+        try {
+          const parsed = JSON.parse(fsSync.readFileSync(candidate, "utf8")) as { name?: string };
+          if (parsed.name === pkgName) return dir;
+        } catch {
+          // ignore malformed package.json
+        }
       }
+      const parent = path.dirname(dir);
+      if (parent === dir) break;
+      dir = parent;
     }
   } catch {
-    // Package not installed or not resolvable; caller handles fallback cleanly.
+    // Fallback to walking node_modules upward from current module and cwd
+  }
+  // 3. Walk up from module directory and process.cwd() for node_modules/<pkgName>
+  const startDirs = [path.dirname(fileURLToPath(import.meta.url)), process.cwd()];
+  for (const start of startDirs) {
+    let dir = start;
+    for (let i = 0; i < 8; i += 1) {
+      const candidate = path.join(dir, "node_modules", pkgName);
+      if (fsSync.existsSync(path.join(candidate, "package.json"))) {
+        return candidate;
+      }
+      const parent = path.dirname(dir);
+      if (parent === dir) break;
+      dir = parent;
+    }
+  }
+  return undefined;
+}
+
+function readPackageFile(pkgName: string, relPaths: readonly string[]): string | undefined {
+  const pkgDir = resolvePackageDir(pkgName);
+  if (!pkgDir) return undefined;
+  for (const rel of relPaths) {
+    const full = path.join(pkgDir, rel);
+    if (fsSync.existsSync(full)) {
+      return fsSync.readFileSync(full, "utf8");
+    }
   }
   return undefined;
 }
