@@ -96,8 +96,8 @@ describe("C16 WeKnora-lite v0.9.1 Delegation, PDF Specialist Guardrail & Dify Ex
     try {
       await driver.ingest(
         {
-          domain: "orders",
-          sourcePath: "orders.md",
+          domain: "api",
+          sourcePath: path.join(tmp, "orders.md"),
           rawContent: "# Orders API\n\nPOST /v1/orders creates a new checkout order with idempotency key.",
           processConfig: {},
         },
@@ -106,8 +106,8 @@ describe("C16 WeKnora-lite v0.9.1 Delegation, PDF Specialist Guardrail & Dify Ex
       );
       await driver.ingest(
         {
-          domain: "payments",
-          sourcePath: "payments.md",
+          domain: "design",
+          sourcePath: path.join(tmp, "payments.md"),
           rawContent: "# Payments API\n\nPOST /v1/refunds refunds a settled payment transaction.",
           processConfig: {},
         },
@@ -133,7 +133,7 @@ describe("C16 WeKnora-lite v0.9.1 Delegation, PDF Specialist Guardrail & Dify Ex
         const unauth = await fetch(`${server.url}/retrieval`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ knowledge_id: "orders", query: "checkout" }),
+          body: JSON.stringify({ knowledge_id: "api", query: "checkout" }),
         });
         expect(unauth.status).toBe(401);
         const unauthJson = (await unauth.json()) as { error_code: number };
@@ -147,7 +147,7 @@ describe("C16 WeKnora-lite v0.9.1 Delegation, PDF Specialist Guardrail & Dify Ex
             Authorization: "Bearer secret-dify-token",
           },
           body: JSON.stringify({
-            knowledge_id: "orders",
+            knowledge_id: "api",
             query: "checkout order",
             retrieval_setting: { top_k: 5, score_threshold: 0 },
           }),
@@ -157,7 +157,7 @@ describe("C16 WeKnora-lite v0.9.1 Delegation, PDF Specialist Guardrail & Dify Ex
           records: Array<{ content: string; score: number; title: string; metadata: { domain: string } }>;
         };
         expect(okJson.records.length).toBeGreaterThan(0);
-        expect(okJson.records.every((r) => r.metadata.domain === "orders")).toBe(true);
+        expect(okJson.records.every((r) => r.metadata.domain === "api")).toBe(true);
         expect(okJson.records[0]!.content.toLowerCase()).toContain("order");
 
         // 4. High score_threshold filters out low-score hits cleanly
@@ -168,7 +168,7 @@ describe("C16 WeKnora-lite v0.9.1 Delegation, PDF Specialist Guardrail & Dify Ex
             Authorization: "Bearer secret-dify-token",
           },
           body: JSON.stringify({
-            knowledge_id: "orders",
+            knowledge_id: "api",
             query: "checkout order",
             retrieval_setting: { top_k: 5, score_threshold: 999 },
           }),

@@ -175,8 +175,11 @@ export async function startDifyExternalKbServer(
 
         sendJson(res, 200, { records });
       } catch (err) {
-        sendJson(res, 500, {
-          error_code: 2001,
+        const isClientErr =
+          err instanceof WireError &&
+          (err.code === "INVALID_ARGUMENT" || err.code === "INVALID_INPUT");
+        sendJson(res, isClientErr ? 400 : 500, {
+          error_code: isClientErr ? 1001 : 2001,
           error_msg: err instanceof Error ? err.message : String(err),
         });
       }
