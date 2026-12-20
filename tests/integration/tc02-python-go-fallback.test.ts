@@ -181,6 +181,8 @@ describe("TC-02 Python/Go AST & Non-Native Graph Fallback", () => {
     const mcpServerScript = path.join(tmp, "mock-cbm-rust.mjs");
     const serverModUrl = import.meta.resolve("@modelcontextprotocol/server");
     const stdioModUrl = import.meta.resolve("@modelcontextprotocol/server/stdio");
+    const projectsOut = `projects: 1  (cols: name root_path branch)\n  rust-svc ${rustDir} main\n`;
+    const handlesOut = 'rows: 1  (cols: r.name r.method r.path h.name h.qualified_name h.file_path h.start_line)\n  items GET /api/items list_items main.rs.list_items main.rs "1"\n';
 
     await fs.writeFile(
       mcpServerScript,
@@ -188,19 +190,19 @@ describe("TC-02 Python/Go AST & Non-Native Graph Fallback", () => {
         `import { McpServer, fromJsonSchema } from ${JSON.stringify(serverModUrl)};`,
         `import { serveStdio } from ${JSON.stringify(stdioModUrl)};`,
         "const anyObj = () => fromJsonSchema({ type: 'object', properties: { query: { type: 'string' }, project: { type: 'string' }, repo_path: { type: 'string' }, function_name: { type: 'string' }, direction: { type: 'string' }, depth: { type: 'integer' } }, additionalProperties: true });",
-        "process.stdin.resume();\nawait serveStdio(() => {",
+        "await serveStdio(() => {",
         "  const server = new McpServer({ name: 'mock-cbm-rs', version: '0.1.0' });",
         "  server.registerTool('list_projects', { inputSchema: anyObj() }, async () => ({",
-        `    content: [{ type: 'text', text: 'projects: 1  (cols: name root_path branch)\n  rust-svc ' + ${JSON.stringify(rustDir)} + ' main\n' }],`,
+        `    content: [{ type: 'text', text: ${JSON.stringify(projectsOut)} }],`,
         "  }));",
         "  server.registerTool('query_graph', { inputSchema: anyObj() }, async (args = {}) => {",
         "    if (String(args.query || '').includes('HANDLES')) {",
-      `      return { content: [{ type: 'text', text: ${JSON.stringify('rows: 1  (cols: r.name r.method r.path h.name h.qualified_name h.file_path h.start_line)\n  items GET /api/items list_items main.rs.list_items main.rs "1"\n')} }] };`,
+        `      return { content: [{ type: 'text', text: ${JSON.stringify(handlesOut)} }] };`,
         "    }",
-        "    return { content: [{ type: 'text', text: 'rows: 0\n' }] };",
+        `    return { content: [{ type: 'text', text: ${JSON.stringify("rows: 0\n")} }] };`,
         "  });",
         "  server.registerTool('index_repository', { inputSchema: anyObj() }, async () => ({ content: [{ type: 'text', text: 'ok' }] }));",
-        "  server.registerTool('trace_path', { inputSchema: anyObj() }, async () => ({ content: [{ type: 'text', text: 'rows: 0\n' }] }));",
+        `  server.registerTool('trace_path', { inputSchema: anyObj() }, async () => ({ content: [{ type: 'text', text: ${JSON.stringify("rows: 0\n")} }] }));`,
         "  return server;",
         "});",
       ].join("\n"),
