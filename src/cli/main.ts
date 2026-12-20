@@ -9,6 +9,7 @@ import { registerGenMockCommand } from "./commands/gen-mock-cmd.js";
 import { registerIngestCommand } from "./commands/ingest-cmd.js";
 import { registerKbQueryCommand } from "./commands/kb-query-cmd.js";
 import { registerKbRecallTestCommand } from "./commands/kb-recall-test-cmd.js";
+import { registerKbServeDifyCommand } from "./commands/kb-serve-dify-cmd.js";
 import { registerKbSyncCommand } from "./commands/kb-sync-cmd.js";
 import { registerMcpCommand } from "./commands/mcp-cmd.js";
 import { registerPackageCommand } from "./commands/package-cmd.js";
@@ -71,6 +72,7 @@ export function createDefaultDispatcher(streams?: OutputStreams): CommandDispatc
   registerKbSyncCommand(dispatcher);
   registerKbQueryCommand(dispatcher);
   registerKbRecallTestCommand(dispatcher);
+  registerKbServeDifyCommand(dispatcher);
   registerPackageCommand(dispatcher);
   registerPreviewCommand(dispatcher);
   registerGenMockCommand(dispatcher);
