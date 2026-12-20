@@ -160,7 +160,7 @@ export async function startDifyExternalKbServer(
         const records = result.hits
           .filter((hit) => hit.score >= scoreThreshold)
           .map((hit) => ({
-            content: hit.snippet,
+            content: hit.text,
             score: hit.score,
             title: `${hit.citation.source}#${hit.citation.ref}`,
             metadata: {
@@ -169,7 +169,7 @@ export async function startDifyExternalKbServer(
               chunkType: hit.chunkType,
               source: hit.citation.source,
               ref: hit.citation.ref,
-              docId: hit.citation.docId,
+              docId: hit.docId,
             },
           }));
 
