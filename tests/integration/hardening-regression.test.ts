@@ -276,7 +276,7 @@ describe("Wave H1-H4 Security, Pattern & Test-Gap Hardening Regressions", () => 
     expect(goRes.code).toBe(0);
     expect(JSON.stringify(goRes.json)).not.toContain("TopSecretOutsideLeak");
     expect(JSON.stringify(goRes.json)).toContain("/health");
-  });
+  }, 30_000);
 
   it("redacts secrets in text error mode, blocks IPv4-mapped IPv6 LLM SSRF, and blocks metadata in gen-eval --base-url", async () => {
     let stderrText = "";

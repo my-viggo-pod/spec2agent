@@ -62,16 +62,29 @@ describe("TC-16 MCP SDK v2 (2026-07-28) & 11-Tool Parity", () => {
           jsonrpc: "2.0",
           id: 1,
           method: "server/discover",
-          params: {},
+          params: {
+            _meta: {
+              "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+              "io.modelcontextprotocol/clientInfo": { name: "tc16-v2-client", version: "0.1.0" },
+              "io.modelcontextprotocol/clientCapabilities": {},
+            },
+          },
         }),
       });
-      expect(resp.status).toBe(200);
-      const body = (await resp.json()) as {
+      const rawText = await resp.text();
+      expect(resp.status, `unexpected status ${resp.status}: ${rawText}`).toBe(200);
+      const jsonLine = rawText.trim().startsWith("{")
+        ? rawText
+        : rawText.split(/\r?\n/).find((l) => l.startsWith("data:"))?.slice(5).trim() ?? "{}";
+      const body = JSON.parse(jsonLine) as {
         jsonrpc?: string;
-        result?: { serverInfo?: { name?: string }; tools?: Array<{ name: string }> };
+        result?: { serverInfo?: { name?: string }; _meta?: Record<string, unknown> };
       };
       expect(body.jsonrpc).toBe("2.0");
-      expect(body.result?.serverInfo?.name).toBe("api-forge");
+      const metaServerInfo = body.result?._meta?.["io.modelcontextprotocol/serverInfo"] as
+        | { name?: string }
+        | undefined;
+      expect(body.result?.serverInfo?.name ?? metaServerInfo?.name).toBe("api-forge");
     } finally {
       await srv.close();
     }

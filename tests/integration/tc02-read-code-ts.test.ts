@@ -55,9 +55,9 @@ describe("TC-02 TypeScript/JS Code Intelligence & Spec-Code Parity", () => {
       [
         `import { McpServer, fromJsonSchema } from ${JSON.stringify(serverModUrl)};`,
         `import { serveStdio } from ${JSON.stringify(stdioModUrl)};`,
-        "const anyObj = () => fromJsonSchema({ type: 'object', additionalProperties: true });",
+        "const anyObj = () => fromJsonSchema({ type: 'object', properties: { query: { type: 'string' }, project: { type: 'string' }, repo_path: { type: 'string' }, function_name: { type: 'string' }, direction: { type: 'string' }, depth: { type: 'integer' } }, additionalProperties: true });",
         "let indexed = false;",
-        "await serveStdio(() => {",
+        "process.stdin.resume();\nawait serveStdio(() => {",
         "  const server = new McpServer({ name: 'mock-cbm', version: '0.1.0' });",
         "  server.registerTool('list_projects', { inputSchema: anyObj() }, async () => {",
         `    const text = indexed ? 'projects: 1  (cols: name root_path branch)\n  sample-app ' + ${JSON.stringify(projectDir)} + ' main\n' : 'projects: 0\n';`,

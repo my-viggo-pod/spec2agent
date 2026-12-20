@@ -187,8 +187,8 @@ describe("TC-02 Python/Go AST & Non-Native Graph Fallback", () => {
       [
         `import { McpServer, fromJsonSchema } from ${JSON.stringify(serverModUrl)};`,
         `import { serveStdio } from ${JSON.stringify(stdioModUrl)};`,
-        "const anyObj = () => fromJsonSchema({ type: 'object', additionalProperties: true });",
-        "await serveStdio(() => {",
+        "const anyObj = () => fromJsonSchema({ type: 'object', properties: { query: { type: 'string' }, project: { type: 'string' }, repo_path: { type: 'string' }, function_name: { type: 'string' }, direction: { type: 'string' }, depth: { type: 'integer' } }, additionalProperties: true });",
+        "process.stdin.resume();\nawait serveStdio(() => {",
         "  const server = new McpServer({ name: 'mock-cbm-rs', version: '0.1.0' });",
         "  server.registerTool('list_projects', { inputSchema: anyObj() }, async () => ({",
         `    content: [{ type: 'text', text: 'projects: 1  (cols: name root_path branch)\n  rust-svc ' + ${JSON.stringify(rustDir)} + ' main\n' }],`,
