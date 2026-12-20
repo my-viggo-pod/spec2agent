@@ -84,7 +84,7 @@ describe("TC-02 TypeScript/JS Code Intelligence & Spec-Code Parity", () => {
         `    return { content: [{ type: 'text', text: ${JSON.stringify("rows: 0\n")} }] };`,
         "  });",
         "  server.registerTool('trace_path', { inputSchema: anyObj() }, async () => ({",
-        "    content: [{ type: 'text', text: JSON.stringify({ callers: ['routes.orders'], callees: ['inventory.reserve'] }) }],",
+        "    content: [{ type: 'text', text: JSON.stringify({ callers: ['router.registerOrderRoutes'], callees: ['inventory.reserve'] }) }],",
         "  }));",
         "  return server;",
         "});",
