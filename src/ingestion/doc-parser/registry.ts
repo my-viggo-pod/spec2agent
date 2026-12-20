@@ -148,6 +148,12 @@ export class ParserEngineRegistry {
     format: DocumentFormat,
     overridePreferEngine?: string,
   ): ParserStrategy {
+    if (format === "pdf" && overridePreferEngine === "markitdown") {
+      throw new WireError(
+        "INVALID_ARGUMENT",
+        "PDF inputs must use specialist pdf-inspector + PaddleOCR routing, not markitdown",
+      );
+    }
     const candidateIds: string[] = [];
     if (overridePreferEngine) {
       candidateIds.push(overridePreferEngine);
@@ -169,6 +175,7 @@ export class ParserEngineRegistry {
     for (const id of candidateIds) {
       if (tried.has(id)) continue;
       tried.add(id);
+      if (format === "pdf" && id === "markitdown") continue;
       const strategy = this.strategies.get(id);
       if (strategy && strategy.canHandle(inputPath, format)) {
         return strategy;
@@ -176,7 +183,7 @@ export class ParserEngineRegistry {
     }
 
     const fallback = [...this.strategies.values()]
-      .filter((s) => !tried.has(s.id) && s.supportedFormats.includes(format))
+      .filter((s) => !tried.has(s.id) && !(format === "pdf" && s.id === "markitdown") && s.supportedFormats.includes(format))
       .sort((a, b) => (a.priority ?? 100) - (b.priority ?? 100))
       .find((s) => s.canHandle(inputPath, format));
 

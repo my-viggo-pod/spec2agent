@@ -7,6 +7,15 @@ import { WeKnoraLiteDriver } from "./weknora-lite-driver.js";
 
 export type RagDriverKind = "auto" | "weknora-lite" | "local-sqlite";
 
+export const WEKNORA_LITE_RECOMMENDED_VERSION = "0.9.1";
+
+export interface RagDriverResolution {
+  readonly driver: RagEngineDriver;
+  readonly kind: "weknora-lite" | "local-sqlite";
+  readonly fallbackReason?: string;
+  readonly upstreamVersion?: string;
+}
+
 function resolveDefaultWeKnoraLiteBinary(): string | undefined {
   const fromEnv = process.env.APIFORGE_WEKNORA_LITE_BIN?.trim();
   if (fromEnv && fs.existsSync(fromEnv)) {
@@ -20,6 +29,68 @@ function resolveDefaultWeKnoraLiteBinary(): string | undefined {
 }
 
 /**
+ * 解析并返回 RagEngineDriver 与诊断元数据：
+ * 优先委托官方 WeKnora-lite v0.9.1（已配置 URL 或本地已编译二进制且启用优先标志），
+ * 未安装或不可达时确定性回退零外部依赖的 LocalSqliteFtsDriver。
+ */
+export function resolveRagEngineDriver(options: {
+  readonly driver?: RagDriverKind;
+  readonly workdir: string;
+  readonly dbPath?: string;
+  readonly weknoraUrl?: string;
+}): RagDriverResolution {
+  const kind = options.driver ?? "auto";
+  const resolvedDbPath =
+    options.dbPath ?? path.join(options.workdir, ".api-forge/kb/apiforge-kb.sqlite");
+
+  if (kind === "local-sqlite") {
+    return {
+      driver: new LocalSqliteFtsDriver(resolvedDbPath, options.workdir),
+      kind: "local-sqlite",
+    };
+  }
+
+  const envUrl = options.weknoraUrl ?? process.env.APIFORGE_WEKNORA_LITE_URL?.trim();
+  const binPath = resolveDefaultWeKnoraLiteBinary();
+
+  if (kind === "weknora-lite" || envUrl) {
+    return {
+      driver: new WeKnoraLiteDriver({
+        workdir: options.workdir,
+        ...(envUrl ? { baseUrl: envUrl } : {}),
+        ...(binPath ? { binaryPath: binPath } : {}),
+      }),
+      kind: "weknora-lite",
+      upstreamVersion: WEKNORA_LITE_RECOMMENDED_VERSION,
+    };
+  }
+
+  if (process.env.APIFORGE_PREFER_WEKNORA_LITE === "1") {
+    if (binPath) {
+      return {
+        driver: new WeKnoraLiteDriver({
+          workdir: options.workdir,
+          binaryPath: binPath,
+        }),
+        kind: "weknora-lite",
+        upstreamVersion: WEKNORA_LITE_RECOMMENDED_VERSION,
+      };
+    }
+    return {
+      driver: new LocalSqliteFtsDriver(resolvedDbPath, options.workdir),
+      kind: "local-sqlite",
+      fallbackReason:
+        "weknora-lite binary or URL unavailable (APIFORGE_PREFER_WEKNORA_LITE=1); fell back to local-sqlite",
+    };
+  }
+
+  return {
+    driver: new LocalSqliteFtsDriver(resolvedDbPath, options.workdir),
+    kind: "local-sqlite",
+  };
+}
+
+/**
  * 构建默认 RagEngineDriver：优先连接显式配置或已编译的 WeKnora-lite，否则无缝回退内置 SQLite FTS5 驱动
  */
 export function createRagEngineDriver(options: {
@@ -28,31 +99,5 @@ export function createRagEngineDriver(options: {
   readonly dbPath?: string;
   readonly weknoraUrl?: string;
 }): RagEngineDriver {
-  const kind = options.driver ?? "auto";
-  const resolvedDbPath =
-    options.dbPath ?? path.join(options.workdir, ".api-forge/kb/apiforge-kb.sqlite");
-
-  if (kind === "local-sqlite") {
-    return new LocalSqliteFtsDriver(resolvedDbPath, options.workdir);
-  }
-
-  const envUrl = options.weknoraUrl ?? process.env.APIFORGE_WEKNORA_LITE_URL?.trim();
-  const binPath = resolveDefaultWeKnoraLiteBinary();
-
-  if (kind === "weknora-lite" || envUrl) {
-    return new WeKnoraLiteDriver({
-      workdir: options.workdir,
-      ...(envUrl ? { baseUrl: envUrl } : {}),
-      ...(binPath ? { binaryPath: binPath } : {}),
-    });
-  }
-
-  if (binPath && process.env.APIFORGE_PREFER_WEKNORA_LITE === "1") {
-    return new WeKnoraLiteDriver({
-      workdir: options.workdir,
-      binaryPath: binPath,
-    });
-  }
-
-  return new LocalSqliteFtsDriver(resolvedDbPath, options.workdir);
+  return resolveRagEngineDriver(options).driver;
 }

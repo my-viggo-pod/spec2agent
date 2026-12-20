@@ -78,6 +78,7 @@ bash scripts/verify-release-pack.sh  # 离线解包与 bin/api-forge 端到端�
 | `api-forge kb sync` | 按内容哈希对目标目录执行增量同步（`--domain`, `--target`, `--since`, `--driver`, `--db`） |
 | `api-forge kb query` | 单域隔离加权 RRF / 规划检索 / 内存 BM25 检索，返回强制非空 `citations`（`--q`, `--domain`, `--chunk-types`, `--top-k`, `--driver`, `--db`, `--embedding`, `--embedding-url`, `--embedding-engine`, `--retrieval`） |
 | `api-forge kb recall-test` | 基于 QA JSONL 执行只读召回指标评测与可选级联归因（`--domain`, `--dataset`, `--top-k`, `--driver`, `--db`, `--chunker`, `--embedding`, `--embedding-url`, `--embedding-engine`, `--with-attribution`） |
+| `api-forge kb serve-dify` | 启动兼容 Dify External Knowledge Base 的 `POST /retrieval` 环回检索服务（`--host` 默认 `127.0.0.1`, `--port` 默认 `3810`, `--auth-token`, `--driver`, `--db`） |
 | `api-forge package` | 将目标 OpenAPI 3.0.3 离线封装为 `SKILL.md`、`mcp-server.json`、`skills-batch.json` 与多 AI 客户端导入配置（`--input`/`-i`, `--output`/`-o` 默认 `./assets`, `--name`, `--base-url`, `--template anthropic\|enterprise`, `--clients claude,vscode,cursor,codex,dify\|all`, `--mcp-generator builtin\|openapi-mcp-generator`, `--skill`, `--mcp`） |
 | `api-forge preview` | 生成自包含零 CDN 离线融合 `preview.html`（Scalar + Markmap 三视图或 `basic`），可选 `--serve` 启动本地服务（`--input`, `--output`, `--category`, `--lang zh\|en` 默认 `zh`, `--renderer scalar\|basic` 默认 `scalar`, `--mindmap`, `--port` 默认 `4000`, `--serve`） |
 | `api-forge gen-mock` | 为每个端点生成 `200`/`4xx`/`5xx` 确定性 Mock，可选 `--serve` 启动 `127.0.0.1` Mock Server（`--input`, `--output`, `--port` 默认 `4000`, `--strategy default\|semantic`, `--serve`, `--enhance`） |
@@ -101,7 +102,8 @@ bash scripts/verify-release-pack.sh  # 离线解包与 bin/api-forge 端到端�
 | :--- | :--- |
 | `MCP_TRANSPORT` / `APIFORGE_MCP_TOKEN` | `api-forge mcp` 默认传输模式（`stdio`/`http`/`sse`）与 Bearer Token |
 | `APIFORGE_EMBEDDING_URL` | 本地环回自托管嵌入服务地址（如 Ollama / OpenAI-compatible 环回端点） |
-| `APIFORGE_WEKNORA_LITE_URL` / `APIFORGE_WEKNORA_LITE_BIN` / `APIFORGE_PREFER_WEKNORA_LITE` | 指定或优先启用本地 `WeKnora-lite` 驱动地址或二进制路径 |
+| `APIFORGE_WEKNORA_LITE_URL` / `APIFORGE_WEKNORA_LITE_BIN` / `APIFORGE_PREFER_WEKNORA_LITE` | 指定或优先委托官方 `WeKnora-lite` v0.9.1 驱动地址或二进制路径 |
+| `APIFORGE_DIFY_KB_TOKEN` | `api-forge kb serve-dify` 默认 Bearer Token |
 | `APIFORGE_CBM_BIN` | 指定 `codebase-memory-mcp` 可执行文件路径 |
 | `APIFORGE_PYTHON_BIN` / `APIFORGE_GO_AST_BIN` / `APIFORGE_GO_BIN` | 覆盖 Python 解释器或 Go AST Worker 路径 |
 | `APIFORGE_MARKITDOWN_PYTHON` / `APIFORGE_OCR_CMD` / `APIFORGE_ANYDOC_CMD` / `APIFORGE_DETECT_PDF_BIN` / `APIFORGE_PDF2MD_BIN` | 覆盖对应文档解析 Worker 路径 |
