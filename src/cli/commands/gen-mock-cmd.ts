@@ -12,21 +12,23 @@ import {
   DefaultMockGenStrategy,
   SemanticBusinessMockGenStrategy,
   loadApiSpecFile,
+  runPrismMock,
   startLocalMockServer,
+  type MockEngineKind,
 } from "../../verification/index.js";
 import { parseEnumFlag, parseFlags, parseIntFlag, waitForShutdownSignal } from "./arg-utils.js";
 
 export const genMockCommand: CommandDefinition<Record<string, unknown>> = {
   name: "gen-mock",
-  description: "Generate deterministic 200/4xx/5xx mock bundles and optionally serve locally",
+  description: "Generate deterministic 200/4xx/5xx mock bundles and optionally serve locally (builtin or Prism)",
   implemented: true,
   mutatingOrIo: true,
-  wave: "Wave 2 (C12)",
+  wave: "Wave 3 (C17)",
   handler: async (ctx: CommandContext) => {
     const f = parseFlags(
       ctx.argv,
       {
-        value: ["--input", "--output", "--port", "--strategy"],
+        value: ["--input", "--output", "--port", "--strategy", "--engine"],
         bool: ["--serve", "--enhance"],
       },
       "gen-mock",
@@ -42,7 +44,36 @@ export const genMockCommand: CommandDefinition<Record<string, unknown>> = {
       ["default", "semantic"] as const,
       "default",
     );
+    const engine = parseEnumFlag<MockEngineKind>(
+      f.values.get("--engine"),
+      "--engine",
+      ["builtin", "prism"],
+      "builtin",
+    );
     const safeInput = ctx.assertPathWithinWorkdir(input);
+    const workdir = ctx.workdir ?? process.cwd();
+
+    if (engine === "prism") {
+      const prismRes = await runPrismMock({
+        inputPath: safeInput,
+        workdir,
+        port,
+      });
+      const payload: Record<string, unknown> = {
+        engine: "prism",
+        input: safeInput,
+        exitCode: prismRes.exitCode,
+        command: prismRes.command,
+        args: prismRes.args,
+      };
+      return {
+        data: payload,
+        textRenderer: (d) =>
+          `Prism mock finished for ${String(d.input)} (exitCode=${String(d.exitCode)})`,
+        ndjsonRenderer: (d): readonly NdjsonRecord[] => [{ type: "summary", payload: d }],
+      };
+    }
+
     const spec = await loadApiSpecFile(safeInput);
 
     const strategy =
@@ -73,6 +104,7 @@ export const genMockCommand: CommandDefinition<Record<string, unknown>> = {
     }
 
     const payload: Record<string, unknown> = {
+      engine: "builtin",
       strategyId: strategy.id,
       apiTitle: bundle.apiTitle,
       endpointCount: bundle.endpointCount,
