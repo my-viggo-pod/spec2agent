@@ -13,6 +13,181 @@ import type {
   GraphRouteBinding,
 } from "./types.js";
 
+const HTTP_METHODS = [
+  "get",
+  "post",
+  "put",
+  "patch",
+  "delete",
+  "head",
+  "options",
+  "trace",
+] as const;
+
+type HttpMethodKey = (typeof HTTP_METHODS)[number];
+
+interface NormalizedParameterEntry {
+  readonly name: string;
+  readonly in: string;
+  readonly required: boolean;
+}
+
+function extractParameterMap(op: ApiSpecOperation): Map<string, NormalizedParameterEntry> {
+  const map = new Map<string, NormalizedParameterEntry>();
+  for (const raw of op.parameters ?? []) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+    const rec = raw as Record<string, unknown>;
+    if (typeof rec.name !== "string" || rec.name.length === 0) continue;
+    const loc = typeof rec.in === "string" ? rec.in : "query";
+    const key = `${loc}:${rec.name}`;
+    map.set(key, {
+      name: rec.name,
+      in: loc,
+      required: Boolean(rec.required),
+    });
+  }
+  return map;
+}
+
+function getRequestBodyRequired(op: ApiSpecOperation): boolean | undefined {
+  if (!op.requestBody || typeof op.requestBody !== "object" || Array.isArray(op.requestBody)) {
+    return undefined;
+  }
+  const rec = op.requestBody as Record<string, unknown>;
+  return typeof rec.required === "boolean" ? rec.required : false;
+}
+
+/**
+ * 对比文档与代码侧同一端点的参数与请求体必填项差异，输出可读差异列表
+ */
+export function detectOperationDrift(
+  docOp: ApiSpecOperation,
+  codeOp: ApiSpecOperation,
+): string[] {
+  const drifts: string[] = [];
+  const docParams = extractParameterMap(docOp);
+  const codeParams = extractParameterMap(codeOp);
+
+  for (const [key, dParam] of docParams) {
+    const cParam = codeParams.get(key);
+    if (!cParam) {
+      drifts.push(`Parameter '${dParam.name}' (${dParam.in}) in doc is missing from code`);
+    } else if (dParam.required !== cParam.required) {
+      drifts.push(
+        `Parameter '${dParam.name}' (${dParam.in}) required mismatch: doc=${String(dParam.required)}, code=${String(cParam.required)}`,
+      );
+    }
+  }
+  for (const [key, cParam] of codeParams) {
+    if (!docParams.has(key)) {
+      drifts.push(`Parameter '${cParam.name}' (${cParam.in}) in code is undocumented`);
+    }
+  }
+
+  const docBodyReq = getRequestBodyRequired(docOp);
+  const codeBodyReq = getRequestBodyRequired(codeOp);
+  if (docBodyReq !== undefined && codeBodyReq === undefined) {
+    drifts.push("requestBody defined in doc is missing from code");
+  } else if (docBodyReq === undefined && codeBodyReq !== undefined) {
+    drifts.push("requestBody implemented in code is undocumented");
+  } else if (docBodyReq !== undefined && codeBodyReq !== undefined && docBodyReq !== codeBodyReq) {
+    drifts.push(
+      `requestBody required mismatch: doc=${String(docBodyReq)}, code=${String(codeBodyReq)}`,
+    );
+  }
+
+  return drifts;
+}
+
+/**
+ * 融合文档侧与代码侧 ApiSpecIR：填充 x-apiforge-source ("doc-only"|"code-only"|"fused") 与 x-apiforge-drift
+ */
+export function fuseDocAndCodeSpecs(
+  docSpec: ApiSpecIR | undefined,
+  codeSpec: ApiSpecIR | undefined,
+): ApiSpecIR {
+  const baseInfo = docSpec?.info ?? codeSpec?.info ?? {
+    title: "ApiForge Fused API",
+    version: "1.0.0",
+  };
+  const allPaths = new Set<string>([
+    ...Object.keys(docSpec?.paths ?? {}),
+    ...Object.keys(codeSpec?.paths ?? {}),
+  ]);
+  const fusedPaths: Record<string, ApiSpecPathItem> = {};
+
+  for (const urlPath of allPaths) {
+    const docItem = docSpec?.paths[urlPath];
+    const codeItem = codeSpec?.paths[urlPath];
+    const mergedItem: Record<string, unknown> = {
+      ...(codeItem ?? {}),
+      ...(docItem ?? {}),
+    };
+
+    for (const method of HTTP_METHODS) {
+      const docOp = docItem?.[method];
+      const codeOp = codeItem?.[method];
+      if (!docOp && !codeOp) continue;
+
+      if (docOp && !codeOp) {
+        mergedItem[method] = {
+          ...docOp,
+          "x-apiforge-source": "doc-only",
+          "x-apiforge-drift": [
+            ...(docOp["x-apiforge-drift"] ?? []),
+            "Endpoint documented but not found in code",
+          ],
+        } satisfies ApiSpecOperation;
+      } else if (!docOp && codeOp) {
+        mergedItem[method] = {
+          ...codeOp,
+          "x-apiforge-source": "code-only",
+          "x-apiforge-drift": [
+            ...(codeOp["x-apiforge-drift"] ?? []),
+            "Endpoint implemented in code but missing from docs",
+          ],
+        } satisfies ApiSpecOperation;
+      } else if (docOp && codeOp) {
+        const drifts = detectOperationDrift(docOp, codeOp);
+        mergedItem[method] = {
+          ...codeOp,
+          ...docOp,
+          ...(codeOp["x-callers"] ? { "x-callers": codeOp["x-callers"] } : {}),
+          ...(codeOp["x-callees"] ? { "x-callees": codeOp["x-callees"] } : {}),
+          ...(codeOp["x-source-ref"] ? { "x-source-ref": codeOp["x-source-ref"] } : {}),
+          "x-apiforge-source": "fused",
+          ...(drifts.length > 0 ? { "x-apiforge-drift": drifts } : {}),
+        } satisfies ApiSpecOperation;
+      }
+    }
+
+    fusedPaths[urlPath] = mergedItem as ApiSpecPathItem;
+  }
+
+  const mergedSchemas = {
+    ...((codeSpec?.components?.schemas as Record<string, unknown> | undefined) ?? {}),
+    ...((docSpec?.components?.schemas as Record<string, unknown> | undefined) ?? {}),
+  };
+
+  return validateApiSpecIR({
+    openapi: "3.0.3",
+    info: baseInfo,
+    paths: fusedPaths,
+    ...(docSpec?.servers ?? codeSpec?.servers
+      ? { servers: docSpec?.servers ?? codeSpec?.servers }
+      : {}),
+    ...(Object.keys(mergedSchemas).length > 0
+      ? {
+          components: {
+            ...(codeSpec?.components ?? {}),
+            ...(docSpec?.components ?? {}),
+            schemas: mergedSchemas,
+          },
+        }
+      : {}),
+  });
+}
+
 function findMatchingAstSymbol(
   binding: GraphRouteBinding,
   symbols: readonly AstSymbol[],
@@ -67,6 +242,7 @@ function buildOperationFromSymbol(
             "x-source-ref": `${path.basename(binding.filePath)}:L${binding.line ?? 1}`,
           }
         : {}),
+      "x-apiforge-source": "code-only",
     };
   }
 
@@ -132,6 +308,7 @@ function buildOperationFromSymbol(
     ...(binding.callers ? { "x-callers": [...binding.callers] } : {}),
     ...(binding.callees ? { "x-callees": [...binding.callees] } : {}),
     "x-source-ref": `${symbol.relativeFile}:L${symbol.line}`,
+    "x-apiforge-source": "code-only",
   };
 }
 
@@ -174,15 +351,7 @@ export function fuseToApiSpecAndMarkdown(
   for (const binding of mergedBindings.values()) {
     const matchedSymbol = findMatchingAstSymbol(binding, ast.symbols);
     const op = buildOperationFromSymbol(binding, matchedSymbol);
-    const methodKey = binding.method.toLowerCase() as
-      | "get"
-      | "post"
-      | "put"
-      | "patch"
-      | "delete"
-      | "head"
-      | "options"
-      | "trace";
+    const methodKey = binding.method.toLowerCase() as HttpMethodKey;
     const existingPath = paths[binding.path] ?? {};
     paths[binding.path] = {
       ...existingPath,
@@ -229,20 +398,12 @@ export function fuseToApiSpecAndMarkdown(
   if (Object.keys(apiSpec.paths).length > 0) {
     mdLines.push("## HTTP Endpoints", "");
     for (const [urlPath, item] of Object.entries(apiSpec.paths)) {
-      for (const m of [
-        "get",
-        "post",
-        "put",
-        "patch",
-        "delete",
-        "head",
-        "options",
-        "trace",
-      ] as const) {
+      for (const m of HTTP_METHODS) {
         const op = item[m];
         if (!op) continue;
         mdLines.push(`### ${m.toUpperCase()} ${urlPath}`, "");
         mdLines.push(`- OperationId: \`${op.operationId ?? "-"}\``);
+        if (op["x-apiforge-source"]) mdLines.push(`- Source Kind: \`${op["x-apiforge-source"]}\``);
         if (op["x-source-ref"]) mdLines.push(`- Source: \`${op["x-source-ref"]}\``);
         if (op.summary) mdLines.push(`- Summary: ${op.summary}`);
         if (op.description) mdLines.push(`- Description: ${op.description}`);
@@ -251,6 +412,9 @@ export function fuseToApiSpecAndMarkdown(
         }
         if (op["x-callees"]?.length) {
           mdLines.push(`- Callees: ${op["x-callees"].join(", ")}`);
+        }
+        if (op["x-apiforge-drift"]?.length) {
+          mdLines.push(`- Drift: ${op["x-apiforge-drift"].join("; ")}`);
         }
         mdLines.push("");
       }
