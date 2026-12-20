@@ -10,24 +10,26 @@ import type {
 import {
   DEFAULT_PREVIEW_SERVE_PORT,
   DefaultMockGenStrategy,
-  buildOfflinePreviewHtml,
+  buildFusionPreviewHtml,
   loadApiSpecFile,
   startLocalMockServer,
   type PreviewCategoryMap,
+  type PreviewRenderer,
 } from "../../verification/index.js";
 import { parseFlags, parseIntFlag, waitForShutdownSignal } from "./arg-utils.js";
 
 export const previewCommand: CommandDefinition<Record<string, unknown>> = {
   name: "preview",
-  description: "Generate self-contained offline preview.html and optionally serve locally",
+  description:
+    "Generate self-contained zero-CDN offline preview.html (Scalar + Markmap fusion or basic) and optionally serve locally",
   implemented: true,
   mutatingOrIo: true,
-  wave: "Wave 2 (C12)",
+  wave: "Wave 3 (C15)",
   handler: async (ctx: CommandContext) => {
     const f = parseFlags(
       ctx.argv,
       {
-        value: ["--input", "--output", "--category", "--lang", "--port"],
+        value: ["--input", "--output", "--category", "--lang", "--port", "--renderer", "--mindmap"],
         bool: ["--serve"],
       },
       "preview",
@@ -38,6 +40,15 @@ export const previewCommand: CommandDefinition<Record<string, unknown>> = {
     if (langRaw !== "zh" && langRaw !== "en") {
       throw new WireError("INVALID_ARGUMENT", `Invalid --lang '${langRaw}'. Expected zh or en`);
     }
+    const rendererRaw = f.values.get("--renderer") ?? "scalar";
+    if (rendererRaw !== "scalar" && rendererRaw !== "basic") {
+      throw new WireError(
+        "INVALID_ARGUMENT",
+        `Invalid --renderer '${rendererRaw}'. Expected scalar or basic`,
+      );
+    }
+    const renderer: PreviewRenderer = rendererRaw;
+
     const port =
       parseIntFlag(f.values.get("--port"), "--port", { min: 0, max: 65535 }) ??
       DEFAULT_PREVIEW_SERVE_PORT;
@@ -82,10 +93,26 @@ export const previewCommand: CommandDefinition<Record<string, unknown>> = {
       }
     }
 
+    let mindmap: unknown;
+    const mindmapRaw = f.values.get("--mindmap");
+    if (mindmapRaw) {
+      const safeMindmap = ctx.assertPathWithinWorkdir(mindmapRaw);
+      try {
+        mindmap = JSON.parse(await fs.readFile(safeMindmap, "utf8")) as unknown;
+      } catch (err) {
+        throw new WireError(
+          "INVALID_INPUT",
+          `Invalid --mindmap JSON '${mindmapRaw}': ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
+
     const bundle = await new DefaultMockGenStrategy().generate(spec);
-    const preview = buildOfflinePreviewHtml(bundle, {
+    const preview = buildFusionPreviewHtml(spec, bundle, {
       lang: langRaw,
+      renderer,
       ...(category ? { category } : {}),
+      ...(mindmap !== undefined ? { mindmap } : {}),
       defaultBaseUrl: `http://127.0.0.1:${port}`,
     });
 
@@ -118,6 +145,10 @@ export const previewCommand: CommandDefinition<Record<string, unknown>> = {
       apiTitle: bundle.apiTitle,
       apiVersion: bundle.apiVersion,
       lang: langRaw,
+      renderer: preview.renderer,
+      ...(preview.degraded ? { degraded: preview.degraded } : {}),
+      driftSummary: preview.driftSummary,
+      hasMindmap: preview.hasMindmap,
       groupCount: preview.groupCount,
       endpointCount: preview.endpointCount,
       groups: preview.groups,
@@ -131,9 +162,19 @@ export const previewCommand: CommandDefinition<Record<string, unknown>> = {
     return {
       data: payload,
       textRenderer: (d) =>
-        `Preview generated for ${String(d.apiTitle)}: groups=${String(d.groupCount)}, endpoints=${String(d.endpointCount)}, files=${(d.writtenFiles as string[]).join(", ") || "stdout"}`,
+        `Preview generated for ${String(d.apiTitle)} (${String(d.renderer)}): groups=${String(d.groupCount)}, endpoints=${String(d.endpointCount)}, files=${(d.writtenFiles as string[]).join(", ") || "stdout"}`,
       ndjsonRenderer: (d): readonly NdjsonRecord[] => [
-        { type: "summary", payload: { apiTitle: d.apiTitle, groupCount: d.groupCount, endpointCount: d.endpointCount, writtenFiles: d.writtenFiles } },
+        {
+          type: "summary",
+          payload: {
+            apiTitle: d.apiTitle,
+            renderer: d.renderer,
+            ...(d.degraded ? { degraded: d.degraded } : {}),
+            groupCount: d.groupCount,
+            endpointCount: d.endpointCount,
+            writtenFiles: d.writtenFiles,
+          },
+        },
       ],
     };
   },

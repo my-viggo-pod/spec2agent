@@ -20,7 +20,7 @@ ApiForge（API 熔炉）是一个以 TypeScript / Node.js 为控制面的离线�
   - 策略与插件扩展：提供非默认热插拔结构化配置/日志解析策略 `StructuredConfigLogParserStrategy`（`.ini`/`.conf`/`.log`/`.apiforge-doc`，通过 `ParserEngineRegistry` 按需注册）；可选沙箱输入插件与多源连接器框架（默认 `plugins.enabled_default = false`，需显式 `--use-plugins --plugin <id>` 开启，插件入口严格隔离在插件自身目录内），提供 `LocalDirConnector` / `WebUrlConnector` / `RssFeedConnector`、9 源元数据注册表与增量防重入同步。
 - **代码智能读取（F2）**：TS/JS（`ts-morph`，`.d.ts` 优先）、Python（标准库 `ast.parse`，`.pyi` 优先，含 FastAPI/Flask 路由）、Go（标准库 `go/parser` + `go/ast`，含 `net/http`/Gin/Echo/Chi 路由）、只读 `codebase-memory-mcp` 图谱增强（不可达时降级 `"no_call_graph"`；无原生 AST 语言自动回退 `"ast_fallback_graph"`），融合产出 `ApiSpecIR`、`api.md`、`CallGraphIR` 与 `mindmap.json`。
 - **RAG 知识库与召回评测（F3 / F9 / F10 / F11 / F15）**：`RagEngineDriver` 同契约双驱动（默认零 Docker `LocalSqliteFtsDriver` + 可选本地受控 `WeKnoraLiteDriver`）、6 档自适应切分与父子分块、模块聚合切分策略（`--chunker module`）、零网络本地 ONNX 嵌入策略（`--embedding-engine local-onnx`，阻断远端模型下载）、`--with-retrieval-hints`、ChromaDB/JSONL 导出、单域隔离加权 RRF（`k=60`，`keyword_weight=0.3`）/ 规则查询规划检索（`--retrieval planned`）/ 内存 BM25 检索（`--retrieval bm25-memory`）、只读 QA 召回评测与 OHR-Bench 级联归因（`ocr_error` / `chunking_loss` / `embedding_miss` / `unknown`），以及 9 引擎输出工厂（`OutputEngineFactory` / `OutputDriverRegistry`）与 Dify / RAGFlow（SSRF 防护 + Bearer 鉴权）/ 离线静态站点发布插件。
-- **资产封装、验证与自身 MCP Server（F4 / F5 / F16）**：离线生成目标 API 的 `SKILL.md`（支持 `anthropic` 与 `enterprise` 模板）、`mcp-server.json`、`skills-batch.json` 及多 AI 客户端导入配置（`claude` / `dify` / `cline` / `continue` / `vscode`），暴露与 8 个自身 MCP Tool 1:1 对应的 CLI Skill 目录（`getEmbeddedCliSkills`）并内置目标 API 工具一致性校验（`verifySkillMcpParity`）；离线单文件 `preview.html`（零 CDN、双主题、`@zh`/`@en` 回退）、每端点 3 套确定性 Mock（`200`/`4xx`/`5xx`，支持 `default` 与 `semantic` 语义业务数据策略）与 `127.0.0.1` Mock Server、Python `pytest` 契约套件与 `smoke` 门禁；内置无 Redis 的自身 MCP Server（`stdio` / `http` / `sse`）。
+- **资产封装、验证与自身 MCP Server（F4 / F5 / F16）**：离线生成目标 API 的 `SKILL.md`（支持 `anthropic` 与 `enterprise` 模板）、`mcp-server.json`、`skills-batch.json` 及多 AI 客户端导入配置（`claude` / `vscode` / `cursor` / `codex` / `dify`），暴露与 11 个自身 MCP Tool 1:1 对应的 CLI Skill 目录（`getEmbeddedCliSkills`）并内置目标 API 工具一致性校验（`verifySkillMcpParity`）；离线单文件融合 `preview.html`（默认内联 `@scalar/api-reference` + `markmap` 三视图零 CDN、双主题、`@zh`/`@en` 回退与 `basic` 确定性降级）、每端点 3 套确定性 Mock（`200`/`4xx`/`5xx`，支持 `default` 与 `semantic` 语义业务数据策略）与 `127.0.0.1` Mock Server、Python `pytest` 契约套件与 `smoke` 门禁；内置无 Redis 的自身 MCP Server（MCP SDK v2，`2026-07-28` + `2025-11-25` 双代兼容，`stdio` / `http` / `sse` 与 `--tool-mode individual|dynamic`）。
 - **可选扩展路线（未在本仓实现）**：多 App 联动与订阅门控（Optional Wave O1：F7 EvoSim 导出、A7/A8 平台调度、4-of-4 Gate）及企业级安全/审计/容器隔离（Optional Wave O2：B3–B8、GPU MinerU、A5）归档于规格仓可选清单 `roadmap/optional-waves/`，按需启用。
 
 ### 源码目录结构（`src/`）
@@ -78,17 +78,17 @@ bash scripts/verify-release-pack.sh  # 离线解包与 bin/api-forge 端到端�
 | `api-forge kb sync` | 按内容哈希对目标目录执行增量同步（`--domain`, `--target`, `--since`, `--driver`, `--db`） |
 | `api-forge kb query` | 单域隔离加权 RRF / 规划检索 / 内存 BM25 检索，返回强制非空 `citations`（`--q`, `--domain`, `--chunk-types`, `--top-k`, `--driver`, `--db`, `--embedding`, `--embedding-url`, `--embedding-engine`, `--retrieval`） |
 | `api-forge kb recall-test` | 基于 QA JSONL 执行只读召回指标评测与可选级联归因（`--domain`, `--dataset`, `--top-k`, `--driver`, `--db`, `--chunker`, `--embedding`, `--embedding-url`, `--embedding-engine`, `--with-attribution`） |
-| `api-forge package` | 将目标 OpenAPI 3.0.3 离线封装为 `SKILL.md`、`mcp-server.json`、`skills-batch.json` 与多 AI 客户端导入配置（`--input`/`-i`, `--output`/`-o` 默认 `./assets`, `--name`, `--base-url`, `--template anthropic\|enterprise`, `--clients claude,dify,cline,continue,vscode\|all`, `--skill`, `--mcp`） |
-| `api-forge preview` | 生成自包含离线 `preview.html`，可选 `--serve` 启动本地服务（`--input`, `--output`, `--category`, `--lang zh\|en` 默认 `zh`, `--port` 默认 `4000`, `--serve`） |
+| `api-forge package` | 将目标 OpenAPI 3.0.3 离线封装为 `SKILL.md`、`mcp-server.json`、`skills-batch.json` 与多 AI 客户端导入配置（`--input`/`-i`, `--output`/`-o` 默认 `./assets`, `--name`, `--base-url`, `--template anthropic\|enterprise`, `--clients claude,vscode,cursor,codex,dify\|all`, `--mcp-generator builtin\|openapi-mcp-generator`, `--skill`, `--mcp`） |
+| `api-forge preview` | 生成自包含零 CDN 离线融合 `preview.html`（Scalar + Markmap 三视图或 `basic`），可选 `--serve` 启动本地服务（`--input`, `--output`, `--category`, `--lang zh\|en` 默认 `zh`, `--renderer scalar\|basic` 默认 `scalar`, `--mindmap`, `--port` 默认 `4000`, `--serve`） |
 | `api-forge gen-mock` | 为每个端点生成 `200`/`4xx`/`5xx` 确定性 Mock，可选 `--serve` 启动 `127.0.0.1` Mock Server（`--input`, `--output`, `--port` 默认 `4000`, `--strategy default\|semantic`, `--serve`, `--enhance`） |
 | `api-forge gen-eval` | 生成 Python `pytest` 契约测试套件并可选运行 `--run-smoke` 门禁回环（`--input`, `--output`, `--target mock\|live`, `--base-url`, `--run-smoke`, `--gate-mode off\|smoke`, `--max-retries`, `--timeout-ms`） |
-| `api-forge mcp` | 启动 ApiForge 自身 MCP Server，暴露全部 8 个真实业务工具（`--transport stdio\|http\|sse`, `--host`, `--port`, `--auth-token`） |
+| `api-forge mcp` | 启动 ApiForge 自身 MCP Server（MCP SDK v2），暴露全部 11 个真实业务工具（`--transport stdio\|http\|sse`, `--tool-mode individual\|dynamic`, `--host`, `--port`, `--auth-token`） |
 
 保留占位命令：`publish`（Optional Wave O1/O2 跨端平台发布扩展，当前返回 `NOT_IMPLEMENTED` / 退出码 `9`；离线静态站点导出可通过 `export-rag --use-plugins --target-plugin static-site` 执行）。
 
 ## 自身 MCP Server（`api-forge mcp`）
 
-- **暴露的 8 个工具**：`apiforge_parse`、`apiforge_read_code`、`apiforge_export_rag`、`apiforge_kb_query`、`apiforge_gen_mock`、`apiforge_gen_eval`、`apiforge_preview`、`apiforge_package`。
+- **暴露的 11 个工具**：`apiforge_parse`、`apiforge_read_code`、`apiforge_export_rag`、`apiforge_ingest`、`apiforge_kb_sync`、`apiforge_kb_query`、`apiforge_kb_recall_test`、`apiforge_gen_mock`、`apiforge_gen_eval`、`apiforge_preview`、`apiforge_package`（`--tool-mode dynamic` 时收敛为 `search_tools` + `execute_tool`）。
 - **传输与鉴权**：
   - 默认 `stdio`（零端口监听、零 stdout 协议污染）。
   - `http`（Streamable HTTP `POST /mcp`）与 `sse`（`GET /sse` + `POST /messages`）默认绑定 `127.0.0.1:3800`，强制校验 `--auth-token` / `APIFORGE_MCP_TOKEN`（缺失时以 `AUTH_REQUIRED` / 退出码 `8` 拒绝启动，未授权请求返回 HTTP `401`）。

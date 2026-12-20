@@ -4,5 +4,6 @@ export * from "./mock-generator.js";
 export * from "./semantic-mock-generator.js";
 export * from "./mock-server.js";
 export * from "./preview-builder.js";
+export * from "./fusion-html-assembler.js";
 export * from "./eval-generator.js";
 export * from "./smoke-runner.js";

@@ -3,7 +3,14 @@ import { validateSchema } from "../core/schema-validation.js";
 import { ProvenanceEnvelopeSchema } from "./provenance.js";
 
 /**
- * 扩展 OpenAPI 3.0.3 Operation：保留 x-callers / x-callees / x-source-ref 调用链溯源字段
+ * 融合端点来源归属：纯文档 / 纯代码 / 文档与代码融合
+ */
+export const ApiSpecSourceKindSchema = z.enum(["doc-only", "code-only", "fused"]);
+
+export type ApiSpecSourceKind = z.infer<typeof ApiSpecSourceKindSchema>;
+
+/**
+ * 扩展 OpenAPI 3.0.3 Operation：保留 x-callers / x-callees / x-source-ref 及 C15 融合溯源与差异字段
  */
 export const ApiSpecOperationSchema = z
   .object({
@@ -17,6 +24,8 @@ export const ApiSpecOperationSchema = z
     "x-callers": z.array(z.string()).optional(),
     "x-callees": z.array(z.string()).optional(),
     "x-source-ref": z.string().min(1).optional(),
+    "x-apiforge-source": ApiSpecSourceKindSchema.optional(),
+    "x-apiforge-drift": z.array(z.string()).optional(),
   })
   .loose();
 
