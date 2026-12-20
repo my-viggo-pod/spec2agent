@@ -81,8 +81,9 @@ bash scripts/verify-release-pack.sh  # 离线解包与 bin/api-forge 端到端�
 | `api-forge kb serve-dify` | 启动兼容 Dify External Knowledge Base 的 `POST /retrieval` 环回检索服务（`--host` 默认 `127.0.0.1`, `--port` 默认 `3810`, `--auth-token`, `--driver`, `--db`） |
 | `api-forge package` | 将目标 OpenAPI 3.0.3 离线封装为 `SKILL.md`、`mcp-server.json`、`skills-batch.json` 与多 AI 客户端导入配置（`--input`/`-i`, `--output`/`-o` 默认 `./assets`, `--name`, `--base-url`, `--template anthropic\|enterprise`, `--clients claude,vscode,cursor,codex,dify\|all`, `--mcp-generator builtin\|openapi-mcp-generator`, `--skill`, `--mcp`） |
 | `api-forge preview` | 生成自包含零 CDN 离线融合 `preview.html`（Scalar + Markmap 三视图或 `basic`），可选 `--serve` 启动本地服务（`--input`, `--output`, `--category`, `--lang zh\|en` 默认 `zh`, `--renderer scalar\|basic` 默认 `scalar`, `--mindmap`, `--port` 默认 `4000`, `--serve`） |
-| `api-forge gen-mock` | 为每个端点生成 `200`/`4xx`/`5xx` 确定性 Mock，可选 `--serve` 启动 `127.0.0.1` Mock Server（`--input`, `--output`, `--port` 默认 `4000`, `--strategy default\|semantic`, `--serve`, `--enhance`） |
-| `api-forge gen-eval` | 生成 Python `pytest` 契约测试套件并可选运行 `--run-smoke` 门禁回环（`--input`, `--output`, `--target mock\|live`, `--base-url`, `--run-smoke`, `--gate-mode off\|smoke`, `--max-retries`, `--timeout-ms`） |
+| `api-forge lint` | 委托 `@redocly/cli` 校验 OpenAPI 规范，缺省时自动降级离线内置校验（`--input`, `--engine auto\|redocly\|builtin`, `--strict`, `--timeout-ms`） |
+| `api-forge gen-mock` | 为每个端点生成 `200`/`4xx`/`5xx` 确定性 Mock，支持 `--engine builtin\|prism` 委托 `@stoplight/prism-cli`（`--input`, `--output`, `--port` 默认 `4000`, `--strategy default\|semantic`, `--engine`, `--serve`, `--enhance`） |
+| `api-forge gen-eval` | 生成 Python `pytest` 契约测试套件或委托 `schemathesis` 执行属性测试（`--input`, `--output`, `--engine pytest\|schemathesis`, `--target mock\|live`, `--base-url`, `--run-smoke`, `--gate-mode off\|smoke`, `--max-retries`, `--timeout-ms`） |
 | `api-forge mcp` | 启动 ApiForge 自身 MCP Server（MCP SDK v2），暴露全部 11 个真实业务工具（`--transport stdio\|http\|sse`, `--tool-mode individual\|dynamic`, `--host`, `--port`, `--auth-token`） |
 
 保留占位命令：`publish`（Optional Wave O1/O2 跨端平台发布扩展，当前返回 `NOT_IMPLEMENTED` / 退出码 `9`；离线静态站点导出可通过 `export-rag --use-plugins --target-plugin static-site` 执行）。

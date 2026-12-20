@@ -7,3 +7,4 @@ export * from "./preview-builder.js";
 export * from "./fusion-html-assembler.js";
 export * from "./eval-generator.js";
 export * from "./smoke-runner.js";
+export * from "./upstream-adapters.js";

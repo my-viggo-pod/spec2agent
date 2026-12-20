@@ -6,6 +6,7 @@ import { registerExitCodesCommand } from "./commands/exit-codes-cmd.js";
 import { registerExportRagCommand } from "./commands/export-rag-cmd.js";
 import { registerGenEvalCommand } from "./commands/gen-eval-cmd.js";
 import { registerGenMockCommand } from "./commands/gen-mock-cmd.js";
+import { registerLintCommand } from "./commands/lint-cmd.js";
 import { registerIngestCommand } from "./commands/ingest-cmd.js";
 import { registerKbQueryCommand } from "./commands/kb-query-cmd.js";
 import { registerKbRecallTestCommand } from "./commands/kb-recall-test-cmd.js";
@@ -75,6 +76,7 @@ export function createDefaultDispatcher(streams?: OutputStreams): CommandDispatc
   registerKbServeDifyCommand(dispatcher);
   registerPackageCommand(dispatcher);
   registerPreviewCommand(dispatcher);
+  registerLintCommand(dispatcher);
   registerGenMockCommand(dispatcher);
   registerGenEvalCommand(dispatcher);
   registerMcpCommand(dispatcher);
