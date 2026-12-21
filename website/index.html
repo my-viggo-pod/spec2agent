@@ -144,6 +144,93 @@
     body[data-os="macos"] .chrome-macos { display: flex; }
     body[data-os="windows"] .chrome-windows { display: flex; }
     .linux-stderr-strip { display: none; }
+
+    /* Live GitHub Markdown Preview inside Playground right pane */
+    .md-preview {
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: #c9cbd1;
+      word-break: break-word;
+    }
+    .md-preview h1, .md-preview h2, .md-preview h3 {
+      color: #f4f4f6;
+      font-weight: 600;
+      margin: 1rem 0 0.45rem;
+      line-height: 1.35;
+      letter-spacing: 0;
+    }
+    .md-preview h1 { font-size: 15px; margin-top: 0; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.35rem; }
+    .md-preview h2 { font-size: 13.5px; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 0.25rem; }
+    .md-preview h3 { font-size: 12.5px; color: #e4e5ea; }
+    .md-preview p { margin: 0.45rem 0; }
+    .md-preview ul, .md-preview ol { margin: 0.4rem 0 0.6rem; padding-left: 1.25rem; }
+    .md-preview li { margin: 0.22rem 0; }
+    .md-preview code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 4px;
+      padding: 0.08rem 0.3rem;
+      color: #e4d8ff;
+    }
+    .md-preview pre {
+      margin: 0.55rem 0;
+      padding: 0.65rem 0.75rem;
+      background: #050507;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+    .md-preview pre code {
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: #d6d7dc;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+    .md-preview a { color: var(--accent-purple); text-decoration: underline; text-underline-offset: 2px; }
+    .md-preview a:hover { color: var(--accent-purple-hover); }
+    .md-preview table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.55rem 0;
+      font-size: 11.5px;
+      display: block;
+      overflow-x: auto;
+    }
+    .md-preview th, .md-preview td {
+      border: 1px solid var(--border-subtle);
+      padding: 0.35rem 0.5rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    .md-preview th { background: rgba(255,255,255,0.04); color: #f4f4f6; font-weight: 600; }
+    .md-preview tr.md-row-active td { background: rgba(188,155,255,0.12); color: #ffffff; }
+    .md-preview blockquote {
+      margin: 0.5rem 0;
+      padding: 0.25rem 0.7rem;
+      border-left: 2px solid var(--accent-purple);
+      color: var(--text-secondary);
+      background: rgba(188,155,255,0.05);
+    }
+    .pg-grid-4 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+    @media (min-width: 1024px) {
+      .pg-grid-4 {
+        grid-template-columns: 225px minmax(0, 1fr);
+      }
+    }
+    @media (min-width: 1320px) {
+      .pg-grid-4 {
+        grid-template-columns: 220px minmax(430px, 1.25fr) 235px minmax(330px, 1fr);
+      }
+    }
+
     body[data-os="linux"] .linux-stderr-strip { display: flex; }
 
     .term-frame {
@@ -1544,6 +1631,11 @@
           "pg.subtitle": "自由切换 Linux / macOS / Windows 终端，组合 text / json / ndjson 输出格式与全局参数，或直接手动输入。（输出由真实 bin/api-forge 在 Node v22.24.0 上实测捕获）",
           "pg.platform": "平台仿真",
           "pg.cmdTitle": "可执行命令与参数",
+          "pg.listTitle": "功能与命令",
+          "pg.flagsTitle": "指令参数",
+          "pg.docsTitle": "仓库文档",
+          "pg.docsMatched": "当前命令",
+          "pg.docsFull": "完整 README",
           "footer.tagline": "本地优先的 API 智能解析与知识库工具链：零云端依赖，将文档与源码转化为 AI 可调用的资产与工具。",
           "footer.colProduct": "产品",
           "footer.colDev": "开发者",
@@ -2014,31 +2106,202 @@
         loadScene(0); requestAnimationFrame(loop);
       }
 
-      let pgCtrl = null, pgActiveCmdId = "ingest", pgActiveFlag = "";
+      const REPO_README_RAW_URL = "https://raw.githubusercontent.com/viggo-pod/api-forge/master/README.md";
+      const REPO_README_BLOB_URL = "https://github.com/viggo-pod/api-forge/blob/master/README.md";
+      let cachedRepoReadmeMd = null;
+      let repoDocsMode = "section";
+      let repoDocsFetchPromise = null;
+
+      function renderMarkdownSafe(md) {
+        if (!md) return "";
+        const lines = md.replace(/\r\n/g, "\n").split("\n");
+        const out = [];
+        let inCode = false, codeBuf = [], inList = null, inTable = false, tableRows = [];
+
+        const inlineFmt = (raw) => {
+          let s = escapeHtml(raw);
+          s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+          s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+          s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+          return s;
+        };
+        const flushList = () => { if (inList) { out.push("</" + inList + ">"); inList = null; } };
+        const flushTable = () => {
+          if (!inTable) return;
+          inTable = false;
+          if (!tableRows.length) return;
+          let html = "<table>";
+          tableRows.forEach((row, idx) => {
+            if (idx === 1 && /^\s*\|?[\s:\-|]+\|?\s*$/.test(row.raw)) return;
+            const cells = row.cells;
+            const tag = idx === 0 ? "th" : "td";
+            const cls = row.highlight ? ' class="md-row-active"' : "";
+            html += "<tr" + cls + ">" + cells.map((c) => "<" + tag + ">" + inlineFmt(c.trim()) + "</" + tag + ">").join("") + "</tr>";
+          });
+          html += "</table>";
+          out.push(html);
+          tableRows = [];
+        };
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          if (line.trim().startsWith("```")) {
+            flushList(); flushTable();
+            if (!inCode) { inCode = true; codeBuf = []; }
+            else { inCode = false; out.push("<pre><code>" + escapeHtml(codeBuf.join("\n")) + "</code></pre>"); }
+            continue;
+          }
+          if (inCode) { codeBuf.push(line); continue; }
+          if (/^\s*\|.*\|\s*$/.test(line)) {
+            flushList();
+            inTable = true;
+            const rawTrim = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+            tableRows.push({ raw: line, cells: rawTrim.split("|"), highlight: line.includes("<!--ACTIVE_ROW-->") });
+            continue;
+          } else if (inTable) { flushTable(); }
+
+          const hMatch = line.match(/^(#{1,3})\s+(.+)$/);
+          if (hMatch) { flushList(); const lvl = hMatch[1].length; out.push("<h" + lvl + ">" + inlineFmt(hMatch[2]) + "</h" + lvl + ">"); continue; }
+          if (/^\s*>\s?/.test(line)) { flushList(); out.push("<blockquote>" + inlineFmt(line.replace(/^\s*>\s?/, "")) + "</blockquote>"); continue; }
+          const ulMatch = line.match(/^\s*[-*]\s+(.+)$/);
+          if (ulMatch) { if (inList !== "ul") { flushList(); out.push("<ul>"); inList = "ul"; } out.push("<li>" + inlineFmt(ulMatch[1]) + "</li>"); continue; }
+          const olMatch = line.match(/^\s*\d+\.\s+(.+)$/);
+          if (olMatch) { if (inList !== "ol") { flushList(); out.push("<ol>"); inList = "ol"; } out.push("<li>" + inlineFmt(olMatch[1]) + "</li>"); continue; }
+          if (line.trim() === "") { flushList(); continue; }
+          flushList();
+          out.push("<p>" + inlineFmt(line) + "</p>");
+        }
+        if (inCode) out.push("<pre><code>" + escapeHtml(codeBuf.join("\n")) + "</code></pre>");
+        flushList(); flushTable();
+        return out.join("\n").replace(/<!--ACTIVE_ROW-->/g, "");
+      }
+
+      function extractMatchedReadmeSection(fullMd, cmdName) {
+        if (!fullMd) return "";
+        const needle = (cmdName || "").toLowerCase();
+        const headingTarget = (needle === "mcp") ? "自身 MCP Server" : "CLI 命令总览";
+        const sections = fullMd.split(/\n(?=##\s+)/);
+        const match = sections.find((sec) => sec.toLowerCase().includes(headingTarget.toLowerCase())) || sections[0] || fullMd;
+        const lines = match.split("\n").map((l) => {
+          if (needle && /^\s*\|/.test(l) && l.toLowerCase().includes("`" + needle) ) {
+            return l + "<!--ACTIVE_ROW-->";
+          }
+          if (needle && /^\s*\|/.test(l) && needle === "exit-codes" && l.toLowerCase().includes("exit-codes")) {
+            return l + "<!--ACTIVE_ROW-->";
+          }
+          return l;
+        });
+        return lines.join("\n");
+      }
+
+      function renderRepoDocs(cmdObj) {
+        const pane = document.getElementById("pgDocsPane");
+        const badge = document.getElementById("pgDocsStatus");
+        if (!pane) return;
+        if (cachedRepoReadmeMd === null) {
+          return;
+        }
+        if (cachedRepoReadmeMd === false) {
+          if (badge) badge.textContent = "offline";
+          pane.innerHTML = '<div class="space-y-3 text-xs text-[var(--text-secondary)]"><p>Unable to fetch live Markdown from GitHub right now (network/CORS restricted in this preview).</p><p><a href="' + REPO_README_BLOB_URL + '" target="_blank" rel="noopener noreferrer" class="underline">Open README.md on GitHub ↗</a></p><button type="button" id="pgDocsRetryBtn" class="rounded border border-[var(--border-subtle)] bg-white/[0.04] px-2.5 py-1 font-mono-code text-[11px] text-white hover:border-[var(--border-strong)]">Retry fetch</button></div>';
+          const retryBtn = document.getElementById("pgDocsRetryBtn");
+          if (retryBtn) retryBtn.addEventListener("click", () => { cachedRepoReadmeMd = null; repoDocsFetchPromise = null; ensureRepoReadme(cmdObj); });
+          return;
+        }
+        if (badge) badge.textContent = "live · master";
+        const mdToShow = repoDocsMode === "full"
+          ? cachedRepoReadmeMd
+          : extractMatchedReadmeSection(cachedRepoReadmeMd, cmdObj ? cmdObj.cmd : "");
+        pane.innerHTML = renderMarkdownSafe(mdToShow);
+        const activeRow = pane.querySelector(".md-row-active");
+        if (activeRow) activeRow.scrollIntoView({ block: "center", behavior: "smooth" });
+      }
+
+      function ensureRepoReadme(cmdObj) {
+        if (cachedRepoReadmeMd) { renderRepoDocs(cmdObj); return; }
+        const badge = document.getElementById("pgDocsStatus");
+        if (badge) badge.textContent = "fetching…";
+        if (!repoDocsFetchPromise) {
+          repoDocsFetchPromise = fetch(REPO_README_RAW_URL, { cache: "no-store" })
+            .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+            .then((text) => { cachedRepoReadmeMd = text; })
+            .catch(() => { cachedRepoReadmeMd = false; });
+        }
+        repoDocsFetchPromise.then(() => renderRepoDocs(cmdObj));
+      }
+
+      let pgCtrl = null;
       function initPlaygroundPage() {
         const listEl = document.getElementById("pgCmdList");
+        const flagsPane = document.getElementById("pgFlagsPane");
+        const exitBadge = document.getElementById("pgActiveExitBadge");
+        const searchEl = document.getElementById("pgCmdSearch");
+        const countEl = document.getElementById("pgCmdCount");
+        const dryBtn = document.getElementById("pgDryRunBtn");
+        const wdBtn = document.getElementById("pgWorkdirBtn");
         if (!listEl) return;
         pgCtrl = createTerminalController({ mountId: "pgXtermMount", statusId: "pgTermStatus", stderrId: "pgStderrOut", wireBadgeId: "pgWireBadge", promptLabelId: "pgPromptLabel" });
-        const searchEl = document.getElementById("pgCmdSearch"), countEl = document.getElementById("pgCmdCount"), dryBtn = document.getElementById("pgDryRunBtn"), wdBtn = document.getElementById("pgWorkdirBtn");
+        let pgActiveCmdId = (CLI_COMMANDS[3] || CLI_COMMANDS[0]).id, pgActiveFlag = "";
+
+        function renderFlagsPane(c) {
+          if (!flagsPane || !c) return;
+          if (exitBadge) {
+            const code = typeof c.exitCode === "number" ? c.exitCode : 0;
+            exitBadge.textContent = "exit " + code;
+            exitBadge.className = "rounded border px-1.5 py-0.5 font-mono-code text-[10px] " + (code === 0 ? "border-emerald-500/30 text-emerald-300" : "border-amber-500/30 text-amber-300");
+          }
+          const flagRows = (c.flags || []).map((f) => {
+            const on = pgActiveFlag === f.sample;
+            return '<button type="button" data-cmd-id="' + c.id + '" data-flag-sample="' + escapeHtml(f.sample) + '" class="mb-2 block w-full rounded-lg border p-2.5 text-left transition ' + (on ? "border-[var(--accent-purple)] bg-[rgba(188,155,255,0.12)]" : "border-[var(--border-subtle)] bg-black/40 hover:border-[var(--border-strong)]") + '"><div class="font-mono-code text-[11px] font-medium text-white">' + escapeHtml(f.label) + '</div><div class="mt-1 truncate font-mono-code text-[10px] text-[var(--text-muted)]">' + escapeHtml(f.sample || "(default)") + '</div></button>';
+          }).join("");
+          flagsPane.innerHTML =
+            '<div class="mb-3 rounded-lg border border-[var(--border-subtle)] bg-white/[0.02] p-2.5">' +
+              '<div class="font-mono-code text-xs font-semibold text-white">api-forge ' + escapeHtml(c.cmd) + '</div>' +
+              '<div class="mt-1 text-[11px] leading-relaxed text-[var(--text-secondary)]">' + escapeHtml(c.summary || "") + '</div>' +
+              '<button type="button" data-run-active="1" class="mt-2.5 w-full rounded-md bg-[var(--accent-purple)] px-2.5 py-1 font-mono-code text-[11px] font-semibold text-black hover:bg-[var(--accent-purple-hover)]">▶ Run Command</button>' +
+            '</div>' +
+            '<div class="mb-1.5 font-mono-code text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Preset Parameters</div>' +
+            (flagRows || '<p class="text-[11px] text-[var(--text-muted)]">No extra flags needed for this command.</p>');
+        }
+
         function renderList() {
           const q = (searchEl ? searchEl.value : "").trim().toLowerCase();
-          const filtered = CLI_COMMANDS.filter((c) => !q || (c.cmd + " " + c.summary).toLowerCase().includes(q));
+          const filtered = CLI_COMMANDS.filter((c) => !q || c.cmd.toLowerCase().includes(q) || c.summary.toLowerCase().includes(q));
           if (countEl) countEl.textContent = String(filtered.length);
           listEl.innerHTML = filtered.map((c) => {
             const on = c.id === pgActiveCmdId;
-            const flags = (c.flags || []).slice(0, 3).map((f) => {
-              const fa = on && pgActiveFlag === f.sample;
-              return '<button type="button" data-cmd-id="' + c.id + '" data-flag-sample="' + escapeHtml(f.sample) + '" class="rounded border px-2 py-0.5 font-mono-code text-[10px] ' + (fa ? "border-white bg-white text-black font-semibold" : "border-white/[0.1] bg-black/40 text-[#9ea0a6] hover:border-white/30 hover:text-white") + '">' + escapeHtml(f.flag) + '</button>';
-            }).join("");
-            return '<div class="cmd-item px-4 py-3 ' + (on ? "active" : "") + '"><div class="flex items-start justify-between gap-2"><button type="button" data-cmd-id="' + c.id + '" class="flex-1 text-left"><div class="font-mono-code text-xs font-semibold text-white">api-forge ' + escapeHtml(c.cmd) + '</div><div class="mt-0.5 text-[11px] text-[#8d8f97]">' + escapeHtml(c.summary) + '</div></button><button type="button" data-cmd-id="' + c.id + '" class="shrink-0 rounded border border-white/[0.1] bg-black/40 px-2 py-1 font-mono-code text-[10px] text-[#d6d7dc] hover:border-white hover:text-white">▶</button></div>' + (flags ? '<div class="mt-2 flex flex-wrap gap-1.5">' + flags + '</div>' : '') + '</div>';
+            return '<div class="cmd-item px-3 py-2.5 ' + (on ? "active" : "") + '"><button type="button" data-cmd-id="' + c.id + '" class="flex w-full items-center justify-between gap-2 text-left"><div class="min-w-0"><div class="truncate font-mono-code text-[11.5px] font-semibold text-white">api-forge ' + escapeHtml(c.cmd) + '</div><div class="mt-0.5 truncate text-[10.5px] text-[#8d8f97]">' + escapeHtml(c.summary) + '</div></div><span class="shrink-0 font-mono-code text-[10px] text-[var(--text-muted)]">›</span></button></div>';
           }).join("");
+          const activeCmd = CLI_COMMANDS.find((x) => x.id === pgActiveCmdId) || CLI_COMMANDS[0];
+          renderFlagsPane(activeCmd);
+          renderRepoDocs(activeCmd);
         }
+
+        function selectAndRun(c, flag) {
+          if (!c || !pgCtrl) return;
+          pgActiveCmdId = c.id;
+          pgActiveFlag = flag || "";
+          renderList();
+          pgCtrl.runCommandObj(c, pgActiveFlag);
+        }
+
         listEl.addEventListener("click", (e) => {
-          const fb = e.target.closest("[data-flag-sample]");
-          if (fb) { const c = CLI_COMMANDS.find((x) => x.id === fb.getAttribute("data-cmd-id")); if (c && pgCtrl) { pgActiveCmdId = c.id; pgActiveFlag = fb.getAttribute("data-flag-sample"); renderList(); pgCtrl.runCommandObj(c, pgActiveFlag); } return; }
           const cb = e.target.closest("[data-cmd-id]");
-          if (cb) { const c = CLI_COMMANDS.find((x) => x.id === cb.getAttribute("data-cmd-id")); if (c && pgCtrl) { pgActiveCmdId = c.id; pgActiveFlag = ""; renderList(); pgCtrl.runCommandObj(c, ""); } }
+          if (cb) selectAndRun(CLI_COMMANDS.find((x) => x.id === cb.getAttribute("data-cmd-id")), "");
         });
+        if (flagsPane) flagsPane.addEventListener("click", (e) => {
+          const fb = e.target.closest("[data-flag-sample]");
+          if (fb) { selectAndRun(CLI_COMMANDS.find((x) => x.id === fb.getAttribute("data-cmd-id")), fb.getAttribute("data-flag-sample")); return; }
+          if (e.target.closest("[data-run-active]")) { selectAndRun(CLI_COMMANDS.find((x) => x.id === pgActiveCmdId), pgActiveFlag); }
+        });
+        document.querySelectorAll("[data-docs-mode]").forEach((b) => b.addEventListener("click", () => {
+          repoDocsMode = b.getAttribute("data-docs-mode") || "section";
+          document.querySelectorAll("[data-docs-mode]").forEach((x) => {
+            const on = x.getAttribute("data-docs-mode") === repoDocsMode;
+            x.className = "rounded px-2 py-0.5 font-mono-code text-[10px] " + (on ? "bg-white/[0.1] text-white" : "text-[var(--text-secondary)] hover:text-white");
+          });
+          renderRepoDocs(CLI_COMMANDS.find((x) => x.id === pgActiveCmdId));
+        }));
         if (searchEl) searchEl.addEventListener("input", renderList);
         document.querySelectorAll("[data-pg-os]").forEach((b) => b.addEventListener("click", () => { const os = b.getAttribute("data-pg-os"); document.querySelectorAll("[data-pg-os]").forEach((x) => x.classList.toggle("active", x.getAttribute("data-pg-os") === os)); if (pgCtrl) pgCtrl.setOs(os); }));
         document.querySelectorAll("[data-pg-scene]").forEach((b) => b.addEventListener("click", () => { const sc = b.getAttribute("data-pg-scene"); document.querySelectorAll("[data-pg-scene]").forEach((x) => x.classList.toggle("active", x.getAttribute("data-pg-scene") === sc)); if (pgCtrl) pgCtrl.runScenario(sc, CLI_COMMANDS.find((x) => x.id === pgActiveCmdId)); }));
@@ -2046,8 +2309,9 @@
         if (dryBtn) dryBtn.addEventListener("click", () => { if (!pgCtrl) return; pgCtrl.dryRun = !pgCtrl.dryRun; dryBtn.className = "rounded border px-2 py-0.5 font-mono-code text-[10px] " + (pgCtrl.dryRun ? "border-white bg-white text-black font-semibold" : "border-[var(--border-subtle)] bg-black/40 text-[var(--text-secondary)] hover:text-white"); pgCtrl.runCommandObj(CLI_COMMANDS.find((x) => x.id === pgActiveCmdId) || CLI_COMMANDS[0], pgActiveFlag); });
         if (wdBtn) wdBtn.addEventListener("click", () => { if (!pgCtrl) return; pgCtrl.workdir = !pgCtrl.workdir; wdBtn.className = "rounded border px-2 py-0.5 font-mono-code text-[10px] " + (pgCtrl.workdir ? "border-white bg-white text-black font-semibold" : "border-[var(--border-subtle)] bg-black/40 text-[var(--text-secondary)] hover:text-white"); pgCtrl.runCommandObj(CLI_COMMANDS.find((x) => x.id === pgActiveCmdId) || CLI_COMMANDS[0], pgActiveFlag); });
         const form = document.getElementById("pgManualForm"), inp = document.getElementById("pgManualInput");
-        if (form && inp) form.addEventListener("submit", (e) => { e.preventDefault(); const raw = inp.value.trim(); if (!raw || !pgCtrl) return; inp.value = ""; const cleaned = raw.replace(/^api-forge\s+/, ""); const matched = CLI_COMMANDS.find((c) => cleaned === c.cmd || cleaned.startsWith(c.cmd + " ")); if (matched) pgCtrl.runCommandObj(matched, cleaned.slice(matched.cmd.length).trim()); else pgCtrl.runAnimated(raw, [{ label: "Parsing...", delay: 120 }], [A.amber + "Unknown command: " + raw + A.reset], 2, raw); });
+        if (form && inp) form.addEventListener("submit", (e) => { e.preventDefault(); const raw = inp.value.trim(); if (!raw || !pgCtrl) return; inp.value = ""; const cleaned = raw.replace(/^api-forge\s+/, ""); const matched = CLI_COMMANDS.find((c) => cleaned === c.cmd || cleaned.startsWith(c.cmd + " ")); if (matched) selectAndRun(matched, cleaned.slice(matched.cmd.length).trim()); else pgCtrl.runAnimated(raw, [{ label: "Parsing...", delay: 120 }], [A.amber + "Unknown command: " + raw + A.reset], 2, raw); });
         renderList();
+        ensureRepoReadme(CLI_COMMANDS.find((x) => x.id === pgActiveCmdId));
       }
 
       let heroCtrl = null;
