@@ -34,6 +34,11 @@ jobs:
       - name: Smoke-verify real bin/api-forge output capture script
         run: node --no-warnings scripts/capture-website-outputs.mjs
 
+      - name: Install & build Vite + Tailwind CLI website
+        run: |
+          npm --prefix website ci
+          npm --prefix website run build
+
       - name: Install Playwright Chromium for website E2E
         run: |
           mkdir -p /tmp/pw-runner

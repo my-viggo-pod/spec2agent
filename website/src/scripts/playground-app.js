@@ -1,0 +1,350 @@
+import "../styles/compiled.css";
+import { initI18n, getLang, onLangChange } from "./i18n.js";
+import { createTerminalController, ANSI } from "./terminal.js";
+
+const COMMAND_CATALOG = [
+  { id: "parse", group: "Ingest & Parse", cmd: "parse", desc: "Parse OpenAPI, PDF, Office, Markdown, HTML, ZIP & URLs" },
+  { id: "read-code", group: "Ingest & Parse", cmd: "read-code", desc: "Extract routes, schemas & call graphs from TS/JS/Py/Go" },
+  { id: "export-rag", group: "Knowledge Base", cmd: "export-rag", desc: "Export ChromaDB & JSONL RAG bundles offline" },
+  { id: "ingest", group: "Knowledge Base", cmd: "ingest", desc: "Index specs & docs into local SQLite + FTS5 KB" },
+  { id: "kb sync", group: "Knowledge Base", cmd: "kb sync", desc: "Incremental cursor-based KB directory sync" },
+  { id: "kb query", group: "Knowledge Base", cmd: "kb query", desc: "Hybrid RRF / BM25 search with mandatory citations" },
+  { id: "kb recall-test", group: "Knowledge Base", cmd: "kb recall-test", desc: "Benchmark HitRate, MRR & NDCG@10 recall quality" },
+  { id: "kb serve-dify", group: "Knowledge Base", cmd: "kb serve-dify", desc: "Serve Dify External Knowledge API on 127.0.0.1" },
+  { id: "package", group: "Agents & MCP", cmd: "package", desc: "Generate SKILL.md, mcp-server.json & editor configs" },
+  { id: "mcp", group: "Agents & MCP", cmd: "mcp", desc: "Run built-in 11-tool MCP v2 server (stdio/HTTP/SSE)" },
+  { id: "preview", group: "Docs & Quality", cmd: "preview", desc: "Build zero-CDN offline Scalar + CallGraph preview.html" },
+  { id: "lint", group: "Docs & Quality", cmd: "lint", desc: "Validate OpenAPI specs via @redocly/cli or offline builtin" },
+  { id: "gen-mock", group: "Docs & Quality", cmd: "gen-mock", desc: "Generate deterministic 200/4xx/5xx mock bundles" },
+  { id: "gen-eval", group: "Docs & Quality", cmd: "gen-eval", desc: "Generate Python pytest contract suites" },
+  { id: "describe", group: "Inspection", cmd: "describe", desc: "Inspect CLI manifest, flags & Self-MCP tools" },
+  { id: "exit-codes", group: "Inspection", cmd: "exit-codes", desc: "List canonical CLI exit codes (0–9)" },
+  { id: "publish", group: "Reserved", cmd: "publish", desc: "Reserved for signed asset bundle publishing" }
+];
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function renderSimpleMarkdown(md, activeCmd) {
+  const lines = md.split(/\r?\n/);
+  let html = "";
+  let inCode = false;
+  let inTable = false;
+  let inList = false;
+
+  const closeList = () => { if (inList) { html += "</ul>"; inList = false; } };
+  const closeTable = () => { if (inTable) { html += "</tbody></table>"; inTable = false; } };
+
+  const inline = (t) =>
+    escapeHtml(t)
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.startsWith("```")) {
+      closeList(); closeTable();
+      if (!inCode) { html += "<pre><code>"; inCode = true; }
+      else { html += "</code></pre>"; inCode = false; }
+      continue;
+    }
+    if (inCode) { html += escapeHtml(line) + "\n"; continue; }
+    if (!line.trim()) { closeList(); closeTable(); continue; }
+
+    if (/^\|/.test(line.trim())) {
+      closeList();
+      const cells = line.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+      if (cells.every((c) => /^:?-+:?$/.test(c))) continue;
+      if (!inTable) {
+        html += "<table><thead><tr>" + cells.map((c) => `<th>${inline(c)}</th>`).join("") + "</tr></thead><tbody>";
+        inTable = true;
+      } else {
+        const hit = activeCmd && line.toLowerCase().includes("`" + activeCmd.toLowerCase() + "`");
+        html += `<tr class="${hit ? "md-row-active" : ""}">` + cells.map((c) => `<td>${inline(c)}</td>`).join("") + "</tr>";
+      }
+      continue;
+    }
+    closeTable();
+
+    const h = line.match(/^(#{1,3})\s+(.*)$/);
+    if (h) { closeList(); html += `<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`; continue; }
+    if (/^[-*]\s+/.test(line.trim())) {
+      if (!inList) { html += "<ul>"; inList = true; }
+      html += `<li>${inline(line.trim().replace(/^[-*]\s+/, ""))}</li>`;
+      continue;
+    }
+    if (/^>\s*/.test(line.trim())) {
+      closeList();
+      html += `<blockquote>${inline(line.trim().replace(/^>\s*/, ""))}</blockquote>`;
+      continue;
+    }
+    closeList();
+    html += `<p>${inline(line)}</p>`;
+  }
+  closeList(); closeTable();
+  if (inCode) html += "</code></pre>";
+  return html;
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
+  initI18n();
+
+  // Dynamically import the code-split 132KB real CLI outputs chunk
+  const capturedModule = await import("../data/captured-cli-outputs.json");
+  const CAPTURED = capturedModule.default || capturedModule;
+  window.REAL_CAPTURED_OUTPUTS = CAPTURED;
+
+  const pgTerm = createTerminalController("pgXtermMount", {
+    fontSize: 12,
+    statusId: "pgTermStatus",
+    wireBadgeId: "pgWireBadge",
+    stderrId: "pgStderrLine"
+  });
+
+  const cmdListEl = document.getElementById("pgCmdList");
+  const searchEl = document.getElementById("pgCmdSearch");
+  const activeTitleEl = document.getElementById("pgActiveCmdTitle");
+  const activeDescEl = document.getElementById("pgActiveCmdDesc");
+  const activeArgsEl = document.getElementById("pgActiveCmdArgs");
+  const activeExitEl = document.getElementById("pgActiveExitBadge");
+  const manualForm = document.getElementById("pgManualForm");
+  const manualInput = document.getElementById("pgManualInput");
+  const docsBodyEl = document.getElementById("pgDocsBody");
+  const docsSourceEl = document.getElementById("pgDocsSourceLink");
+
+  let activeCmdId = "parse";
+  let docsMode = "section";
+  const readmeCache = {};
+
+  function getReadmeUrl(lang) {
+    return lang === "zh"
+      ? "https://raw.githubusercontent.com/viggo-pod/api-forge/master/README.zh-CN.md"
+      : "https://raw.githubusercontent.com/viggo-pod/api-forge/master/README.md";
+  }
+
+  async function renderDocs() {
+    if (!docsBodyEl) return;
+    const lang = getLang();
+    const url = getReadmeUrl(lang);
+    if (docsSourceEl) {
+      docsSourceEl.href = lang === "zh"
+        ? "https://github.com/viggo-pod/api-forge/blob/master/README.zh-CN.md"
+        : "https://github.com/viggo-pod/api-forge/blob/master/README.md";
+    }
+
+    if (!readmeCache[lang]) {
+      docsBodyEl.innerHTML = `<p class="text-[var(--text-muted)]">${lang === "zh" ? "正在同步 GitHub 仓库文档…" : "Loading live README from GitHub…"}</p>`;
+      try {
+        const resp = await fetch(url);
+        if (resp.ok) readmeCache[lang] = await resp.text();
+      } catch {}
+    }
+
+    const md = readmeCache[lang];
+    if (!md) {
+      const item = COMMAND_CATALOG.find((c) => c.id === activeCmdId) || COMMAND_CATALOG[0];
+      const cap = CAPTURED[activeCmdId] || {};
+      docsBodyEl.innerHTML = `
+        <h2><code>api-forge ${escapeHtml(item.cmd)}</code></h2>
+        <p>${escapeHtml(item.desc)}</p>
+        <pre><code>api-forge ${escapeHtml(item.cmd)} ${escapeHtml(cap.args || "")}</code></pre>
+        <p class="text-[var(--text-muted)]"><a href="https://github.com/viggo-pod/api-forge#readme" target="_blank" rel="noopener noreferrer">Open full README on GitHub ↗</a></p>
+      `;
+      return;
+    }
+
+    let slice = md;
+    if (docsMode === "section") {
+      const sections = md.split(/\n(?=##\s+)/);
+      const matched = sections.find((s) => s.toLowerCase().includes("`" + activeCmdId.toLowerCase() + "`")) || sections.find((s) => /commands|命令/i.test(s)) || sections[0];
+      slice = matched || md;
+    }
+    docsBodyEl.innerHTML = renderSimpleMarkdown(slice, activeCmdId);
+  }
+
+  function buildFullCmd(cmdId) {
+    const cap = CAPTURED[cmdId] || {};
+    let full = `api-forge ${cmdId}`;
+    if (cap.args) full += " " + cap.args;
+    if (pgTerm.format === "json") full += " --json";
+    if (pgTerm.format === "ndjson") full += " --ndjson";
+    if (pgTerm.dryRun && !full.includes("--dry-run")) full += " --dry-run";
+    if (pgTerm.workdir) full += " --workdir ./workspace";
+    return pgTerm.formatPaths(full);
+  }
+
+  function runCommand(cmdId, { syncUrl = true } = {}) {
+    const item = COMMAND_CATALOG.find((c) => c.id === cmdId) || COMMAND_CATALOG[0];
+    activeCmdId = item.id;
+    const cap = CAPTURED[item.id] || { args: "", exitCode: 0, textLines: ["OK"], jsonText: "{}", ndjsonLines: [] };
+
+    if (syncUrl && window.history && window.location.protocol !== "file:") {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set("cmd", activeCmdId);
+        url.searchParams.set("format", pgTerm.format);
+        window.history.replaceState({}, "", url.toString());
+      } catch {}
+    }
+
+    document.querySelectorAll("#pgCmdList [data-cmd-id]").forEach((el) => {
+      el.classList.toggle("active", el.getAttribute("data-cmd-id") === activeCmdId);
+    });
+
+    if (activeTitleEl) activeTitleEl.textContent = "api-forge " + item.cmd;
+    if (activeDescEl) activeDescEl.textContent = item.desc;
+    if (activeArgsEl) activeArgsEl.textContent = cap.args || "(no required flags)";
+    if (activeExitEl) activeExitEl.textContent = "exit " + (pgTerm.dryRun ? 0 : (cap.exitCode ?? 0));
+
+    const fullCmd = buildFullCmd(item.id);
+    let outLines = [];
+    if (pgTerm.dryRun) {
+      outLines = [
+        ANSI.amber + "[DRY-RUN] Validated plan (0 files written)" + ANSI.reset,
+        ANSI.dim + "  argv: " + fullCmd + ANSI.reset,
+        ANSI.green + "  ✓ sandbox check passed · exit 0" + ANSI.reset
+      ];
+    } else if (pgTerm.format === "json") {
+      const pretty = cap.jsonText || "{}";
+      outLines = [ANSI.cyan + pretty.slice(0, 900) + (pretty.length > 900 ? "…" : "") + ANSI.reset];
+    } else if (pgTerm.format === "ndjson") {
+      outLines = (cap.ndjsonLines || []).slice(0, 8).map((l) => ANSI.purple + l.slice(0, 140) + (l.length > 140 ? "…" : "") + ANSI.reset);
+    } else {
+      outLines = (cap.textLines || []).map((l) => (cap.exitCode === 0 ? ANSI.soft : ANSI.red) + l + ANSI.reset);
+    }
+
+    if (pgTerm) {
+      pgTerm.runAnimated(fullCmd, ["validate_args", "execute(" + item.id + ")"], outLines, pgTerm.dryRun ? 0 : (cap.exitCode ?? 0));
+    }
+    renderDocs();
+  }
+
+  function renderCmdList(filter = "") {
+    if (!cmdListEl) return;
+    const q = filter.trim().toLowerCase();
+    const filtered = COMMAND_CATALOG.filter(
+      (c) => !q || c.id.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q) || c.group.toLowerCase().includes(q)
+    );
+    cmdListEl.innerHTML = filtered
+      .map(
+        (c) => `
+      <button type="button" data-cmd-id="${c.id}" class="cmd-item ${c.id === activeCmdId ? "active" : ""} flex w-full flex-col items-start px-3.5 py-2.5 text-left">
+        <div class="flex w-full items-center justify-between gap-2">
+          <span class="font-mono-code text-xs font-medium text-[var(--ink-white)]">${c.cmd}</span>
+          <span class="font-mono-code text-[10px] text-[var(--text-muted)]">${c.group.split(" ")[0]}</span>
+        </div>
+        <span class="mt-0.5 line-clamp-1 text-[11px] text-[var(--text-secondary)]">${c.desc}</span>
+      </button>`
+      )
+      .join("");
+
+    cmdListEl.querySelectorAll("[data-cmd-id]").forEach((btn) => {
+      btn.addEventListener("click", () => runCommand(btn.getAttribute("data-cmd-id")));
+    });
+  }
+
+  if (searchEl) {
+    searchEl.addEventListener("input", () => renderCmdList(searchEl.value));
+  }
+
+  document.querySelectorAll("[data-pg-os]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const os = btn.getAttribute("data-pg-os");
+      document.querySelectorAll("[data-pg-os]").forEach((b) => {
+        const on = b === btn;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-pressed", String(on));
+      });
+      if (pgTerm) pgTerm.setOs(os);
+      runCommand(activeCmdId, { syncUrl: false });
+    });
+  });
+
+  document.querySelectorAll("[data-value]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const fmt = btn.getAttribute("data-value");
+      if (!["text", "json", "ndjson"].includes(fmt)) return;
+      pgTerm.format = fmt;
+      document.querySelectorAll("[data-value]").forEach((b) => {
+        const on = b === btn;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-pressed", String(on));
+      });
+      runCommand(activeCmdId);
+    });
+  });
+
+  const dryRunBtn = document.getElementById("pgDryRunBtn");
+  if (dryRunBtn) {
+    dryRunBtn.addEventListener("click", () => {
+      pgTerm.dryRun = !pgTerm.dryRun;
+      dryRunBtn.classList.toggle("active", pgTerm.dryRun);
+      dryRunBtn.setAttribute("aria-pressed", String(pgTerm.dryRun));
+      runCommand(activeCmdId, { syncUrl: false });
+    });
+  }
+
+  const workdirBtn = document.getElementById("pgWorkdirBtn");
+  if (workdirBtn) {
+    workdirBtn.addEventListener("click", () => {
+      pgTerm.workdir = !pgTerm.workdir;
+      workdirBtn.classList.toggle("active", pgTerm.workdir);
+      workdirBtn.setAttribute("aria-pressed", String(pgTerm.workdir));
+      runCommand(activeCmdId, { syncUrl: false });
+    });
+  }
+
+  document.querySelectorAll("[data-docs-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      docsMode = btn.getAttribute("data-docs-mode") || "section";
+      document.querySelectorAll("[data-docs-mode]").forEach((b) => {
+        b.classList.toggle("bg-white/[0.1]", b === btn);
+        b.classList.toggle("text-white", b === btn);
+      });
+      renderDocs();
+    });
+  });
+
+  if (manualForm && manualInput) {
+    manualForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const raw = manualInput.value.trim().replace(/^api-forge\s+/, "");
+      if (!raw) return;
+      const found = COMMAND_CATALOG.find((c) => raw === c.id || raw.startsWith(c.id + " "));
+      if (found) {
+        runCommand(found.id);
+      } else if (pgTerm) {
+        pgTerm.runAnimated(
+          "api-forge " + raw,
+          ["parse_argv"],
+          [ANSI.red + `Error [INVALID_ARGUMENT] (exit 2): Unknown command '${raw}'` + ANSI.reset],
+          2
+        );
+      }
+      manualInput.value = "";
+    });
+  }
+
+  onLangChange(() => renderDocs());
+
+  // P1 Deep-linking: read ?cmd=<id>&format=<fmt> on initial load
+  const params = new URLSearchParams(window.location.search);
+  const qFmt = params.get("format");
+  if (qFmt && ["text", "json", "ndjson"].includes(qFmt)) {
+    pgTerm.format = qFmt;
+    document.querySelectorAll("[data-value]").forEach((b) => {
+      const on = b.getAttribute("data-value") === qFmt;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+  }
+  const qCmd = params.get("cmd");
+  const initialMatch = qCmd ? COMMAND_CATALOG.find((c) => c.id === qCmd) : null;
+  activeCmdId = initialMatch ? initialMatch.id : "parse";
+
+  if (pgTerm) pgTerm.setOs("linux");
+  renderCmdList();
+  runCommand(activeCmdId, { syncUrl: false });
+});
