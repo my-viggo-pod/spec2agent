@@ -23,6 +23,8 @@ export const WIN32_REQUIRED_ENV_KEYS: readonly string[] = [
   "TEMP",
   "TMP",
   "USERPROFILE",
+  "LOCALAPPDATA",
+  "APPDATA",
 ];
 
 /**
