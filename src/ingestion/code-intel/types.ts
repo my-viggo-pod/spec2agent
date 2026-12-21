@@ -1,3 +1,4 @@
+import type { EmitStageFn } from "../../core/envelope.js";
 import type { ApiSpecIR } from "../../ir/api-spec-ir.js";
 import type { CallGraphIR } from "../../ir/call-graph-ir.js";
 
@@ -98,6 +99,7 @@ export interface ReadCodeRequest {
   readonly outDir?: string;
   readonly cbmCommand?: string;
   readonly cbmArgs?: readonly string[];
+  readonly onStage?: EmitStageFn;
 }
 
 export interface ReadCodeResult {

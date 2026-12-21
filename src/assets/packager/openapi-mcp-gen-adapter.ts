@@ -1,8 +1,8 @@
-import fsSync from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { WireError } from "../../core/exit-codes.js";
 import { assertWithinWorkdir } from "../../core/workdir-guard.js";
+import { resolveToolCommand } from "../../runtime/platform.js";
 import { SubprocessRunner } from "../../runtime/subprocess-runner.js";
 
 export interface OpenApiMcpGenRequest {
@@ -49,19 +49,10 @@ function assertSafeBaseUrl(raw: string): string {
   return value;
 }
 
-function resolveBinaryOnPath(binary: string): string | null {
-  if (binary.includes(path.sep)) {
-    return fsSync.existsSync(binary) ? binary : null;
-  }
-  const localBin = path.resolve(process.cwd(), "node_modules/.bin", binary);
-  if (fsSync.existsSync(localBin)) return localBin;
-  const pathEnv = process.env.PATH ?? "";
-  for (const dir of pathEnv.split(path.delimiter)) {
-    if (!dir) continue;
-    const candidate = path.join(dir, binary);
-    if (fsSync.existsSync(candidate)) return candidate;
-  }
-  return null;
+function resolveGeneratorCommand(binary: string) {
+  return resolveToolCommand([binary], {
+    extraDirs: [path.resolve(process.cwd(), "node_modules", ".bin")],
+  });
 }
 
 /**
@@ -77,8 +68,8 @@ export async function runOpenApiMcpGenerator(
   const safeServerName = assertSafeArgValue(req.serverName, "serverName");
   const safeBaseUrl = req.baseUrl !== undefined ? assertSafeBaseUrl(req.baseUrl) : undefined;
   const binName = req.command?.trim() || process.env.APIFORGE_OPENAPI_MCP_GEN_BIN?.trim() || "openapi-mcp-generator";
-  const resolvedBin = resolveBinaryOnPath(binName);
-  if (!resolvedBin) {
+  const resolvedCmd = resolveGeneratorCommand(binName);
+  if (!resolvedCmd) {
     throw new WireError(
       "DEPENDENCY_MISSING",
       `Upstream generator '${binName}' not found on PATH`,
@@ -102,8 +93,8 @@ export async function runOpenApiMcpGenerator(
   ];
 
   const res = await runner.run({
-    command: resolvedBin,
-    args,
+    command: resolvedCmd.command,
+    args: [...resolvedCmd.args, ...args],
     workdir: req.workdir,
     cwd: safeOutput,
     timeoutMs: req.timeoutMs ?? 60_000,

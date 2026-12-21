@@ -1,4 +1,4 @@
-import type { NdjsonRecord } from "../../core/envelope.js";
+import { runWithStage, type NdjsonRecord } from "../../core/envelope.js";
 import { WireError } from "../../core/exit-codes.js";
 import { isMetadataOrLinkLocalHost } from "../../core/network-guard.js";
 import type {
@@ -122,13 +122,26 @@ export const genEvalCommand: CommandDefinition<Record<string, unknown>> = {
       };
     }
 
-    const spec = await loadApiSpecFile(safeInput);
-    const bundle = await new DefaultMockGenStrategy().generate(spec);
-    const generated = await generatePytestSuite(bundle, {
-      outputDir: safeOutput,
-      target,
-      ...(baseUrl ? { baseUrl } : {}),
-    });
+    const spec = await runWithStage(ctx.emitStage, "load_spec", () => loadApiSpecFile(safeInput));
+    const bundle = await runWithStage(
+      ctx.emitStage,
+      "mock_gen",
+      () => new DefaultMockGenStrategy().generate(spec),
+      undefined,
+      (b) => ({ endpointCount: b.endpointCount }),
+    );
+    const generated = await runWithStage(
+      ctx.emitStage,
+      "generate",
+      () =>
+        generatePytestSuite(bundle, {
+          outputDir: safeOutput,
+          target,
+          ...(baseUrl ? { baseUrl } : {}),
+        }),
+      { target },
+      (g) => ({ files: g.files.length, testCaseCount: g.testCaseCount }),
+    );
 
     let smoke: SmokeReport | undefined;
     if (f.bools.has("--run-smoke")) {
@@ -141,6 +154,7 @@ export const genEvalCommand: CommandDefinition<Record<string, unknown>> = {
         gateMode,
         maxRetries,
         ...(timeoutMs !== undefined ? { timeoutMs } : {}),
+        ...(ctx.emitStage !== undefined ? { onStage: ctx.emitStage } : {}),
       });
     }
 

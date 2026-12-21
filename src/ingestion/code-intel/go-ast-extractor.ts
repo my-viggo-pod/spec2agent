@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { WireError } from "../../core/exit-codes.js";
 import { resolvePackageRoot } from "../../core/package-root.js";
+import { formatCrossPlatformHint, resolveExecutableName, resolveToolBinary } from "../../runtime/platform.js";
 import { SubprocessRunner } from "../../runtime/subprocess-runner.js";
 import type { AstExtractionResult } from "./types.js";
 
@@ -11,16 +12,17 @@ function resolveGoWorkerTarget(): { command: string; args: string[] } {
     return { command: envBin, args: [] };
   }
   const root = resolvePackageRoot();
-  const compiled = path.join(root, ".tools/bin/go-ast-extractor");
+  const compiled = path.join(root, ".tools", "bin", resolveExecutableName("go-ast-extractor"));
   if (fs.existsSync(compiled)) {
     return { command: compiled, args: [] };
   }
-  const srcGo = path.join(root, "src/ingestion/code-intel/workers/go_ast_extractor.go");
+  const srcGo = path.join(root, "src", "ingestion", "code-intel", "workers", "go_ast_extractor.go");
   if (fs.existsSync(srcGo)) {
-    return { command: process.env.APIFORGE_GO_BIN?.trim() || "go", args: ["run", srcGo] };
+    const goBin = resolveToolBinary(["go"], { envOverrideKey: "APIFORGE_GO_BIN" }) ?? resolveExecutableName("go");
+    return { command: goBin, args: ["run", srcGo] };
   }
   throw new WireError("PARSE_FAILED", "Go AST worker binary/source not found", {
-    hint: "Run scripts/build-code-workers.sh to compile .tools/bin/go-ast-extractor",
+    hint: formatCrossPlatformHint("build-code-workers", "to compile go-ast-extractor"),
   });
 }
 
@@ -50,7 +52,7 @@ export async function extractGoAst(
     throw new WireError(
       "PARSE_FAILED",
       `Go AST worker failed (exit ${res.exitCode}): ${res.stderr.trim().slice(0, 300) || "unknown error"}`,
-      { hint: "Ensure Go >= 1.21 is installed or run scripts/build-code-workers.sh" },
+      { hint: formatCrossPlatformHint("build-code-workers", "or ensure Go >= 1.21 is installed") },
     );
   }
 

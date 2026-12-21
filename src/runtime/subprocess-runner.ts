@@ -1,6 +1,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { WireError } from "../core/exit-codes.js";
 import { assertWithinWorkdir } from "../core/workdir-guard.js";
+import { getEnvCaseInsensitive, getPlatformEnvAllowlist } from "./platform.js";
 
 const MAX_TIMER_MS = 2_147_483_647;
 
@@ -57,8 +58,31 @@ function assertFiniteBoundedInt(
   return value;
 }
 
-function terminateProcessTree(child: ChildProcess, signal: NodeJS.Signals): void {
-  if (process.platform !== "win32" && child.pid !== undefined) {
+export function terminateProcessTree(
+  child: ChildProcess,
+  signal: NodeJS.Signals,
+  platform: NodeJS.Platform = process.platform,
+): void {
+  if (platform === "win32" && child.pid !== undefined) {
+    try {
+      const killer = spawn("taskkill", ["/PID", String(child.pid), "/T", "/F"], {
+        stdio: "ignore",
+        windowsHide: true,
+      });
+      killer.on("error", () => {
+        try {
+          child.kill(signal);
+        } catch {
+          // 忽略进程已退出
+        }
+      });
+      killer.unref?.();
+      return;
+    } catch {
+      // taskkill 不可用时回退单进程 kill
+    }
+  }
+  if (platform !== "win32" && child.pid !== undefined) {
     try {
       process.kill(-child.pid, signal);
       return;
@@ -79,16 +103,19 @@ function terminateProcessTree(child: ChildProcess, signal: NodeJS.Signals): void
 export function buildSanitizedEnv(
   allowlist: readonly string[] = DEFAULT_ENV_ALLOWLIST,
   overrides: Readonly<Record<string, string>> = {},
+  platform: NodeJS.Platform = process.platform,
+  sourceEnv: NodeJS.ProcessEnv = process.env,
 ): Record<string, string> {
   const sanitized: Record<string, string> = {};
-  for (const key of allowlist) {
+  const effectiveAllowlist = getPlatformEnvAllowlist(allowlist, platform);
+  for (const key of effectiveAllowlist) {
     if (FORBIDDEN_INJECTION_ENV_KEYS.has(key.toUpperCase())) {
       throw new WireError(
         "PERMISSION_DENIED",
         `Forbidden environment variable '${key}' in allowlist`,
       );
     }
-    const value = process.env[key];
+    const value = getEnvCaseInsensitive(key, sourceEnv, platform);
     if (value !== undefined) {
       sanitized[key] = value;
     }
@@ -152,6 +179,7 @@ export class SubprocessRunner {
         env,
         stdio: ["pipe", "pipe", "pipe"],
         detached: process.platform !== "win32",
+        windowsHide: true,
       });
 
       const clearTimers = () => {

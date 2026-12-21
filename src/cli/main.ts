@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { format as formatArgs } from "node:util";
 import { EnvelopeFormatter, type OutputStreams } from "../core/envelope.js";
 import { CommandDispatcher } from "../dispatcher/command-dispatcher.js";
+import { registerDescribeCommand } from "./commands/describe-cmd.js";
 import { registerExitCodesCommand } from "./commands/exit-codes-cmd.js";
 import { registerExportRagCommand } from "./commands/export-rag-cmd.js";
 import { registerGenEvalCommand } from "./commands/gen-eval-cmd.js";
@@ -65,6 +66,7 @@ function releaseConsoleRedirection(): void {
 export function createDefaultDispatcher(streams?: OutputStreams): CommandDispatcher {
   const formatter = new EnvelopeFormatter(streams);
   const dispatcher = new CommandDispatcher({ formatter });
+  registerDescribeCommand(dispatcher);
   registerExitCodesCommand(dispatcher);
   registerParseCommand(dispatcher);
   registerReadCodeCommand(dispatcher);

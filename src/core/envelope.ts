@@ -1,9 +1,88 @@
-import { WireError, redactSecrets } from "./exit-codes.js";
+import { type ErrorCode, WireError, redactSecrets } from "./exit-codes.js";
 
 // CLI 支持的三种输出模式
 export type OutputFormat = "text" | "json" | "ndjson";
 
-export type NdjsonRecordType = "progress" | "item" | "summary";
+export type NdjsonRecordType = "progress" | "item" | "summary" | "stage";
+
+export type StageStatus = "started" | "completed" | "failed" | "gate_blocked";
+
+export interface StageTelemetryEvent {
+  readonly type: "stage";
+  readonly command: string;
+  readonly stage: string;
+  readonly status: StageStatus;
+  readonly duration_ms?: number;
+  readonly diagnostic_code?: ErrorCode;
+  readonly detail?: Readonly<Record<string, unknown>>;
+  readonly timestamp: string;
+}
+
+export interface StageEventInput {
+  readonly stage: string;
+  readonly status: StageStatus;
+  readonly duration_ms?: number;
+  readonly diagnostic_code?: ErrorCode;
+  readonly detail?: Readonly<Record<string, unknown>>;
+}
+
+export type EmitStageFn = (event: StageEventInput) => void;
+
+function redactStageValue(value: unknown): unknown {
+  if (typeof value === "string") {
+    return redactSecrets(value);
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => redactStageValue(item));
+  }
+  if (value !== null && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      out[k] = redactStageValue(v);
+    }
+    return out;
+  }
+  return value;
+}
+
+export async function runWithStage<T>(
+  emitStage: EmitStageFn | undefined,
+  stage: string,
+  fn: () => Promise<T> | T,
+  startDetail?: Readonly<Record<string, unknown>>,
+  completedDetail?: (result: T) => Readonly<Record<string, unknown>> | undefined,
+): Promise<T> {
+  if (!emitStage) {
+    return await fn();
+  }
+  emitStage({
+    stage,
+    status: "started",
+    ...(startDetail !== undefined ? { detail: startDetail } : {}),
+  });
+  const startMs = Date.now();
+  try {
+    const result = await fn();
+    const detail = completedDetail ? completedDetail(result) : startDetail;
+    emitStage({
+      stage,
+      status: "completed",
+      duration_ms: Math.max(0, Date.now() - startMs),
+      ...(detail !== undefined ? { detail } : {}),
+    });
+    return result;
+  } catch (err) {
+    const wireErr = WireError.fromUnknown(err);
+    emitStage({
+      stage,
+      status: wireErr.code === "GATE_BLOCKED" ? "gate_blocked" : "failed",
+      duration_ms: Math.max(0, Date.now() - startMs),
+      diagnostic_code: wireErr.code,
+      ...(startDetail !== undefined ? { detail: startDetail } : {}),
+    });
+    throw err;
+  }
+}
 
 export type DegradedState = string | boolean | null;
 
@@ -67,7 +146,7 @@ export function resolveDegraded(data: unknown): DegradedState {
   return null;
 }
 
-const VALID_NDJSON_TYPES = new Set<string>(["progress", "item", "summary"]);
+const VALID_NDJSON_TYPES = new Set<string>(["progress", "item", "summary", "stage"]);
 
 /**
  * 统一 Wire 信封格式化器：负责隔离 stdout 成功载荷与 stderr 错误输出
@@ -150,6 +229,23 @@ export class EnvelopeFormatter {
         : JSON.stringify(data, null, 2);
     const suffix = rendered.endsWith("\n") ? "" : "\n";
     this.stdout.write(`${rendered}${suffix}`);
+  }
+
+  /**
+   * 仅在 ndjson 模式下实时向 stdout 追加单行阶段遥测事件（json/text 模式静默零输出）
+   */
+  public emitStage(format: OutputFormat, event: StageTelemetryEvent): void {
+    if (format !== "ndjson") {
+      return;
+    }
+    const safeEvent: StageTelemetryEvent =
+      event.detail !== undefined
+        ? {
+            ...event,
+            detail: redactStageValue(event.detail) as Readonly<Record<string, unknown>>,
+          }
+        : event;
+    this.stdout.write(`${JSON.stringify(safeEvent)}\n`);
   }
 
   /**

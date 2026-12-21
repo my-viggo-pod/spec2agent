@@ -141,22 +141,27 @@ export function parseDriverKind(raw: string | undefined): RagDriverKind {
 export function waitForShutdownSignal(
   extraPromises: readonly Promise<void>[] = [],
   watchStdinEof = false,
+  platform: NodeJS.Platform = process.platform,
 ): Promise<void> {
+  const signals: readonly NodeJS.Signals[] =
+    platform === "win32" ? ["SIGINT", "SIGBREAK", "SIGTERM"] : ["SIGINT", "SIGTERM"];
   return new Promise<void>((resolve) => {
     let settled = false;
     const onStop = () => {
       if (settled) return;
       settled = true;
-      process.off("SIGINT", onStop);
-      process.off("SIGTERM", onStop);
+      for (const sig of signals) {
+        process.off(sig, onStop);
+      }
       if (watchStdinEof) {
         process.stdin.off("end", onStop);
         process.stdin.off("close", onStop);
       }
       resolve();
     };
-    process.on("SIGINT", onStop);
-    process.on("SIGTERM", onStop);
+    for (const sig of signals) {
+      process.on(sig, onStop);
+    }
     if (watchStdinEof) {
       process.stdin.on("end", onStop);
       process.stdin.on("close", onStop);

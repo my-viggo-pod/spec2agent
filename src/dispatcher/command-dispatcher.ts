@@ -185,6 +185,26 @@ export class CommandDispatcher {
           );
         }
 
+        const emitStage =
+          format === "ndjson"
+            ? (event: Parameters<NonNullable<CommandContext["emitStage"]>>[0]) => {
+                this.formatter.emitStage(format, {
+                  type: "stage",
+                  command: definition.name,
+                  stage: event.stage,
+                  status: event.status,
+                  ...(event.duration_ms !== undefined
+                    ? { duration_ms: Math.max(0, Math.round(event.duration_ms)) }
+                    : {}),
+                  ...(event.diagnostic_code !== undefined
+                    ? { diagnostic_code: event.diagnostic_code }
+                    : {}),
+                  ...(event.detail !== undefined ? { detail: event.detail } : {}),
+                  timestamp: new Date(this.now()).toISOString(),
+                });
+              }
+            : undefined;
+
         const ctx: CommandContext = {
           command: definition.name,
           argv: subArgv,
@@ -199,6 +219,7 @@ export class CommandDispatcher {
             }
             return assertWithinWorkdir(parsed.workdir, targetPath);
           },
+          ...(emitStage !== undefined ? { emitStage } : {}),
         };
 
         resultPayload = await definition.handler(ctx);

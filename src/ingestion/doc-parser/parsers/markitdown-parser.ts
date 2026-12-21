@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { WireError } from "../../../core/exit-codes.js";
 import { resolvePackageRoot } from "../../../core/package-root.js";
+import { formatCrossPlatformHint, resolvePythonBin, resolveVenvPython } from "../../../runtime/platform.js";
 import { SubprocessRunner } from "../../../runtime/subprocess-runner.js";
 import type { DocumentFormat } from "../../../ir/document-ir.js";
 import type { ParserStrategy, ParserStrategyOutput, ParseRequest } from "../types.js";
@@ -12,8 +13,8 @@ import { createHash } from "node:crypto";
 export function resolveMarkitdownPython(): string {
   const fromEnv = process.env.APIFORGE_MARKITDOWN_PYTHON?.trim();
   if (fromEnv) return fromEnv;
-  const venv = path.join(resolvePackageRoot(), ".tools/venv-markitdown/bin/python");
-  return fs.existsSync(venv) ? venv : "python3";
+  const venv = resolveVenvPython(path.join(resolvePackageRoot(), ".tools", "venv-markitdown"));
+  return fs.existsSync(venv) ? venv : resolvePythonBin("APIFORGE_MARKITDOWN_PYTHON").command;
 }
 
 export const MARKITDOWN_FORMATS = ["html", "msg", "ipynb", "youtube", "webpage"] as const;
@@ -49,7 +50,7 @@ export class MarkItDownParserStrategy implements ParserStrategy {
       throw new WireError(
         "PARSE_FAILED",
         `MarkItDown worker failed (exit ${res.exitCode}): ${res.stderr.trim().slice(0, 300) || "unknown error"}`,
-        { hint: "Run scripts/setup-markitdown-venv.sh or set APIFORGE_MARKITDOWN_PYTHON" },
+        { hint: formatCrossPlatformHint("setup-markitdown-venv", "or set APIFORGE_MARKITDOWN_PYTHON") },
       );
     }
     let parsed: { markdown?: unknown };

@@ -1,4 +1,6 @@
+import { type EmitStageFn, runWithStage } from "../core/envelope.js";
 import { WireError } from "../core/exit-codes.js";
+import { resolvePythonBin } from "../runtime/platform.js";
 import { SubprocessRunner } from "../runtime/subprocess-runner.js";
 import { startLocalMockServer, type RunningMockServer } from "./mock-server.js";
 import {
@@ -31,6 +33,7 @@ export interface RunSmokeOptions {
   readonly maxRetries?: number;
   readonly timeoutMs?: number;
   readonly runner?: SubprocessRunner;
+  readonly onStage?: EmitStageFn;
 }
 
 /**
@@ -55,7 +58,13 @@ export async function runSmokeLoop(options: RunSmokeOptions): Promise<SmokeRepor
   let baseUrl = options.baseUrl ?? "";
 
   if (options.target === "mock" && !baseUrl) {
-    managedServer = await startLocalMockServer({ bundle: options.bundle, port: 0 });
+    managedServer = await runWithStage(
+      options.onStage,
+      "smoke.mock_server",
+      () => startLocalMockServer({ bundle: options.bundle, port: 0 }),
+      { target: options.target },
+      (srv) => ({ baseUrl: srv.url }),
+    );
     baseUrl = managedServer.url;
   }
 
@@ -65,9 +74,15 @@ export async function runSmokeLoop(options: RunSmokeOptions): Promise<SmokeRepor
   try {
     const totalRuns = 1 + maxRetries;
     for (let attempt = 1; attempt <= totalRuns; attempt += 1) {
+      options.onStage?.({
+        stage: "smoke.attempt",
+        status: "started",
+        detail: { attempt, maxRetries },
+      });
+      const py = resolvePythonBin("APIFORGE_PYTHON_BIN");
       const res = await runner.run({
-        command: process.env.APIFORGE_PYTHON_BIN?.trim() || "python3",
-        args: ["-m", "pytest", "-q", "--tb=short", options.suiteDir],
+        command: py.command,
+        args: [...py.args, "-m", "pytest", "-q", "--tb=short", options.suiteDir],
         workdir: options.workdir,
         cwd: options.suiteDir,
         timeoutMs,
@@ -90,6 +105,12 @@ export async function runSmokeLoop(options: RunSmokeOptions): Promise<SmokeRepor
         passed: ok,
         durationMs: res.durationMs,
         failures,
+      });
+      options.onStage?.({
+        stage: "smoke.attempt",
+        status: ok ? "completed" : "failed",
+        duration_ms: res.durationMs,
+        detail: { attempt, exitCode: res.exitCode, failureCount: failures.length },
       });
       if (ok) {
         passed = true;
@@ -114,6 +135,12 @@ export async function runSmokeLoop(options: RunSmokeOptions): Promise<SmokeRepor
 
   if (blocked) {
     const lastFailures = attempts[attempts.length - 1]?.failures ?? [];
+    options.onStage?.({
+      stage: "smoke",
+      status: "gate_blocked",
+      diagnostic_code: "GATE_BLOCKED",
+      detail: { attempts: attempts.length, maxRetries, gateMode: options.gateMode },
+    });
     throw new WireError(
       "GATE_BLOCKED",
       `Smoke verification blocked after ${attempts.length} attempt(s) (maxRetries=${maxRetries}): ${lastFailures.slice(0, 3).join("; ")}`,
@@ -123,5 +150,10 @@ export async function runSmokeLoop(options: RunSmokeOptions): Promise<SmokeRepor
     );
   }
 
+  options.onStage?.({
+    stage: "smoke",
+    status: "completed",
+    detail: { attempts: attempts.length, passed, gateMode: options.gateMode },
+  });
   return report;
 }

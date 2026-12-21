@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { WireError } from "../../../core/exit-codes.js";
+import { resolvePythonBin } from "../../../runtime/platform.js";
 import { SubprocessRunner } from "../../../runtime/subprocess-runner.js";
 import type { ParserStrategy, ParserStrategyOutput, ParseRequest } from "../types.js";
 import { resolveWorkerScript } from "./worker-path.js";
@@ -37,9 +38,10 @@ export class ZipRecursiveParserStrategy implements ParserStrategy {
     const destDir = await fs.mkdtemp(path.join(tmpRoot, `zip-d${depth}-`));
 
     try {
+      const py = resolvePythonBin("APIFORGE_PYTHON_BIN");
       const res = await this.runner.run({
-        command: "python3",
-        args: [resolveWorkerScript("zip_worker.py")],
+        command: py.command,
+        args: [...py.args, resolveWorkerScript("zip_worker.py")],
         workdir: req.workdir,
         stdin: JSON.stringify({ zipPath: req.inputPath, destDir }),
         timeoutMs: 30_000,

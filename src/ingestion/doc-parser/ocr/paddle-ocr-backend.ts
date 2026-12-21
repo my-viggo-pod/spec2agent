@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { WireError } from "../../../core/exit-codes.js";
 import { resolvePackageRoot } from "../../../core/package-root.js";
+import { formatCrossPlatformHint, resolvePythonBin as resolvePlatformPythonBin, resolveVenvPython } from "../../../runtime/platform.js";
 import { SubprocessRunner } from "../../../runtime/subprocess-runner.js";
 import type { OcrBackend, OcrPageRequest, OcrPageResult } from "../types.js";
 
@@ -18,12 +19,12 @@ function resolvePaddleWorkerScript(): string {
   throw new WireError("PARSE_FAILED", "paddleocr_worker.py not found in workspace");
 }
 
-function resolvePythonBin(repoRoot: string): string {
-  const venvPy = path.join(repoRoot, ".tools/paddleocr-venv/bin/python");
+function resolveOcrPython(repoRoot: string): { command: string; args: readonly string[] } {
+  const venvPy = resolveVenvPython(path.join(repoRoot, ".tools", "paddleocr-venv"));
   if (fs.existsSync(venvPy)) {
-    return venvPy;
+    return { command: venvPy, args: [] };
   }
-  return "python3";
+  return resolvePlatformPythonBin("APIFORGE_PYTHON_BIN");
 }
 
 export interface PaddleOcrBackendOptions {
@@ -69,8 +70,9 @@ export class PaddleOcrSubprocessBackend implements OcrBackend {
       command = envCmd;
       args = [];
     } else {
-      command = resolvePythonBin(repoRoot);
-      args = [resolvePaddleWorkerScript()];
+      const py = resolveOcrPython(repoRoot);
+      command = py.command;
+      args = [...py.args, resolvePaddleWorkerScript()];
     }
 
     const res = await this.runner.run({
@@ -87,7 +89,7 @@ export class PaddleOcrSubprocessBackend implements OcrBackend {
         "PARSE_FAILED",
         `Local OCR worker failed (exit ${res.exitCode}): ${res.stderr.trim() || "missing PaddleOCR runtime"}`,
         {
-          hint: "Run scripts/setup-paddleocr-venv.sh or set APIFORGE_OCR_CMD, or pass --ocr off for text-only extraction",
+          hint: formatCrossPlatformHint("setup-paddleocr-venv", "or set APIFORGE_OCR_CMD, or pass --ocr off for text-only extraction"),
         },
       );
     }
