@@ -93,7 +93,7 @@ export function assertLoopbackHttpUrl(
   if (!isLoopbackHost(hostname)) {
     throw new WireError(
       "PERMISSION_DENIED",
-      `${label} refuses non-loopback host '${hostname}' in personal offline mode`,
+      `Refusing non-loopback ${label} host '${hostname}' in personal offline mode`,
       {
         hint:
           options?.hint ??
