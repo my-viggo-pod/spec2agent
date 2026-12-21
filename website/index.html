@@ -381,6 +381,49 @@
     }
     .cmd-item:hover { background: rgba(255, 255, 255, 0.03); }
     .cmd-item.active { background: rgba(255, 255, 255, 0.06); }
+
+    /* Rauno / Vercel / Linear 1px Blueprint Crosshair Frame */
+    .bp-frame {
+      position: relative;
+      border-left: 1px solid var(--border-subtle);
+      border-right: 1px solid var(--border-subtle);
+    }
+    .bp-crosshair {
+      position: relative;
+    }
+    .bp-crosshair::before,
+    .bp-crosshair::after {
+      content: "+";
+      position: absolute;
+      top: -9px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1;
+      color: rgba(255, 255, 255, 0.24);
+      pointer-events: none;
+      user-select: none;
+    }
+    .bp-crosshair::before { left: -4px; }
+    .bp-crosshair::after { right: -4px; }
+
+    .bp-cell {
+      background: var(--bg-canvas);
+      transition: background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bp-cell:hover {
+      background: var(--surface-2);
+    }
+
+    .code-artifact {
+      background: var(--surface-code);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.6;
+      color: var(--ink-body);
+    }
+
   </style>
 </head>
 <body data-os="linux" class="min-h-screen bg-black text-[#f4f4f6] selection:bg-[#bc9bff]/30 selection:text-white">
@@ -433,339 +476,339 @@
 
 
   <main id="view-index" class="spa-view">
-    <!-- SCREEN 1: MONUMENTAL COMMERCIAL HERO -->
-    <section class="relative overflow-hidden pb-24 pt-20 sm:pt-28 lg:pb-32 lg:pt-32">
-      <div class="hero-aura" aria-hidden="true"></div>
-      <div class="page-wrap relative px-5 sm:px-8">
-        <div class="mx-auto max-w-4xl text-center hero-reveal">
-          <div class="mb-7 inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-white/[0.03] px-4 py-1.5 text-xs text-[#c7c8ce]">
-            <span class="h-1.5 w-1.5 rounded-full bg-[var(--accent-purple)]"></span>
-            <span data-i18n="hero.badge">Open-Source Infrastructure for APIs &amp; AI Agents</span>
+
+    <!-- SCREEN 1: Asymmetric Editorial Precision Hero (Rauno / Linear / Ghostty aesthetic — zero eyebrow pill) -->
+    <section class="relative overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-void)]">
+      <div class="hero-aura"></div>
+      <div class="page-wrap bp-frame relative px-6 pb-20 pt-16 sm:px-10 sm:pb-24 sm:pt-24">
+        <div class="grid grid-cols-1 items-end gap-10 lg:grid-cols-12 hero-reveal">
+          <div class="lg:col-span-8">
+            <h1 data-i18n="hero.title" class="display-h1 text-left text-[var(--ink-white)]">
+              The local compiler for API intelligence.
+            </h1>
+            <p data-i18n="hero.subtitle" class="mt-6 max-w-2xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
+              Compile OpenAPI specs, technical docs, and source code into grounded SQLite knowledge bases, offline verification suites, and MCP tools — zero cloud, zero Docker.
+            </p>
           </div>
 
-          <h1 data-i18n="hero.title" class="display-h1 text-white">
-            Turn every API and codebase<br class="hidden sm:inline" /> into agent-ready intelligence.
-          </h1>
-
-          <p data-i18n="hero.subtitle" class="mx-auto mt-7 max-w-2xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
-            One local toolchain that transforms fragmented docs and source repositories into unified knowledge, verifiable test assets, and native AI agent tools.
-          </p>
-
-          <!-- 3-Tier Commercial CTA -->
-          <div class="mt-10 flex flex-wrap items-center justify-center gap-3.5">
-            <a href="https://github.com/viggo-pod/api-forge/releases" target="_blank" rel="noopener noreferrer"
-               class="inline-flex items-center gap-2 rounded-full bg-[var(--accent-purple)] px-7 py-3.5 text-sm font-semibold text-[var(--surface-2)] transition hover:bg-[var(--accent-purple-hover)]">
-              <span data-i18n="hero.ctaPrimary">Download Releases</span>
-              <span aria-hidden="true">↗</span>
-            </a>
+          <div class="flex flex-col items-start gap-3 lg:col-span-4 lg:items-end">
+            <div class="flex flex-wrap items-center gap-3">
+              <a href="https://github.com/viggo-pod/api-forge/releases" target="_blank" rel="noopener noreferrer"
+                 class="inline-flex items-center gap-2 rounded-lg bg-[var(--accent-purple)] px-5 py-2.5 text-sm font-semibold text-[var(--ink-on-accent)] transition hover:bg-[var(--accent-purple-hover)]">
+                <span data-i18n="hero.ctaDownload">Download Release</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+              <a href="./playground.html" data-i18n="hero.tryPlayground" class="inline-flex items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-1)] px-5 py-2.5 text-sm font-medium text-[var(--ink-white)] transition hover:bg-[var(--surface-3)]">Try CLI Playground →</a>
+            </div>
             <a href="https://github.com/viggo-pod/api-forge#readme" target="_blank" rel="noopener noreferrer"
-               class="inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] bg-white/[0.03] px-7 py-3.5 text-sm font-medium text-white transition hover:bg-white/[0.08]">
-              <span data-i18n="hero.ctaDocs">Read Documentation ↗</span>
+               data-i18n="hero.ctaDocs"
+               class="font-mono-code text-xs text-[var(--text-muted)] transition hover:text-[var(--ink-white)]">
+              Read Architecture &amp; CLI Spec ↗
             </a>
-          </div>
-
-          <!-- Single-Line Quick Start Pill -->
-          <div class="mx-auto mt-7 inline-flex max-w-full items-center gap-3 rounded-full border border-[var(--border-subtle)] bg-white/[0.025] px-4 py-2 font-mono-code text-xs text-[var(--ink-body)]">
-            <span class="text-[var(--text-muted)]">$</span>
-            <span class="truncate">git clone https://github.com/viggo-pod/api-forge.git &amp;&amp; cd api-forge &amp;&amp; npm ci &amp;&amp; npm run build</span>
-            <button type="button" id="copyHeroCmdBtn" data-i18n="common.copy" class="shrink-0 rounded-full border border-[var(--border-subtle)] bg-black/60 px-2.5 py-0.5 text-[11px] text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-white">Copy</button>
           </div>
         </div>
 
-        <!-- Clean Single-Window Multi-OS Terminal Showcase -->
-        <div class="mx-auto mt-16 max-w-5xl hero-reveal">
+        <!-- Integrated Architectural Install Command Strip -->
+        <div class="mt-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] px-4 py-3 font-mono-code text-xs text-[var(--ink-body)] hero-reveal">
+          <div class="flex min-w-0 items-center gap-2.5">
+            <span class="select-none text-[var(--accent-purple)]">$</span>
+            <span class="truncate">git clone https://github.com/viggo-pod/api-forge.git &amp;&amp; cd api-forge &amp;&amp; npm ci &amp;&amp; npm run build</span>
+          </div>
+          <button type="button" id="copyHeroCmdBtn" data-i18n="common.copy"
+                  class="shrink-0 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-void)] px-3 py-1 text-[11px] text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--ink-white)]">
+            Copy
+          </button>
+        </div>
+
+        <!-- Precision Instrument Multi-OS Terminal Showcase -->
+        <div class="mt-8 hero-reveal">
           <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <div class="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-white/[0.025] p-1">
-              <button type="button" data-hero-os="linux" class="os-pill active rounded-md px-3 py-1 text-xs">Linux</button>
-              <button type="button" data-hero-os="macos" class="os-pill rounded-md px-3 py-1 text-xs">macOS</button>
-              <button type="button" data-hero-os="windows" class="os-pill rounded-md px-3 py-1 text-xs">Windows</button>
+            <div class="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-1)] p-1">
+              <button type="button" data-hero-os="linux" aria-pressed="true" class="os-pill active rounded-md px-3 py-1 text-xs">Linux</button>
+              <button type="button" data-hero-os="macos" aria-pressed="false" class="os-pill rounded-md px-3 py-1 text-xs">macOS</button>
+              <button type="button" data-hero-os="windows" aria-pressed="false" class="os-pill rounded-md px-3 py-1 text-xs">Windows</button>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
-              <button type="button" data-hero-scene="cli" data-i18n="scene.cli" class="scene-pill active rounded-md px-3 py-1.5 text-xs">Scene: Local CLI</button>
-              <button type="button" data-hero-scene="cicd" data-i18n="scene.cicd" class="scene-pill rounded-md px-3 py-1.5 text-xs">Scene: Contract Check</button>
-              <button type="button" data-hero-scene="harness" data-i18n="scene.harness" class="scene-pill rounded-md px-3 py-1.5 text-xs">Scene: Harness MCP</button>
-              <button type="button" data-hero-scene="rag" data-i18n="scene.rag" class="scene-pill rounded-md px-3 py-1.5 text-xs">Scene: RAG API</button>
+              <button type="button" data-hero-scene="cli" aria-pressed="true" data-i18n="scene.cli" class="scene-pill active rounded-md px-3 py-1 text-xs">Local CLI</button>
+              <button type="button" data-hero-scene="cicd" aria-pressed="false" data-i18n="scene.cicd" class="scene-pill rounded-md px-3 py-1 text-xs">Contract Check</button>
+              <button type="button" data-hero-scene="harness" aria-pressed="false" data-i18n="scene.harness" class="scene-pill rounded-md px-3 py-1 text-xs">Harness MCP</button>
+              <button type="button" data-hero-scene="rag" aria-pressed="false" data-i18n="scene.rag" class="scene-pill rounded-md px-3 py-1 text-xs">RAG API</button>
             </div>
           </div>
 
-          <div class="term-frame flex h-[410px] flex-col">
-            <div class="term-chrome-bar chrome-linux items-center justify-between border-b border-white/[0.06] bg-white/[0.03] px-4 py-2.5 text-[11px] text-[var(--text-secondary)]">
-              <div class="flex items-center gap-2.5"><span class="h-2 w-2 rounded-sm bg-[var(--chrome-green)]"></span><span class="font-mono-code text-[var(--text-primary)]">Terminator · bash — ~/workspace/api-forge</span></div>
-              <span id="heroTermStatus" class="font-mono-code text-[10px] text-[var(--text-muted)]">2.5x</span>
+          <div class="term-frame">
+            <div class="term-chrome-bar chrome-linux items-center justify-between border-b border-white/[0.06] bg-white/[0.03] px-4 py-2 text-[11px] text-[var(--text-secondary)]">
+              <div class="flex items-center gap-2"><span class="h-2 w-2 rounded-sm bg-[var(--chrome-green)]"></span><span class="font-mono-code text-[var(--text-primary)]">Terminator · bash — ~/workspace/api-forge</span></div>
+              <span id="heroTermStatus" class="font-mono-code text-[10px]">READY · 2.5x</span>
             </div>
-            <div class="term-chrome-bar chrome-macos items-center justify-between border-b border-white/[0.07] bg-white/[0.035] px-4 py-2.5 text-[11px] text-[var(--text-secondary)]">
+            <div class="term-chrome-bar chrome-macos items-center justify-between border-b border-white/[0.07] bg-white/[0.035] px-4 py-2 text-[11px] text-[var(--text-secondary)]">
               <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full bg-[var(--chrome-mac-red)]"></span><span class="h-2.5 w-2.5 rounded-full bg-[var(--chrome-mac-amber)]"></span><span class="h-2.5 w-2.5 rounded-full bg-[var(--chrome-mac-green)]"></span><span class="ml-2 font-mono-code text-[var(--text-primary)]">iTerm2 · -zsh</span></div>
-              <span class="font-mono-code text-[10px] text-[var(--text-muted)]">xterm-256color</span>
+              <span class="font-mono-code text-[10px]">2.5x</span>
             </div>
-            <div class="term-chrome-bar chrome-windows items-center justify-between border-b border-white/[0.07] bg-white/[0.035] px-4 py-2 text-[11px] text-[var(--text-secondary)]">
-              <div class="flex items-center gap-2"><span class="rounded-t border border-b-0 border-white/[0.12] bg-[var(--surface-2)] px-2.5 py-0.5 font-mono-code text-white">PowerShell 7.5</span><span class="font-mono-code text-[10px] text-[var(--text-muted)]">C:\Users\dev\api-forge</span></div>
+            <div class="term-chrome-bar chrome-windows items-center justify-between border-b border-white/[0.07] bg-white/[0.035] px-4 py-1.5 text-[11px] text-[var(--text-secondary)]">
+              <div class="flex items-center gap-2"><span class="rounded-t border border-b-0 border-white/[0.12] bg-[var(--surface-2)] px-2.5 py-0.5 font-mono-code text-[var(--ink-white)]">PowerShell 7.5</span></div>
               <div class="flex items-center gap-3 font-mono-code text-xs text-[var(--text-muted)]"><span>─</span><span>□</span><span>✕</span></div>
             </div>
-            <div id="heroXtermMount" class="relative min-h-0 flex-1 overflow-hidden"></div>
+            <div id="heroXtermMount" class="h-[310px] w-full overflow-hidden"></div>
           </div>
 
-          <div class="mt-3.5 flex items-center justify-between text-xs text-[var(--text-muted)]">
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
             <span data-i18n="hero.demoNote">Real bin/api-forge outputs captured on Node v22.24.0 (scripts/capture-website-outputs.mjs)</span>
-            <a href="./playground.html" data-i18n="hero.tryPlayground" class="font-mono-code text-xs text-[var(--text-secondary)] underline decoration-white/20 underline-offset-4 hover:text-white">Open full 16-command Playground →</a>
+            <span class="font-mono-code">Node.js &gt;= 22.13 · SQLite FTS5 · Exit Codes 0–9</span>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- SCREEN 2: COMPATIBLE ECOSYSTEM TRUST STRIP -->
-    <section class="border-y border-[var(--border-subtle)] bg-[var(--surface-code)] py-9">
-      <div class="page-wrap px-5 sm:px-8">
-        <div class="flex flex-col items-center justify-between gap-5 sm:flex-row">
-          <span data-i18n="eco.label" class="font-mono-code text-[11px] uppercase tracking-[0.18em] text-[var(--text-muted)]">Built for your existing AI &amp; API stack</span>
-          <div class="flex flex-wrap items-center justify-center gap-x-9 gap-y-2.5 font-mono-code text-xs font-medium text-[#b9bac0]">
-            <span>Claude Code</span>
-            <span>Cursor</span>
-            <span>Codex</span>
-            <span>Dify</span>
-            <span>OpenAPI 3.0.3</span>
-            <span>Node.js 22</span>
+    <!-- SCREEN 2: 1px Architectural Spec Rail (Zero floating pills, real engineering numbers) -->
+    <section id="metrics-band" class="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
+      <div class="page-wrap bp-frame bp-crosshair">
+        <div class="grid grid-cols-2 divide-x divide-y divide-[var(--border-subtle)] lg:grid-cols-4 lg:divide-y-0">
+          <div class="px-6 py-7 sm:px-8">
+            <div class="flex items-baseline gap-2">
+              <span class="metric-num font-mono-code text-3xl font-semibold text-[var(--ink-white)] sm:text-4xl" data-target="16">16</span>
+              <span class="font-mono-code text-xs text-[var(--accent-purple)]">CLI</span>
+            </div>
+            <div data-i18n="metrics.m1" class="mt-2 text-xs text-[var(--text-secondary)]">Deterministic subcommands with --json / --ndjson</div>
+          </div>
+          <div class="px-6 py-7 sm:px-8">
+            <div class="flex items-baseline gap-2">
+              <span class="metric-num font-mono-code text-3xl font-semibold text-[var(--ink-white)] sm:text-4xl" data-target="11">11</span>
+              <span class="font-mono-code text-xs text-[var(--accent-purple)]">MCP v2</span>
+            </div>
+            <div data-i18n="metrics.m2" class="mt-2 text-xs text-[var(--text-secondary)]">Native stdio / HTTP / SSE agent tools</div>
+          </div>
+          <div class="px-6 py-7 sm:px-8">
+            <div class="flex items-baseline gap-2">
+              <span class="metric-num font-mono-code text-3xl font-semibold text-[var(--ink-white)] sm:text-4xl" data-target="0">0</span>
+              <span class="font-mono-code text-xs text-[var(--accent-purple)]">DEPS</span>
+            </div>
+            <div data-i18n="metrics.m3" class="mt-2 text-xs text-[var(--text-secondary)]">Docker containers or cloud keys required</div>
+          </div>
+          <div class="px-6 py-7 sm:px-8">
+            <div class="flex items-baseline gap-2">
+              <span class="metric-num font-mono-code text-3xl font-semibold text-[var(--ink-white)] sm:text-4xl" data-target="52">52</span>
+              <span class="font-mono-code text-xs text-[var(--accent-purple)]">TESTS</span>
+            </div>
+            <div data-i18n="metrics.m4" class="mt-2 text-xs text-[var(--text-secondary)]">Cross-OS CI suites across Linux, macOS, Windows</div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- SCREEN 3: ONE SOURCE IN -> FOUR PRODUCTION ASSETS OUT (Bento Pillars) -->
-    <section class="page-wrap px-5 py-28 sm:px-8 lg:py-36">
-      <div class="mx-auto mb-16 max-w-3xl text-center">
-        <p data-i18n="pillars.eyebrow" class="font-mono-code text-xs uppercase tracking-[0.2em] text-[var(--text-muted)]">Unified Architecture</p>
-        <h2 data-i18n="pillars.title" class="display-h2 mt-4 text-white">
-          One source in. Four production assets out.
-        </h2>
-        <p data-i18n="pillars.subtitle" class="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-[var(--text-secondary)]">
-          Stop maintaining separate docs, mocks, retrieval indexes, and agent tool schemas by hand. Compile everything from a single local source of truth.
-        </p>
-      </div>
-
-      <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
-        <article class="glass-surface pillar-card rounded-2xl p-9 sm:p-10">
-          <div class="flex items-center justify-between">
-            <span class="font-mono-code text-xs text-[var(--accent-purple)]">01</span>
-            <span data-i18n="pillars.c1.tag" class="rounded-full border border-[var(--border-subtle)] px-3 py-0.5 font-mono-code text-[10px] text-[var(--text-muted)]">INGEST</span>
-          </div>
-          <h3 data-i18n="pillars.c1.title" class="mt-6 text-2xl font-medium tracking-tight text-white">Docs &amp; Code Fusion</h3>
-          <p data-i18n="pillars.c1.body" class="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
-            Unify PDFs, Office docs, Markdown specs, URLs, and multi-language source repositories into one clean, canonical API specification with full provenance.
-          </p>
-        </article>
-
-        <article class="glass-surface pillar-card rounded-2xl p-9 sm:p-10">
-          <div class="flex items-center justify-between">
-            <span class="font-mono-code text-xs text-[var(--accent-purple)]">02</span>
-            <span data-i18n="pillars.c2.tag" class="rounded-full border border-[var(--border-subtle)] px-3 py-0.5 font-mono-code text-[10px] text-[var(--text-muted)]">KNOWLEDGE</span>
-          </div>
-          <h3 data-i18n="pillars.c2.title" class="mt-6 text-2xl font-medium tracking-tight text-white">Grounded Knowledge Base</h3>
-          <p data-i18n="pillars.c2.body" class="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
-            Build an isolated local RAG index with mandatory citations and recall evaluation. Serve Dify-compatible retrieval directly over loopback HTTP.
-          </p>
-        </article>
-
-        <article class="glass-surface pillar-card rounded-2xl p-9 sm:p-10">
-          <div class="flex items-center justify-between">
-            <span class="font-mono-code text-xs text-[var(--accent-purple)]">03</span>
-            <span data-i18n="pillars.c3.tag" class="rounded-full border border-[var(--border-subtle)] px-3 py-0.5 font-mono-code text-[10px] text-[var(--text-muted)]">VERIFY</span>
-          </div>
-          <h3 data-i18n="pillars.c3.title" class="mt-6 text-2xl font-medium tracking-tight text-white">Offline Preview &amp; Verification</h3>
-          <p data-i18n="pillars.c3.body" class="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
-            Generate zero-CDN interactive previews, deterministic 200/4xx/5xx mock servers, OpenAPI lint checks, and automated contract smoke suites in seconds.
-          </p>
-        </article>
-
-        <article class="glass-surface pillar-card rounded-2xl p-9 sm:p-10">
-          <div class="flex items-center justify-between">
-            <span class="font-mono-code text-xs text-[var(--accent-purple)]">04</span>
-            <span data-i18n="pillars.c4.tag" class="rounded-full border border-[var(--border-subtle)] px-3 py-0.5 font-mono-code text-[10px] text-[var(--text-muted)]">AGENTS</span>
-          </div>
-          <h3 data-i18n="pillars.c4.title" class="mt-6 text-2xl font-medium tracking-tight text-white">Agent Skills &amp; MCP Server</h3>
-          <p data-i18n="pillars.c4.body" class="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
-            Package ready-to-import SKILL.md and MCP configs for Claude Code, Cursor, VS Code, Codex, and Dify — or expose 11 native tools straight from the CLI.
-          </p>
-        </article>
-      </div>
-    </section>
-
-    <!-- SCREEN 4: BIOME-STYLE PURE-PLAYBACK 3D WORKFLOW CINEMA -->
-    <section id="cinema-section" class="border-y border-[var(--border-subtle)] bg-[var(--surface-cinema)] py-28 lg:py-36">
-      <div class="page-wrap px-5 sm:px-8">
-        <div class="mx-auto mb-14 max-w-2xl text-center">
-          <p data-i18n="cinema.eyebrow" class="font-mono-code text-xs uppercase tracking-[0.2em] text-[var(--text-muted)]">Workflow Cinema</p>
-          <h2 data-i18n="cinema.title" class="display-h2 mt-4 text-white">
-            See every workflow in 3D motion.
+    <!-- SCREEN 3: Asymmetric Swiss Engineering Matrix (7:5 / 5:7 — Every cell shows a real artifact) -->
+    <section class="border-b border-[var(--border-subtle)] bg-[var(--bg-void)]">
+      <div class="page-wrap bp-frame bp-crosshair">
+        <div class="border-b border-[var(--border-subtle)] px-6 py-14 sm:px-10 sm:py-16">
+          <h2 data-i18n="pillars.title" class="display-h2 max-w-2xl text-[var(--ink-white)]">
+            One source in. Four deterministic assets out.
           </h2>
-          <p data-i18n="cinema.subtitle" class="mt-4 text-base leading-relaxed text-[var(--text-secondary)]">
-            Choose a scenario below and press play. Each sequence plays once on an infinite 3D canvas and pauses cleanly on the final frame.
+          <p data-i18n="pillars.lead" class="mt-4 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
+            Every command compiles raw specifications and codebases into verifiable local files with content hashes and provenance envelopes.
           </p>
         </div>
 
-        <div class="mx-auto max-w-5xl">
-          <div id="cinemaPlayerFrame" class="cinema-player-frame">
-            <canvas id="threeCinemaCanvas"></canvas>
-
-            <div id="cinemaPlayOverlay" class="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/30 transition-opacity duration-300">
-              <button type="button" id="cinemaPlayBtn" aria-label="Play workflow animation" class="play-center-btn text-white">
-                <svg id="cinemaPlayIcon" class="ml-1 h-7 w-7 fill-current" viewBox="0 0 24 24">
-                  <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11.02-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z"/>
-                </svg>
-              </button>
-              <div id="cinemaOverlayLabel" class="mt-5 rounded-full border border-white/15 bg-black/75 px-4 py-1.5 text-xs font-medium text-[#e4e4e8] backdrop-blur-md">
-                Play · 01 Local CLI Ingest
+        <!-- Row 1: 7:5 asymmetric split -->
+        <div class="grid grid-cols-1 divide-y divide-[var(--border-subtle)] border-b border-[var(--border-subtle)] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+          <article class="pillar-card bp-cell flex flex-col justify-between p-6 sm:p-10 lg:col-span-7">
+            <div>
+              <h3 data-i18n="pillars.c1.title" class="text-xl font-semibold text-[var(--ink-white)]">Docs &amp; Code Fusion</h3>
+              <p data-i18n="pillars.c1.desc" class="mt-3 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">
+                Parse PDF, Office (14 formats), Markdown, YAML/JSON, HTML, and ZIP archives, then fuse AST + call graphs from TypeScript, Python, and Go into unified OpenAPI 3.0.3 IR.
+              </p>
+            </div>
+            <div class="code-artifact mt-7 p-4">
+              <div class="flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-muted)]">
+                <span class="rounded border border-[var(--border-subtle)] bg-[var(--surface-2)] px-2 py-0.5 text-[var(--text-primary)]">payments-openapi.yaml</span>
+                <span>+</span>
+                <span class="rounded border border-[var(--border-subtle)] bg-[var(--surface-2)] px-2 py-0.5 text-[var(--text-primary)]">payments.ts (AST)</span>
+                <span class="text-[var(--accent-purple)]">→</span>
+                <span class="rounded border border-[var(--accent-purple)]/40 bg-[var(--accent-purple)]/10 px-2 py-0.5 text-[var(--accent-tint)]">ApiSpecIR + CallGraphIR</span>
+              </div>
+              <div class="mt-3 border-t border-[var(--border-subtle)] pt-2.5 text-[11px] text-[var(--text-secondary)]">
+                Analyzed: payments.ts (ts) · Files: 1 | Symbols: 7 | Routes: 4 | Degraded: null
               </div>
             </div>
+          </article>
 
-            <div class="pointer-events-none absolute bottom-0 left-0 right-0 z-20 h-1 bg-white/10">
-              <div id="cinemaProgressBar" class="h-full w-0 bg-[var(--accent-purple)]"></div>
+          <article class="pillar-card bp-cell flex flex-col justify-between p-6 sm:p-10 lg:col-span-5">
+            <div>
+              <h3 data-i18n="pillars.c2.title" class="text-xl font-semibold text-[var(--ink-white)]">Grounded Local SQLite RAG</h3>
+              <p data-i18n="pillars.c2.desc" class="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+                Domain-isolated SQLite + FTS5 knowledge bases with weighted RRF retrieval, mandatory non-empty citations, QA recall evaluation, and a Dify-compatible loopback API.
+              </p>
+            </div>
+            <div class="code-artifact mt-7 p-4 text-[11px]">
+              <div class="text-[var(--text-muted)]">$ api-forge kb query --q "refund idempotency"</div>
+              <div class="mt-2 text-[var(--ink-body)]">1. [endpoint] ./payments-openapi.yaml#574b7784 <span class="text-[var(--accent-purple)]">score=0.0164</span></div>
+              <div class="mt-1 text-[var(--text-secondary)]">recall-test: queries=3 hitRate=1 mrr=1 missed=0</div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Row 2: 5:7 asymmetric split -->
+        <div class="grid grid-cols-1 divide-y divide-[var(--border-subtle)] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+          <article class="pillar-card bp-cell flex flex-col justify-between p-6 sm:p-10 lg:col-span-5">
+            <div>
+              <h3 data-i18n="pillars.c3.title" class="text-xl font-semibold text-[var(--ink-white)]">Offline Preview, Lint &amp; Eval</h3>
+              <p data-i18n="pillars.c3.desc" class="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+                Build zero-CDN Scalar + Markmap preview.html files, validate schemas via @redocly/cli or offline builtin rules, and generate deterministic 200/4xx/5xx mocks &amp; pytest suites.
+              </p>
+            </div>
+            <div class="code-artifact mt-7 p-4 text-[11px]">
+              <div class="text-[var(--chrome-green)]">OpenAPI lint (builtin): valid=true, endpoints=3, errors=0</div>
+              <div class="mt-1.5 text-[var(--ink-body)]">Generated pytest suite (mock): files=3, cases=12</div>
+              <div class="mt-1.5 text-[var(--text-secondary)]">Preview (scalar): groups=2, endpoints=3, zero-CDN</div>
+            </div>
+          </article>
+
+          <article class="pillar-card bp-cell flex flex-col justify-between p-6 sm:p-10 lg:col-span-7">
+            <div>
+              <h3 data-i18n="pillars.c4.title" class="text-xl font-semibold text-[var(--ink-white)]">Native MCP v2 &amp; Client Packaging</h3>
+              <p data-i18n="pillars.c4.desc" class="mt-3 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">
+                Emit SKILL.md, mcp-server.json, and manifests for Claude Code, Cursor, VS Code, Codex, and Dify — or attach ApiForge's own 11-tool MCP server directly over stdio, HTTP, or SSE.
+              </p>
+            </div>
+            <div class="code-artifact mt-7 overflow-x-auto p-4 text-[11px]">
+              <div class="text-[var(--text-muted)]">// claude-mcp.json · cursor-mcp.json · codex-mcp.json</div>
+              <div class="mt-1.5 text-[var(--ink-body)]">{ "mcpServers": { "api-forge": { "command": "node", "args": ["bin/api-forge", "mcp", "--transport", "stdio"] } } }</div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: Biome-Style Pure-Playback 3D Workflow Cinema -->
+    <section id="cinema-section" class="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
+      <div class="page-wrap bp-frame bp-crosshair px-6 py-20 sm:px-10 sm:py-24">
+        <div class="mb-10 flex flex-wrap items-end justify-between gap-6">
+          <div class="max-w-2xl">
+            <h2 data-i18n="cinema.title" class="display-h2 text-[var(--ink-white)]">Watch the local pipeline execute.</h2>
+            <p data-i18n="cinema.subtitle" class="mt-3 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
+              Pick one of four workflows below, then press Play to inspect the step-by-step architecture in a single clean pass.
+            </p>
+          </div>
+          <div class="font-mono-code text-xs text-[var(--text-muted)]">OpenAPI 3.0.3 · MCP v2 · Dify · Scalar</div>
+        </div>
+
+        <div id="cinemaPlayerFrame" class="cinema-viewport mx-auto aspect-[16/9] w-full">
+          <canvas id="threeCinemaCanvas"></canvas>
+          <div id="cinemaPlayOverlay" class="cinema-play-overlay">
+            <button type="button" id="cinemaPlayBtn" aria-label="Play workflow animation" class="play-center-btn text-[var(--ink-white)]">
+              <svg id="cinemaPlayIcon" class="ml-1 h-7 w-7 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+            <div id="cinemaOverlayLabel" class="font-mono-code text-xs tracking-wide text-[var(--ink-body)]">01 Local CLI Ingest</div>
+          </div>
+          <div class="cinema-progress-track"><div id="cinemaProgressBar" class="cinema-progress-fill"></div></div>
+        </div>
+
+        <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <button type="button" data-cinema-scene="0" class="cinema-btn active rounded-lg px-4 py-3 text-left">
+            <div class="font-mono-code text-[10px] text-[var(--text-muted)]">01</div>
+            <div data-i18n="cinema.b1" class="mt-1 text-xs font-medium">Local CLI Ingest</div>
+          </button>
+          <button type="button" data-cinema-scene="1" class="cinema-btn rounded-lg px-4 py-3 text-left">
+            <div class="font-mono-code text-[10px] text-[var(--text-muted)]">02</div>
+            <div data-i18n="cinema.b2" class="mt-1 text-xs font-medium">Contract Verification</div>
+          </button>
+          <button type="button" data-cinema-scene="2" class="cinema-btn rounded-lg px-4 py-3 text-left">
+            <div class="font-mono-code text-[10px] text-[var(--text-muted)]">03</div>
+            <div data-i18n="cinema.b3" class="mt-1 text-xs font-medium">Harness MCP Tools</div>
+          </button>
+          <button type="button" data-cinema-scene="3" class="cinema-btn rounded-lg px-4 py-3 text-left">
+            <div class="font-mono-code text-[10px] text-[var(--text-muted)]">04</div>
+            <div data-i18n="cinema.b4" class="mt-1 text-xs font-medium">Dify RAG API</div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 5: Sticky 2-Column Engineering Ledger (Paco / Linear style — replaces generic SaaS tier cards) -->
+    <section class="border-b border-[var(--border-subtle)] bg-[var(--bg-void)]">
+      <div class="page-wrap bp-frame bp-crosshair">
+        <div class="grid grid-cols-1 divide-y divide-[var(--border-subtle)] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+          <div class="p-6 sm:p-10 lg:col-span-5">
+            <div class="lg:sticky lg:top-24">
+              <h2 data-i18n="deploy.title" class="display-h2 text-[var(--ink-white)]">
+                Local-first by construction.
+              </h2>
+              <p data-i18n="deploy.subtitle" class="mt-4 text-sm leading-relaxed text-[var(--text-secondary)]">
+                From an engineer's laptop to air-gapped CI runners, ApiForge keeps source code, schemas, and SQLite indexes strictly inside your boundary.
+              </p>
+              <div class="mt-8 flex flex-wrap gap-2 font-mono-code text-[11px] text-[var(--text-muted)]">
+                <span>Claude Code</span><span>·</span>
+                <span>Cursor</span><span>·</span>
+                <span>Codex</span><span>·</span>
+                <span>Dify</span><span>·</span>
+                <span>OpenAPI 3.0.3</span>
+              </div>
             </div>
           </div>
 
-          <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <button type="button" data-cinema-scene="0" class="scene-deck-btn active rounded-xl p-4">
-              <div class="font-mono-code text-[11px] text-[var(--text-muted)]">01</div>
-              <div data-i18n="cinema.s0.title" class="mt-1.5 text-sm font-medium text-white">Local CLI Ingest</div>
-              <div data-i18n="cinema.s0.desc" class="mt-1 text-xs text-[var(--text-secondary)]">Specs &amp; code to local KB</div>
-            </button>
-            <button type="button" data-cinema-scene="1" class="scene-deck-btn rounded-xl p-4">
-              <div class="font-mono-code text-[11px] text-[var(--text-muted)]">02</div>
-              <div data-i18n="cinema.s1.title" class="mt-1.5 text-sm font-medium text-white">Contract Lint &amp; Smoke</div>
-              <div data-i18n="cinema.s1.desc" class="mt-1 text-xs text-[var(--text-secondary)]">Lint, mock &amp; pytest checks</div>
-            </button>
-            <button type="button" data-cinema-scene="2" class="scene-deck-btn rounded-xl p-4">
-              <div class="font-mono-code text-[11px] text-[var(--text-muted)]">03</div>
-              <div data-i18n="cinema.s2.title" class="mt-1.5 text-sm font-medium text-white">Harness MCP Tools</div>
-              <div data-i18n="cinema.s2.desc" class="mt-1 text-xs text-[var(--text-secondary)]">11 native tools for agents</div>
-            </button>
-            <button type="button" data-cinema-scene="3" class="scene-deck-btn rounded-xl p-4">
-              <div class="font-mono-code text-[11px] text-[var(--text-muted)]">04</div>
-              <div data-i18n="cinema.s3.title" class="mt-1.5 text-sm font-medium text-white">RAG / Dify Retrieval</div>
-              <div data-i18n="cinema.s3.desc" class="mt-1 text-xs text-[var(--text-secondary)]">Grounded API retrieval API</div>
-            </button>
+          <div class="divide-y divide-[var(--border-subtle)] lg:col-span-7">
+            <div class="bp-cell p-6 sm:p-9">
+              <div class="flex items-baseline justify-between gap-4">
+                <h3 data-i18n="trust.t1" class="text-base font-semibold text-[var(--ink-white)]">100% Local Data Residency</h3>
+                <span class="font-mono-code text-[11px] text-[var(--accent-purple)]">01</span>
+              </div>
+              <p data-i18n="trust.d1" class="mt-2.5 text-sm leading-relaxed text-[var(--text-secondary)]">
+                Built on Node 22 native SQLite + FTS5. Source code, documents, and indexes never leave your machine unless you explicitly configure a remote endpoint.
+              </p>
+            </div>
+            <div class="bp-cell p-6 sm:p-9">
+              <div class="flex items-baseline justify-between gap-4">
+                <h3 data-i18n="trust.t2" class="text-base font-semibold text-[var(--ink-white)]">Sandboxed Execution &amp; SSRF Guard</h3>
+                <span class="font-mono-code text-[11px] text-[var(--accent-purple)]">02</span>
+              </div>
+              <p data-i18n="trust.d2" class="mt-2.5 text-sm leading-relaxed text-[var(--text-secondary)]">
+                Every file operation enforces --workdir path boundaries; HTTP/SSE servers bind 127.0.0.1 with mandatory Bearer tokens; plugins default to disabled.
+              </p>
+            </div>
+            <div class="bp-cell p-6 sm:p-9">
+              <div class="flex items-baseline justify-between gap-4">
+                <h3 data-i18n="trust.t3" class="text-base font-semibold text-[var(--ink-white)]">Deterministic CLI Wire Contract</h3>
+                <span class="font-mono-code text-[11px] text-[var(--accent-purple)]">03</span>
+              </div>
+              <p data-i18n="trust.d3" class="mt-2.5 text-sm leading-relaxed text-[var(--text-secondary)]">
+                Every subcommand implements --json, --ndjson, --dry-run, and canonical exit codes (0–9) with machine-readable ErrorEnvelopes for reliable automation.
+              </p>
+            </div>
+            <div class="bp-cell p-6 sm:p-9">
+              <div class="flex items-baseline justify-between gap-4">
+                <h3 data-i18n="trust.t4" class="text-base font-semibold text-[var(--ink-white)]">Open Standards First</h3>
+                <span class="font-mono-code text-[11px] text-[var(--accent-purple)]">04</span>
+              </div>
+              <p data-i18n="trust.d4" class="mt-2.5 text-sm leading-relaxed text-[var(--text-secondary)]">
+                Zero proprietary lock-in: every artifact outputs standard OpenAPI 3.0.3, JSON Schema, MCP SDK v2 manifests, Markdown, and portable pytest suites.
+              </p>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- SCREEN 5: COMMERCIAL DEPLOYMENT & DATA SOVEREIGNTY (Cognee.ai / Dify pattern) -->
-    <section class="page-wrap px-5 py-28 sm:px-8 lg:py-36">
-      <div class="mb-16 max-w-2xl">
-        <p data-i18n="dep.eyebrow" class="font-mono-code text-xs uppercase tracking-[0.2em] text-[var(--text-muted)]">Deployment &amp; Sovereignty</p>
-        <h2 data-i18n="dep.title" class="display-h2 mt-4 text-white">
-          Runs where your data lives.
-        </h2>
-      </div>
-
-      <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <article class="glass-surface flex flex-col justify-between rounded-2xl p-9">
-          <div>
-            <span data-i18n="dep.d1.badge" class="font-mono-code text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Individual</span>
-            <h3 data-i18n="dep.d1.title" class="mt-3 text-2xl font-medium text-white">Local-First CLI</h3>
-            <p data-i18n="dep.d1.body" class="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
-              Install and run on macOS, Linux, or Windows with zero Docker containers, zero API keys required, and zero outbound traffic.
+    <!-- SCREEN 6: Quiet Authoritative Closing Blueprint -->
+    <section class="bg-[var(--bg-canvas)]">
+      <div class="page-wrap bp-frame bp-crosshair px-6 py-20 sm:px-10 sm:py-24">
+        <div class="flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-end">
+          <div class="max-w-2xl">
+            <h2 data-i18n="cta.title" class="display-h2 text-[var(--ink-white)]">Build your local API intelligence layer.</h2>
+            <p data-i18n="cta.subtitle" class="mt-4 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
+              Download the latest release from GitHub, test all 16 real commands in the CLI Playground, or inspect the source repository.
             </p>
           </div>
-          <div class="mt-10 border-t border-[var(--border-subtle)] pt-5 font-mono-code text-xs text-[var(--ink-body)]">
-            api-forge ingest ./specs/
-          </div>
-        </article>
-
-        <article class="glass-surface flex flex-col justify-between rounded-2xl border-[var(--border-strong)] bg-white/[0.045] p-9">
-          <div>
-            <span data-i18n="dep.d2.badge" class="font-mono-code text-[11px] uppercase tracking-wider text-[var(--accent-purple)]">Teams &amp; Automation</span>
-            <h3 data-i18n="dep.d2.title" class="mt-3 text-2xl font-medium text-white">Reproducible Pipelines</h3>
-            <p data-i18n="dep.d2.body" class="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
-              Embed structured JSON/NDJSON workflows into existing repositories for repeatable previews, OpenAPI validation, mock servers, and recall testing.
-            </p>
-          </div>
-          <div class="mt-10 border-t border-[var(--border-subtle)] pt-5 font-mono-code text-xs text-[var(--ink-body)]">
-            --json · --ndjson · exit 0..9
-          </div>
-        </article>
-
-        <article class="glass-surface flex flex-col justify-between rounded-2xl p-9">
-          <div>
-            <span data-i18n="dep.d3.badge" class="font-mono-code text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Security-First</span>
-            <h3 data-i18n="dep.d3.title" class="mt-3 text-2xl font-medium text-white">Air-Gapped &amp; Private</h3>
-            <p data-i18n="dep.d3.body" class="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
-              Keep proprietary specs and source code strictly inside your perimeter with loopback-only servers, Bearer auth enforcement, and SSRF guards.
-            </p>
-          </div>
-          <div class="mt-10 border-t border-[var(--border-subtle)] pt-5 font-mono-code text-xs text-[var(--ink-body)]">
-            127.0.0.1 · --auth-token
-          </div>
-        </article>
-      </div>
-    </section>
-
-    <!-- SCREEN 6: COGNEE.AI SIGNATURE LAVENDER METRICS BAND -->
-    <section id="metrics-band" class="bg-[var(--accent-purple)] py-20 text-[#0b0b0d]">
-      <div class="page-wrap px-5 sm:px-8">
-        <div class="grid grid-cols-2 gap-10 lg:grid-cols-4">
-          <div class="border-l border-black/20 pl-6">
-            <div class="metric-num font-mono-code text-5xl font-semibold tracking-tight sm:text-6xl" data-target="16">16</div>
-            <div data-i18n="m.c1" class="mt-2.5 text-sm font-medium text-black/80">Ready-to-run CLI commands</div>
-          </div>
-          <div class="border-l border-black/20 pl-6">
-            <div class="metric-num font-mono-code text-5xl font-semibold tracking-tight sm:text-6xl" data-target="11">11</div>
-            <div data-i18n="m.c2" class="mt-2.5 text-sm font-medium text-black/80">Built-in MCP v2 tools</div>
-          </div>
-          <div class="border-l border-black/20 pl-6">
-            <div class="metric-num font-mono-code text-5xl font-semibold tracking-tight sm:text-6xl" data-target="0">0</div>
-            <div data-i18n="m.c3" class="mt-2.5 text-sm font-medium text-black/80">Docker or cloud DB dependencies</div>
-          </div>
-          <div class="border-l border-black/20 pl-6">
-            <div class="metric-num font-mono-code text-5xl font-semibold tracking-tight sm:text-6xl" data-target="52">52</div>
-            <div data-i18n="m.c4" class="mt-2.5 text-sm font-medium text-black/80">Automated Vitest suites</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- SCREEN 7: ARCHITECTURAL TRUST GUARANTEES -->
-    <section class="page-wrap px-5 py-28 sm:px-8 lg:py-32">
-      <div class="grid grid-cols-1 gap-8 border-t border-[var(--border-subtle)] pt-14 sm:grid-cols-2 lg:grid-cols-4">
-        <div>
-          <div data-i18n="trust.t1.title" class="text-sm font-semibold text-white">100% Local Data Residency</div>
-          <p data-i18n="trust.t1.body" class="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">Your docs, AST graphs, and indexes remain strictly on disk unless you explicitly enable an external connector.</p>
-        </div>
-        <div>
-          <div data-i18n="trust.t2.title" class="text-sm font-semibold text-white">Sandboxed Execution</div>
-          <p data-i18n="trust.t2.body" class="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">Protected by --workdir path boundaries, default-off plugins, safe ZIP extraction, and SSRF URL guards.</p>
-        </div>
-        <div>
-          <div data-i18n="trust.t3.title" class="text-sm font-semibold text-white">Deterministic Contracts</div>
-          <p data-i18n="trust.t3.body" class="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">Canonical exit codes (0–9), structured JSON/NDJSON envelopes, and mandatory citations on every KB query.</p>
-        </div>
-        <div>
-          <div data-i18n="trust.t4.title" class="text-sm font-semibold text-white">Open Standards First</div>
-          <p data-i18n="trust.t4.body" class="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">Built around OpenAPI 3.0.3, JSON Schema, Model Context Protocol v2, and Dify External Knowledge APIs.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- SCREEN 8: GRAND CLOSING CTA -->
-    <section class="page-wrap px-5 pb-28 sm:px-8 lg:pb-36">
-      <div class="glass-surface relative overflow-hidden rounded-3xl px-8 py-20 text-center sm:px-16">
-        <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_70%_at_50%_100%,rgba(188,155,255,0.12),transparent_70%)]" aria-hidden="true"></div>
-        <div class="relative mx-auto max-w-2xl">
-          <h2 data-i18n="cta.title" class="display-h2 text-white">
-            Own your API intelligence layer.
-          </h2>
-          <p data-i18n="cta.subtitle" class="mt-5 text-base leading-relaxed text-[var(--text-secondary)]">
-            Download the latest release from GitHub, explore all 16 commands in the Playground, or read the full architecture guide in the repository.
-          </p>
-          <div class="mt-9 flex flex-wrap items-center justify-center gap-3.5">
+          <div class="flex flex-wrap items-center gap-3">
             <a href="https://github.com/viggo-pod/api-forge/releases" target="_blank" rel="noopener noreferrer"
-               class="inline-flex items-center gap-2 rounded-full bg-[var(--accent-purple)] px-7 py-3.5 text-sm font-semibold text-[var(--surface-2)] transition hover:bg-[var(--accent-purple-hover)]">
+               class="inline-flex items-center gap-2 rounded-lg bg-[var(--accent-purple)] px-6 py-3 text-sm font-semibold text-[var(--ink-on-accent)] transition hover:bg-[var(--accent-purple-hover)]">
               <span data-i18n="cta.download">Download on GitHub Releases</span>
               <span aria-hidden="true">↗</span>
             </a>
-            <a href="./playground.html" data-i18n="cta.playground" class="inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] bg-white/[0.03] px-7 py-3.5 text-sm font-medium text-white transition hover:bg-white/[0.08]">Open CLI Playground →</a>
+            <a href="./playground.html" data-i18n="cta.playground" class="inline-flex items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-1)] px-6 py-3 text-sm font-medium text-[var(--ink-white)] transition hover:bg-[var(--surface-3)]">Open CLI Playground →</a>
           </div>
         </div>
       </div>
     </section>
+
   </main>
 
 
@@ -1523,7 +1566,7 @@
           "scene.rag": "Scene: RAG API",
           "eco.label": "Built for your existing AI &amp; API stack",
           "pillars.eyebrow": "Unified Architecture",
-          "pillars.title": "One source in. Four production assets out.",
+          "pillars.title": "One source in. Four deterministic assets out.",
           "pillars.subtitle": "Stop maintaining separate docs, mocks, retrieval indexes, and agent tool schemas by hand. Compile everything from a single local source of truth.",
           "pillars.c1.tag": "INGEST",
           "pillars.c1.title": "Docs &amp; Code Fusion",

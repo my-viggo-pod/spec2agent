@@ -378,6 +378,49 @@
     }
     .cmd-item:hover { background: rgba(255, 255, 255, 0.03); }
     .cmd-item.active { background: rgba(255, 255, 255, 0.06); }
+
+    /* Rauno / Vercel / Linear 1px Blueprint Crosshair Frame */
+    .bp-frame {
+      position: relative;
+      border-left: 1px solid var(--border-subtle);
+      border-right: 1px solid var(--border-subtle);
+    }
+    .bp-crosshair {
+      position: relative;
+    }
+    .bp-crosshair::before,
+    .bp-crosshair::after {
+      content: "+";
+      position: absolute;
+      top: -9px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1;
+      color: rgba(255, 255, 255, 0.24);
+      pointer-events: none;
+      user-select: none;
+    }
+    .bp-crosshair::before { left: -4px; }
+    .bp-crosshair::after { right: -4px; }
+
+    .bp-cell {
+      background: var(--bg-canvas);
+      transition: background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bp-cell:hover {
+      background: var(--surface-2);
+    }
+
+    .code-artifact {
+      background: var(--surface-code);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.6;
+      color: var(--ink-body);
+    }
+
   </style>
 </head>
 <body data-os="linux" class="min-h-screen bg-black text-[#f4f4f6] selection:bg-[#bc9bff]/30 selection:text-white">
@@ -1302,7 +1345,7 @@
           "scene.rag": "Scene: RAG API",
           "eco.label": "Built for your existing AI &amp; API stack",
           "pillars.eyebrow": "Unified Architecture",
-          "pillars.title": "One source in. Four production assets out.",
+          "pillars.title": "One source in. Four deterministic assets out.",
           "pillars.subtitle": "Stop maintaining separate docs, mocks, retrieval indexes, and agent tool schemas by hand. Compile everything from a single local source of truth.",
           "pillars.c1.tag": "INGEST",
           "pillars.c1.title": "Docs &amp; Code Fusion",
