@@ -245,8 +245,8 @@ describe("C17 Upstream Verification Adapters (Redocly / Prism / Schemathesis) & 
         port: 4123,
       });
       expect(prismRes.exitCode).toBe(0);
-      const realSpecFile = await fs.realpath(specFile);
-      expect(prismRes.args).toEqual(["mock", "-h", "127.0.0.1", "-p", "4123", realSpecFile]);
+      expect(prismRes.args.slice(0, 5)).toEqual(["mock", "-h", "127.0.0.1", "-p", "4123"]);
+      expect(await fs.realpath(prismRes.args[5]!)).toBe(await fs.realpath(specFile));
       expect(prismRes.stdout).toContain("prism-args:mock -h 127.0.0.1 -p 4123");
 
       process.env.APIFORGE_SCHEMATHESIS_BIN = stShim;
