@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://viggo-pod.github.io/api-forge/sitemap.xml
+Sitemap: https://my-viggo-pod.github.io/api-forge/sitemap.xml

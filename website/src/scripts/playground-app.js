@@ -120,8 +120,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function getReadmeUrl(lang) {
     return lang === "zh"
-      ? "https://raw.githubusercontent.com/viggo-pod/api-forge/master/README.zh-CN.md"
-      : "https://raw.githubusercontent.com/viggo-pod/api-forge/master/README.md";
+      ? "https://raw.githubusercontent.com/my-viggo-pod/api-forge/master/README.zh-CN.md"
+      : "https://raw.githubusercontent.com/my-viggo-pod/api-forge/master/README.md";
   }
 
   async function renderDocs() {
@@ -130,8 +130,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     const url = getReadmeUrl(lang);
     if (docsSourceEl) {
       docsSourceEl.href = lang === "zh"
-        ? "https://github.com/viggo-pod/api-forge/blob/master/README.zh-CN.md"
-        : "https://github.com/viggo-pod/api-forge/blob/master/README.md";
+        ? "https://github.com/my-viggo-pod/api-forge/blob/master/README.zh-CN.md"
+        : "https://github.com/my-viggo-pod/api-forge/blob/master/README.md";
     }
 
     if (!readmeCache[lang]) {
@@ -150,7 +150,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         <h2><code>api-forge ${escapeHtml(item.cmd)}</code></h2>
         <p>${escapeHtml(item.desc)}</p>
         <pre><code>api-forge ${escapeHtml(item.cmd)} ${escapeHtml(cap.args || "")}</code></pre>
-        <p class="text-[var(--text-muted)]"><a href="https://github.com/viggo-pod/api-forge#readme" target="_blank" rel="noopener noreferrer">Open full README on GitHub ↗</a></p>
+        <p class="text-[var(--text-muted)]"><a href="https://github.com/my-viggo-pod/api-forge#readme" target="_blank" rel="noopener noreferrer">Open full README on GitHub ↗</a></p>
       `;
       return;
     }

@@ -12,10 +12,16 @@ on:
       - "website/**"
       - "scripts/capture-website-outputs.mjs"
       - ".github/workflows/website-e2e.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   website-e2e:
-    runs-on: ubuntu-latest
+    name: Website Build & E2E
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -39,11 +45,26 @@ jobs:
           npm --prefix website ci
           npm --prefix website run build
 
-      - name: Install Playwright Chromium for website E2E
+      - name: Prepare Playwright Chromium (self-hosted runner friendly)
         run: |
           mkdir -p /tmp/pw-runner
-          npm --prefix /tmp/pw-runner install --no-save playwright-core
-          /tmp/pw-runner/node_modules/.bin/playwright-core install chromium --with-deps
+          if [ ! -d /tmp/pw-runner/node_modules/playwright-core ]; then
+            npm --prefix /tmp/pw-runner install --no-save --no-audit --no-fund playwright-core
+          fi
+          FOUND_BIN=""
+          for candidate in /usr/bin/chromium /usr/bin/chromium-browser /usr/bin/google-chrome /usr/bin/google-chrome-stable; do
+            if [ -x "$candidate" ]; then
+              FOUND_BIN="$candidate"
+              break
+            fi
+          done
+          if [ -n "$FOUND_BIN" ]; then
+            echo "Using pre-installed browser: $FOUND_BIN"
+            echo "CHROMIUM_PATH=$FOUND_BIN" >> "$GITHUB_ENV"
+          else
+            echo "No system Chromium found; installing Playwright Chromium..."
+            /tmp/pw-runner/node_modules/.bin/playwright-core install chromium
+          fi
 
       - name: Run website Playwright E2E tests
         env:

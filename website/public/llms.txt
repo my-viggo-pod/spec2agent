@@ -2,15 +2,15 @@
 
 > Local-first CLI compiler for API intelligence. Turn OpenAPI specs, technical documents, and multi-language source code into a searchable SQLite FTS5 knowledge base, zero-CDN offline interactive docs, mocks, pytest suites, and MCP v2 / SKILL.md agent tools — with zero cloud dependency and zero Docker.
 
-- Repository: https://github.com/viggo-pod/api-forge
-- Releases: https://github.com/viggo-pod/api-forge/releases
-- Interactive CLI Playground: https://viggo-pod.github.io/api-forge/playground.html
+- Repository: https://github.com/my-viggo-pod/api-forge
+- Releases: https://github.com/my-viggo-pod/api-forge/releases
+- Interactive CLI Playground: https://my-viggo-pod.github.io/api-forge/playground.html
 - Runtime: Node.js >= 22.13 (native SQLite + FTS5), Linux / macOS / Windows
 
 ## Quick Start
 
 ```bash
-git clone https://github.com/viggo-pod/api-forge.git && cd api-forge && npm ci && npm run build
+git clone https://github.com/my-viggo-pod/api-forge.git && cd api-forge && npm ci && npm run build
 ```
 
 ## Core Capabilities (16 CLI Commands)

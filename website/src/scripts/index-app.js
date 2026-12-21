@@ -16,7 +16,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Copy install command button
   const copyBtn = document.getElementById("copyHeroCmdBtn");
-  const INSTALL_CMD = "git clone https://github.com/viggo-pod/api-forge.git && cd api-forge && npm ci && npm run build";
+  const INSTALL_CMD = "git clone https://github.com/my-viggo-pod/api-forge.git && cd api-forge && npm ci && npm run build";
   if (copyBtn) {
     copyBtn.addEventListener("click", async () => {
       try {

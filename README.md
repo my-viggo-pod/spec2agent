@@ -6,8 +6,8 @@
 Turn OpenAPI specs, technical docs, and source code into grounded knowledge bases, verification suites, and AI agent tools — with zero cloud or Docker dependency.
 
 <p>
-  <a href="https://github.com/viggo-pod/api-forge/actions/workflows/ci.yml"><img src="https://github.com/viggo-pod/api-forge/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/viggo-pod/api-forge/releases"><img src="https://img.shields.io/github/v/release/viggo-pod/api-forge?include_prereleases&color=bc9bff" alt="Releases" /></a>
+  <a href="https://github.com/my-viggo-pod/api-forge/actions/workflows/ci.yml"><img src="https://github.com/my-viggo-pod/api-forge/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/my-viggo-pod/api-forge/releases"><img src="https://img.shields.io/github/v/release/viggo-pod/api-forge?include_prereleases&color=bc9bff" alt="Releases" /></a>
   <img src="https://img.shields.io/badge/node-%3E%3D22.13.0-18181b?logo=node.js&logoColor=white" alt="Node.js >= 22.13.0" />
   <img src="https://img.shields.io/badge/MCP-SDK%20v2-18181b" alt="MCP SDK v2" />
   <img src="https://img.shields.io/badge/offline--first-SQLite%20%2B%20FTS5-18181b" alt="Offline-First" />
@@ -36,7 +36,7 @@ API knowledge is usually fragmented across OpenAPI files, PDFs, Office docs, and
 Requires **Node.js `>= 22.13.0`** (with built-in `node:sqlite` + FTS5). No Docker, internet access, or LLM API key is required for core workflows.
 
 ```bash
-git clone https://github.com/viggo-pod/api-forge.git
+git clone https://github.com/my-viggo-pod/api-forge.git
 cd api-forge
 npm ci && npm run build
 ```

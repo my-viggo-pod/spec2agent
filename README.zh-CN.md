@@ -6,8 +6,8 @@
 将 OpenAPI 规范、多格式技术文档与后端源码编译为可溯源知识库、离线验证资产与 AI Agent 工具——零云端依赖、零 Docker 依赖。
 
 <p>
-  <a href="https://github.com/viggo-pod/api-forge/actions/workflows/ci.yml"><img src="https://github.com/viggo-pod/api-forge/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/viggo-pod/api-forge/releases"><img src="https://img.shields.io/github/v/release/viggo-pod/api-forge?include_prereleases&color=bc9bff" alt="Releases" /></a>
+  <a href="https://github.com/my-viggo-pod/api-forge/actions/workflows/ci.yml"><img src="https://github.com/my-viggo-pod/api-forge/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/my-viggo-pod/api-forge/releases"><img src="https://img.shields.io/github/v/release/viggo-pod/api-forge?include_prereleases&color=bc9bff" alt="Releases" /></a>
   <img src="https://img.shields.io/badge/node-%3E%3D22.13.0-18181b?logo=node.js&logoColor=white" alt="Node.js >= 22.13.0" />
   <img src="https://img.shields.io/badge/MCP-SDK%20v2-18181b" alt="MCP SDK v2" />
   <img src="https://img.shields.io/badge/offline--first-SQLite%20%2B%20FTS5-18181b" alt="Offline-First" />
@@ -36,7 +36,7 @@
 环境要求：**Node.js `>= 22.13.0`**（需内置 `node:sqlite` + FTS5）。核心链路无需 Docker、无需联网、无需外部 LLM Key。
 
 ```bash
-git clone https://github.com/viggo-pod/api-forge.git
+git clone https://github.com/my-viggo-pod/api-forge.git
 cd api-forge
 npm ci && npm run build
 ```
