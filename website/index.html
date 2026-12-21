@@ -9,6 +9,9 @@
   <meta property="og:description" content="Open-source, local-first infrastructure that transforms API specs and source code into grounded knowledge bases, verification assets, and AI agent tools." />
   <meta property="og:type" content="website" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css" />
   <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js"></script>
@@ -29,8 +32,8 @@
       --text-muted: #686a72;
       --accent-purple: #bc9bff;
       --accent-purple-hover: #ceb4ff;
-      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
-      --font-mono: "JetBrains Mono", "Cascadia Code", "SF Mono", "Fira Code", ui-monospace, monospace;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Mono", "Cascadia Code", "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", ui-monospace, monospace;
     }
 
     * { box-sizing: border-box; }
@@ -41,7 +44,11 @@
       color: var(--text-primary);
       font-family: var(--font-sans);
       font-feature-settings: "cv01", "ss03";
+      text-rendering: optimizeLegibility;
       -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
       overflow-x: hidden;
     }
     .font-mono-code {
@@ -84,20 +91,41 @@
       background: var(--bg-elevated);
     }
 
-    /* Monumental Display Typography */
+    /* Monumental Display Typography — cross-OS & CJK-safe (macOS CoreText + Windows ClearType) */
     .display-h1 {
-      font-size: clamp(2.65rem, 5.6vw, 4.5rem);
-      line-height: 1.03;
-      letter-spacing: -0.036em;
-      font-weight: 550;
+      font-size: clamp(2.35rem, 5vw, 4.25rem);
+      line-height: 1.16;
+      letter-spacing: -0.018em;
+      font-weight: 600;
+      text-wrap: balance;
     }
     .display-h2 {
-      font-size: clamp(2rem, 3.6vw, 3rem);
-      line-height: 1.08;
-      letter-spacing: -0.03em;
-      font-weight: 550;
+      font-size: clamp(1.85rem, 3.3vw, 2.85rem);
+      line-height: 1.22;
+      letter-spacing: -0.014em;
+      font-weight: 600;
+      text-wrap: balance;
+    }
+    html[lang^="zh"] .display-h1,
+    body[data-lang="zh"] .display-h1 {
+      font-size: clamp(2.15rem, 4.4vw, 3.65rem);
+      line-height: 1.28;
+      letter-spacing: 0;
+    }
+    html[lang^="zh"] .display-h2,
+    body[data-lang="zh"] .display-h2 {
+      line-height: 1.32;
+      letter-spacing: 0;
+    }
+    html[lang^="zh"] h3,
+    body[data-lang="zh"] h3,
+    html[lang^="zh"] #view-playground h1,
+    body[data-lang="zh"] #view-playground h1 {
+      letter-spacing: 0 !important;
+      line-height: 1.35;
     }
 
+    .subtle-scroll { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.16) transparent; }
     .subtle-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
     .subtle-scroll::-webkit-scrollbar-track { background: transparent; }
     .subtle-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 999px; }
@@ -190,6 +218,7 @@
       border-radius: 999px;
       background: rgba(12, 12, 14, 0.84);
       border: 1px solid rgba(255, 255, 255, 0.30);
+      -webkit-backdrop-filter: blur(14px);
       backdrop-filter: blur(14px);
       display: flex;
       align-items: center;
@@ -1439,7 +1468,7 @@
         },
         zh: {
           "nav.overview": "首页",
-          "nav.playground": "交互演练台",
+          "nav.playground": "CLI 终端",
           "nav.docs": "文档",
           "nav.releases": "版本发布",
           "nav.download": "下载",
@@ -1448,8 +1477,8 @@
           "hero.subtitle": "一套纯本地工具链，将分散的文档与代码仓库统一转化为结构化知识资产、可验证的离线测试资产与原生 Agent 工具。",
           "hero.ctaPrimary": "下载 Releases",
           "hero.ctaDocs": "查看完整文档 ↗",
-          "hero.demoNote": "演示为模拟终端输出 · 可进入演练台交互体验",
-          "hero.tryPlayground": "打开完整 16 命令交互演练台 →",
+          "hero.demoNote": "真实 bin/api-forge 实测输出（Node v22.24.0） · 可进入 CLI 终端体验全部命令",
+          "hero.tryPlayground": "打开完整 16 命令 CLI 终端 →",
           "common.copy": "复制",
           "common.copied": "已复制",
           "common.run": "运行",
@@ -1508,9 +1537,9 @@
           "trust.t4.title": "全面拥抱开放标准",
           "trust.t4.body": "基于 OpenAPI 3.0.3、JSON Schema、MCP v2 与 Dify 外部知识库标准接口构建。",
           "cta.title": "构建属于你的 API 智能层。",
-          "cta.subtitle": "前往 GitHub Releases 下载最新版本，在演练台体验 16 条命令，或阅读仓库完整架构文档。",
+          "cta.subtitle": "前往 GitHub Releases 下载最新版本，在 CLI 终端体验 16 条命令，或阅读仓库完整架构文档。",
           "cta.download": "前往 GitHub Releases 下载",
-          "cta.playground": "进入交互演练台 →",
+          "cta.playground": "进入 CLI 终端 →",
           "pg.title": "在线体验全部 16 条 api-forge 命令。",
           "pg.subtitle": "自由切换 Linux / macOS / Windows 终端，组合 text / json / ndjson 输出格式与全局参数，或直接手动输入。（输出由真实 bin/api-forge 在 Node v22.24.0 上实测捕获）",
           "pg.platform": "平台仿真",
@@ -1520,13 +1549,13 @@
           "footer.colDev": "开发者",
           "footer.colOss": "开源项目",
           "footer.overview": "产品首页",
-          "footer.playground": "交互演练台",
+          "footer.playground": "CLI 终端",
           "footer.docs": "完整文档 ↗",
           "footer.download": "下载 Releases ↗",
           "footer.contracts": "CLI 与架构指南 ↗",
           "footer.exitCodes": "退出码 (0–9) ↗",
           "footer.mcpTools": "MCP v2 工具 (11) ↗",
-          "footer.cliRef": "交互演练台"
+          "footer.cliRef": "CLI 终端"
         }
       };
 
