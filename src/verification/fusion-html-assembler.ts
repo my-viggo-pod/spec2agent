@@ -149,7 +149,9 @@ export function loadLocalFusionAssets(): FusionHtmlAssets | null {
     "dist/styles/standalone.css",
     "dist/style.css",
   ]);
-  const markmapJs = readPackageFile("markmap-view", ["dist/browser/index.js"]);
+  const markmapJs =
+    readPackageFile("@markmap/view", ["dist/browser/index.js"]) ??
+    readPackageFile("markmap-view", ["dist/browser/index.js"]);
   const d3Js = readPackageFile("d3", ["dist/d3.min.js", "dist/d3.js"]);
   cachedAssets = {
     scalarJs,
