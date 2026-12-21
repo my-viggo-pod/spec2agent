@@ -7,6 +7,7 @@ import type {
   CommandDefinition,
   CommandDispatcher,
 } from "../../dispatcher/command-dispatcher.js";
+import { fuseDocAndCodeSpecs } from "../../ingestion/code-intel/openapi-fusion-engine.js";
 import {
   DEFAULT_PREVIEW_SERVE_PORT,
   DefaultMockGenStrategy,
@@ -21,7 +22,7 @@ import { parseFlags, parseIntFlag, waitForShutdownSignal } from "./arg-utils.js"
 export const previewCommand: CommandDefinition<Record<string, unknown>> = {
   name: "preview",
   description:
-    "Generate self-contained zero-CDN offline preview.html (Scalar + Markmap fusion or basic) and optionally serve locally",
+    "Generate self-contained zero-CDN offline preview.html (Scalar + interactive SVG CallGraph/Drift fusion or basic) and optionally serve locally",
   implemented: true,
   mutatingOrIo: true,
   wave: "Wave 3 (C15)",
@@ -29,7 +30,17 @@ export const previewCommand: CommandDefinition<Record<string, unknown>> = {
     const f = parseFlags(
       ctx.argv,
       {
-        value: ["--input", "--output", "--category", "--lang", "--port", "--renderer", "--mindmap"],
+        value: [
+          "--input",
+          "--code-spec",
+          "--output",
+          "--category",
+          "--lang",
+          "--port",
+          "--renderer",
+          "--mindmap",
+          "--eval-summary",
+        ],
         bool: ["--serve"],
       },
       "preview",
@@ -53,7 +64,12 @@ export const previewCommand: CommandDefinition<Record<string, unknown>> = {
       parseIntFlag(f.values.get("--port"), "--port", { min: 0, max: 65535 }) ??
       DEFAULT_PREVIEW_SERVE_PORT;
     const safeInput = ctx.assertPathWithinWorkdir(input);
-    const spec = await loadApiSpecFile(safeInput);
+    const inputSpec = await loadApiSpecFile(safeInput);
+
+    const codeSpecRaw = f.values.get("--code-spec");
+    const spec = codeSpecRaw
+      ? fuseDocAndCodeSpecs(inputSpec, await loadApiSpecFile(ctx.assertPathWithinWorkdir(codeSpecRaw)))
+      : inputSpec;
 
     let category: PreviewCategoryMap | undefined;
     const catRaw = f.values.get("--category");
@@ -107,12 +123,27 @@ export const previewCommand: CommandDefinition<Record<string, unknown>> = {
       }
     }
 
+    let evalSummary: unknown;
+    const evalRaw = f.values.get("--eval-summary");
+    if (evalRaw) {
+      const safeEval = ctx.assertPathWithinWorkdir(evalRaw);
+      try {
+        evalSummary = JSON.parse(await fs.readFile(safeEval, "utf8")) as unknown;
+      } catch (err) {
+        throw new WireError(
+          "INVALID_INPUT",
+          `Invalid --eval-summary JSON '${evalRaw}': ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
+
     const bundle = await new DefaultMockGenStrategy().generate(spec);
     const preview = buildFusionPreviewHtml(spec, bundle, {
       lang: langRaw,
       renderer,
       ...(category ? { category } : {}),
       ...(mindmap !== undefined ? { mindmap } : {}),
+      ...(evalSummary !== undefined ? { evalSummary } : {}),
       defaultBaseUrl: `http://127.0.0.1:${port}`,
     });
 
@@ -146,6 +177,7 @@ export const previewCommand: CommandDefinition<Record<string, unknown>> = {
       apiVersion: bundle.apiVersion,
       lang: langRaw,
       renderer: preview.renderer,
+      ...(codeSpecRaw ? { fused: true } : {}),
       ...(preview.degraded ? { degraded: preview.degraded } : {}),
       driftSummary: preview.driftSummary,
       hasMindmap: preview.hasMindmap,

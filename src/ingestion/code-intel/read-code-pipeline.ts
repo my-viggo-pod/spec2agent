@@ -4,14 +4,20 @@ import path from "node:path";
 import { runWithStage } from "../../core/envelope.js";
 import { WireError } from "../../core/exit-codes.js";
 import { assertWithinWorkdir } from "../../core/workdir-guard.js";
+import { loadApiSpecFile } from "../../verification/index.js";
 import { queryCbmGraphEnrichment } from "./cbm-graph-client.js";
 import { extractGoAst } from "./go-ast-extractor.js";
 import { buildApiMindmap } from "./mindmap-builder.js";
-import { fuseToApiSpecAndMarkdown } from "./openapi-fusion-engine.js";
+import {
+  fuseDocAndCodeSpecs,
+  fuseToApiSpecAndMarkdown,
+  summarizeApiSpecDrift,
+} from "./openapi-fusion-engine.js";
 import { extractPythonAst } from "./python-ast-extractor.js";
 import { extractTsJsAst } from "./ts-morph-extractor.js";
 import type {
   AstExtractionResult,
+  CodeDriftSummary,
   CodeIntelDegraded,
   CodeIntelLang,
   GraphEnrichmentResult,
@@ -114,12 +120,18 @@ function detectEffectiveLang(
 }
 
 /**
- * 执行代码智能读取三层管线（TS/JS、Python、Go 原生 AST + 无原生 AST 通用图谱降级）并按 --out / --out-dir 安全落盘
+ * 执行代码智能读取三层管线（TS/JS、Python、Go 原生 AST + 无原生 AST 通用图谱降级），
+ * 可选融合 `--doc-spec` 文档 OpenAPI 并按 --out / --out-dir 安全落盘
  */
 export async function runReadCodePipeline(
   req: ReadCodeRequest,
 ): Promise<ReadCodeResult> {
   const safeEntry = assertWithinWorkdir(req.workdir, req.entryPath);
+  const safeDocSpec =
+    req.docSpecPath !== undefined
+      ? assertWithinWorkdir(req.workdir, req.docSpecPath)
+      : undefined;
+
   const detected = await runWithStage(
     req.onStage,
     "scan",
@@ -134,7 +146,6 @@ export async function runReadCodePipeline(
   let degradedReason: string | undefined;
 
   if (detected.lang === "other") {
-    // 通用降级：无原生 AST 提取器的语言直接走第二层 codebase-memory-mcp 图谱索引
     const scannedOther = detected.files.filter((f) =>
       OTHER_SOURCE_EXTS.has(path.extname(f).toLowerCase()),
     );
@@ -208,13 +219,39 @@ export async function runReadCodePipeline(
     ...(degradedReason !== undefined ? { degradedReason } : {}),
   };
 
-  const { apiSpec, markdown } = await runWithStage(
+  let { apiSpec, markdown } = await runWithStage(
     req.onStage,
     "fuse",
-    () => fuseToApiSpecAndMarkdown(ast, effectiveGraph),
-    { withMindmap: req.withMindmap },
-    (out) => ({ routes: Object.keys(out.apiSpec.paths).length, withMindmap: req.withMindmap }),
+    async () => {
+      const codeOut = fuseToApiSpecAndMarkdown(ast, effectiveGraph);
+      if (!safeDocSpec) {
+        return codeOut;
+      }
+      const docSpec = await loadApiSpecFile(safeDocSpec);
+      const fusedSpec = fuseDocAndCodeSpecs(docSpec, codeOut.apiSpec);
+      const summary = summarizeApiSpecDrift(fusedSpec);
+      const fusionBanner = [
+        `> Fused with doc spec: \`${path.basename(safeDocSpec)}\` (fused=${summary.fused}, doc-only=${summary.docOnly}, code-only=${summary.codeOnly}, with-drift=${summary.withDrift})`,
+        "",
+      ].join("\n");
+      return {
+        apiSpec: fusedSpec,
+        markdown: `${fusionBanner}${codeOut.markdown}`,
+      };
+    },
+    { withMindmap: req.withMindmap, withDocSpec: safeDocSpec !== undefined },
+    (out) => ({
+      routes: Object.keys(out.apiSpec.paths).length,
+      withMindmap: req.withMindmap,
+      fused: safeDocSpec !== undefined,
+    }),
   );
+
+  const fused = safeDocSpec !== undefined;
+  const driftSummary: CodeDriftSummary | undefined = fused
+    ? summarizeApiSpecDrift(apiSpec)
+    : undefined;
+
   const mindmap = req.withMindmap
     ? buildApiMindmap(apiSpec, graph.callGraph)
     : undefined;
@@ -265,6 +302,8 @@ export async function runReadCodePipeline(
     emit: req.emit,
     degraded,
     ...(degradedReason !== undefined ? { degradedReason } : {}),
+    ...(fused ? { fused: true } : {}),
+    ...(driftSummary !== undefined ? { driftSummary } : {}),
     apiSpec,
     markdown,
     ...(graph.callGraph !== undefined ? { callGraph: graph.callGraph } : {}),

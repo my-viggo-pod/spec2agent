@@ -88,6 +88,15 @@ export interface MindmapArtifact {
   readonly root: MindmapNode;
 }
 
+export interface CodeDriftSummary {
+  readonly total: number;
+  readonly docOnly: number;
+  readonly codeOnly: number;
+  readonly fused: number;
+  readonly unknown: number;
+  readonly withDrift: number;
+}
+
 export interface ReadCodeRequest {
   readonly entryPath: string;
   readonly workdir: string;
@@ -95,6 +104,7 @@ export interface ReadCodeRequest {
   readonly emit: CodeIntelEmitFormat;
   readonly withCallGraph: boolean;
   readonly withMindmap: boolean;
+  readonly docSpecPath?: string;
   readonly outFile?: string;
   readonly outDir?: string;
   readonly cbmCommand?: string;
@@ -108,6 +118,8 @@ export interface ReadCodeResult {
   readonly emit: CodeIntelEmitFormat;
   readonly degraded: CodeIntelDegraded;
   readonly degradedReason?: string;
+  readonly fused?: boolean;
+  readonly driftSummary?: CodeDriftSummary;
   readonly apiSpec: ApiSpecIR;
   readonly markdown: string;
   readonly callGraph?: CallGraphIR;

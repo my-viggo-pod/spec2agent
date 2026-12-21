@@ -10,7 +10,23 @@ export const ApiSpecSourceKindSchema = z.enum(["doc-only", "code-only", "fused"]
 export type ApiSpecSourceKind = z.infer<typeof ApiSpecSourceKindSchema>;
 
 /**
- * 扩展 OpenAPI 3.0.3 Operation：保留 x-callers / x-callees / x-source-ref 及 C15 融合溯源与差异字段
+ * 结构化 Doc-vs-Code 漂移严重度与明细项
+ */
+export const ApiSpecDriftSeveritySchema = z.enum(["breaking", "warning", "info"]);
+
+export type ApiSpecDriftSeverity = z.infer<typeof ApiSpecDriftSeveritySchema>;
+
+export const ApiSpecDriftItemSchema = z.object({
+  kind: z.string().min(1),
+  severity: ApiSpecDriftSeveritySchema,
+  target: z.string().min(1),
+  message: z.string().min(1),
+});
+
+export type ApiSpecDriftItem = z.infer<typeof ApiSpecDriftItemSchema>;
+
+/**
+ * 扩展 OpenAPI 3.0.3 Operation：保留 x-callers / x-callees / x-source-ref 及融合溯源与差异字段
  */
 export const ApiSpecOperationSchema = z
   .object({
@@ -26,6 +42,7 @@ export const ApiSpecOperationSchema = z
     "x-source-ref": z.string().min(1).optional(),
     "x-apiforge-source": ApiSpecSourceKindSchema.optional(),
     "x-apiforge-drift": z.array(z.string()).optional(),
+    "x-apiforge-drift-items": z.array(ApiSpecDriftItemSchema).optional(),
   })
   .loose();
 
