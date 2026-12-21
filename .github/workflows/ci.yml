@@ -46,11 +46,13 @@ jobs:
           go-version: "1.22"
 
       - name: Setup Python 3.12 for pytest smoke tests
+        if: runner.environment != 'self-hosted'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - name: Install Python test dependencies
+        if: runner.environment != 'self-hosted'
         shell: bash
         run: python3 -m pip install --quiet pytest jsonschema
 
