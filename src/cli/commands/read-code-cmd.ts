@@ -8,6 +8,7 @@ import type {
 } from "../../dispatcher/command-dispatcher.js";
 import { runReadCodePipeline } from "../../ingestion/code-intel/read-code-pipeline.js";
 import type {
+  CodeDriftSummary,
   CodeIntelEmitFormat,
   CodeIntelLang,
   ReadCodeResult,
@@ -20,6 +21,7 @@ interface ReadCodeCliArgs {
   readonly emit: CodeIntelEmitFormat;
   readonly withCallGraph: boolean;
   readonly withMindmap: boolean;
+  readonly docSpecPath?: string;
   readonly outFile?: string;
   readonly outDir?: string;
 }
@@ -31,9 +33,9 @@ function parseReadCodeArgs(argv: readonly string[]): ReadCodeCliArgs {
   const f = parseFlags(
     argv,
     {
-      value: ["--entry", "--lang", "--emit", "--out", "--out-dir"],
+      value: ["--entry", "--lang", "--emit", "--doc-spec", "--out", "--out-dir"],
       bool: ["--with-call-graph", "--no-call-graph", "--with-mindmap"],
-      hint: "Usage: api-forge read-code --entry <path> [--lang ts|js|python|go|auto|other] [--emit openapi|md|all] [--with-call-graph|--no-call-graph] [--with-mindmap] [--out <file>] [--out-dir <dir>]",
+      hint: "Usage: api-forge read-code --entry <path> [--doc-spec <openapi>] [--lang ts|js|python|go|auto|other] [--emit openapi|md|all] [--with-call-graph|--no-call-graph] [--with-mindmap] [--out <file>] [--out-dir <dir>]",
     },
     "read-code",
   );
@@ -53,6 +55,7 @@ function parseReadCodeArgs(argv: readonly string[]): ReadCodeCliArgs {
     f.bools.has("--with-call-graph") &&
     argv.lastIndexOf("--with-call-graph") > argv.lastIndexOf("--no-call-graph");
   const withMindmap = f.bools.has("--with-mindmap");
+  const docSpecPath = f.values.get("--doc-spec");
   const outFile = f.values.get("--out");
   const outDir = f.values.get("--out-dir");
 
@@ -62,6 +65,7 @@ function parseReadCodeArgs(argv: readonly string[]): ReadCodeCliArgs {
     emit,
     withCallGraph,
     withMindmap,
+    ...(docSpecPath !== undefined ? { docSpecPath } : {}),
     ...(outFile !== undefined ? { outFile } : {}),
     ...(outDir !== undefined ? { outDir } : {}),
   };
@@ -74,6 +78,8 @@ function buildPayload(res: ReadCodeResult): Record<string, unknown> {
     emit: res.emit,
     degraded: res.degraded,
     ...(res.degradedReason !== undefined ? { degradedReason: res.degradedReason } : {}),
+    ...(res.fused !== undefined ? { fused: res.fused } : {}),
+    ...(res.driftSummary !== undefined ? { driftSummary: res.driftSummary } : {}),
     astSummary: res.astSummary,
     apiSpec: res.apiSpec,
     markdown: res.markdown,
@@ -89,9 +95,15 @@ function renderReadCodeText(data: Record<string, unknown>): string {
   }
   const summary = data.astSummary as ReadCodeResult["astSummary"];
   const written = data.writtenFiles as string[];
+  const drift = data.driftSummary as CodeDriftSummary | undefined;
   return [
     `Analyzed: ${path.basename(String(data.entryPath))} (${String(data.lang)})`,
     `Files: ${summary.filesScanned} | Symbols: ${summary.symbolCount} | Routes: ${summary.routeCount} | Degraded: ${String(data.degraded)}`,
+    ...(drift
+      ? [
+          `Fusion: fused=${drift.fused} | doc-only=${drift.docOnly} | code-only=${drift.codeOnly} | with-drift=${drift.withDrift}`,
+        ]
+      : []),
     ...(written.length > 0 ? [`Written: ${written.join(", ")}`] : []),
   ].join("\n");
 }
@@ -127,6 +139,8 @@ function renderReadCodeNdjson(data: Record<string, unknown>): readonly NdjsonRec
     payload: {
       entryPath: data.entryPath,
       degraded: data.degraded,
+      ...(data.fused !== undefined ? { fused: data.fused } : {}),
+      ...(data.driftSummary !== undefined ? { driftSummary: data.driftSummary } : {}),
       writtenFiles: data.writtenFiles,
       routeCount: Object.keys(apiSpec.paths).length,
     },
@@ -145,6 +159,10 @@ export const readCodeCommand: CommandDefinition<Record<string, unknown>> = {
     const parsed = parseReadCodeArgs(ctx.argv);
     const workdir = ctx.workdir ?? process.cwd();
     const safeEntry = ctx.assertPathWithinWorkdir(parsed.entryPath);
+    const safeDocSpec =
+      parsed.docSpecPath !== undefined
+        ? ctx.assertPathWithinWorkdir(parsed.docSpecPath)
+        : undefined;
     const safeOutFile =
       parsed.outFile !== undefined
         ? ctx.assertPathWithinWorkdir(parsed.outFile)
@@ -161,6 +179,7 @@ export const readCodeCommand: CommandDefinition<Record<string, unknown>> = {
       emit: parsed.emit,
       withCallGraph: parsed.withCallGraph,
       withMindmap: parsed.withMindmap,
+      ...(safeDocSpec !== undefined ? { docSpecPath: safeDocSpec } : {}),
       ...(safeOutFile !== undefined ? { outFile: safeOutFile } : {}),
       ...(safeOutDir !== undefined ? { outDir: safeOutDir } : {}),
       ...(ctx.emitStage !== undefined ? { onStage: ctx.emitStage } : {}),

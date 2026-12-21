@@ -72,6 +72,7 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
         emit: { type: "string", enum: ["openapi", "md", "all"] },
         withCallGraph: { type: "boolean" },
         withMindmap: { type: "boolean" },
+        docSpec: { type: "string", description: "Optional OpenAPI doc spec inside workdir to fuse with code AST" },
         out: { type: "string" },
         outDir: { type: "string" },
       },
@@ -83,6 +84,7 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
       pushOpt(argv, "--emit", a.emit);
       pushBool(argv, "--with-call-graph", a.withCallGraph);
       pushBool(argv, "--with-mindmap", a.withMindmap);
+      pushOpt(argv, "--doc-spec", a.docSpec);
       pushOpt(argv, "--out", a.out);
       pushOpt(argv, "--out-dir", a.outDir);
       return argv;
@@ -313,16 +315,24 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
       required: ["input"],
       properties: {
         input: { type: "string" },
+        codeSpec: { type: "string", description: "Optional code-extracted OpenAPI spec to fuse with input doc spec" },
         output: { type: "string" },
         category: { type: "string" },
+        mindmap: { type: "string", description: "Optional mindmap.json path inside workdir" },
+        evalSummary: { type: "string", description: "Optional eval summary JSON path inside workdir" },
+        renderer: { type: "string", enum: ["scalar", "basic"] },
         lang: { type: "string", enum: ["zh", "en"] },
       },
     },
     toArgv: (a) => {
       const argv = ["preview"];
       pushOpt(argv, "--input", a.input);
+      pushOpt(argv, "--code-spec", a.codeSpec);
       pushOpt(argv, "--output", a.output);
       pushOpt(argv, "--category", a.category);
+      pushOpt(argv, "--mindmap", a.mindmap);
+      pushOpt(argv, "--eval-summary", a.evalSummary);
+      pushOpt(argv, "--renderer", a.renderer);
       pushOpt(argv, "--lang", a.lang);
       return argv;
     },
