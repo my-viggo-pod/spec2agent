@@ -120,7 +120,7 @@ describe("TC-04 Skill/MCP Auto-Packager & Spec-Code Parity", () => {
     const batchJson = JSON.parse(
       await fs.readFile(path.join(pkgOutDir, "skills-batch.json"), "utf8"),
     );
-    expect(batchJson.items[0].clients).toContain("claude-code");
+    expect(batchJson.items[0].clients).toContain("claude");
     expect(batchJson.items[0].toolCount).toBe(1);
 
     // 2. --skill 仅产出 SKILL.md

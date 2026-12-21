@@ -149,7 +149,7 @@ const NON_MCP_COMMAND_FLAGS: Readonly<Record<string, readonly FlagDescriptor[]>>
       name: "--auth-token",
       type: "string",
       required: false,
-      description: "Bearer token for HTTP/SSE authentication (falls back to APIFORGE_MCP_AUTH_TOKEN)",
+      description: "Bearer token for HTTP/SSE authentication (falls back to APIFORGE_MCP_TOKEN)",
     },
   ],
   "kb serve-dify": [

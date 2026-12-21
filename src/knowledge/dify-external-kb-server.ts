@@ -3,17 +3,20 @@ import type { AddressInfo } from "node:net";
 import { WireError, redactSecrets } from "../core/exit-codes.js";
 import {
   DEFAULT_HTTP_RATE_LIMIT_PER_MINUTE,
+  HttpBodyError,
   assertSafeBindHost,
   createIpRateLimiter,
+  formatHostForUrl,
   isAllowedLoopbackHeader,
+  readJsonBody,
   verifyBearerToken,
 } from "../core/http-server-guard.js";
 import { isLoopbackHost } from "../core/network-guard.js";
 import { runKbQuery, WeightedRrfRetrievalStrategy } from "./retrieval/index.js";
+import { DEFAULT_RRF_K } from "./retrieval/types.js";
 import type { EmbeddingStrategy, RagEngineDriver } from "./types.js";
 
 export const DEFAULT_DIFY_KB_PORT = 3810;
-const DEFAULT_RRF_K = 60;
 const MAX_BODY_BYTES = 1024 * 1024; // 1 MiB
 
 /**
@@ -56,57 +59,12 @@ interface DifyRetrievalRequest {
   };
 }
 
-class BodyLimitError extends Error {
-  public readonly statusCode = 413;
-  public constructor(message: string) {
-    super(message);
-  }
-}
-
-function readJsonBody(req: http.IncomingMessage): Promise<unknown> {
-  return new Promise((resolve, reject) => {
-    const chunks: Buffer[] = [];
-    let total = 0;
-    let rejected = false;
-    req.on("data", (chunk: Buffer) => {
-      if (rejected) return;
-      total += chunk.length;
-      if (total > MAX_BODY_BYTES) {
-        rejected = true;
-        reject(new BodyLimitError("Request body exceeds 1 MiB limit"));
-        req.resume();
-        return;
-      }
-      chunks.push(chunk);
-    });
-    req.on("end", () => {
-      if (rejected) return;
-      try {
-        const text = Buffer.concat(chunks).toString("utf8");
-        resolve(text.length > 0 ? JSON.parse(text) : {});
-      } catch (err) {
-        reject(err instanceof Error ? err : new Error(String(err)));
-      }
-    });
-    req.on("error", (err) => {
-      if (!rejected) {
-        rejected = true;
-        reject(err);
-      }
-    });
-  });
-}
-
 function sendJson(res: http.ServerResponse, status: number, payload: unknown): void {
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
   });
   res.end(JSON.stringify(payload));
-}
-
-function formatHostForUrl(host: string): string {
-  return host.includes(":") && !host.startsWith("[") ? `[${host}]` : host;
 }
 
 /**
@@ -177,13 +135,13 @@ export async function startDifyExternalKbServer(
 
       let body: DifyRetrievalRequest;
       try {
-        const parsed = await readJsonBody(req);
+        const parsed = await readJsonBody(req, { maxBytes: MAX_BODY_BYTES, emptyValue: {} });
         if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
           throw new Error("Body must be a JSON object");
         }
         body = parsed as DifyRetrievalRequest;
       } catch (err) {
-        if (err instanceof BodyLimitError) {
+        if (err instanceof HttpBodyError && err.statusCode === 413) {
           sendJson(res, 413, {
             error_code: 1001,
             error_msg: err.message,
