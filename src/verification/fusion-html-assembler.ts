@@ -8,6 +8,7 @@ import type {
   ApiSpecOperation,
   ApiSpecSourceKind,
 } from "../ir/api-spec-ir.js";
+import { escapeHtml } from "../core/format-guards.js";
 import { computeContentHash } from "../ir/hash.js";
 import { resolveGroupForEndpoint } from "./endpoint-group.js";
 import { buildOfflinePreviewHtml, resolveLocalizedText } from "./preview-builder.js";
@@ -160,14 +161,7 @@ export function loadLocalFusionAssets(): FusionHtmlAssets | null {
   return cachedAssets;
 }
 
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
+
 
 /**
  * 严格转义嵌入 <script> 的 JSON 载荷，防止 `</script>`、`<!--` 与 U+2028/U+2029 注入
