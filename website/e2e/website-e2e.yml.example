@@ -1,0 +1,46 @@
+name: Website E2E & CLI Capture
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "website/**"
+      - "scripts/capture-website-outputs.mjs"
+      - ".github/workflows/website-e2e.yml"
+  pull_request:
+    paths:
+      - "website/**"
+      - "scripts/capture-website-outputs.mjs"
+      - ".github/workflows/website-e2e.yml"
+
+jobs:
+  website-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 (with SQLite FTS5)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies & build Control Plane
+        run: |
+          npm ci
+          npm run build
+
+      - name: Smoke-verify real bin/api-forge output capture script
+        run: node --no-warnings scripts/capture-website-outputs.mjs
+
+      - name: Install Playwright Chromium for website E2E
+        run: |
+          mkdir -p /tmp/pw-runner
+          npm --prefix /tmp/pw-runner install --no-save playwright-core
+          /tmp/pw-runner/node_modules/.bin/playwright-core install chromium --with-deps
+
+      - name: Run website Playwright E2E tests
+        env:
+          NODE_PATH: /tmp/pw-runner/node_modules
+        run: node website/e2e/website.spec.mjs
