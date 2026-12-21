@@ -1775,7 +1775,7 @@
       let heroCtrl = null;
       function initIndexPage() {
         const copyBtn = document.getElementById("copyHeroCmdBtn");
-        if (copyBtn) copyBtn.addEventListener("click", () => copyText("api-forge ingest ./specs/payments.yaml"));
+        if (copyBtn) copyBtn.addEventListener("click", () => copyText("git clone https://github.com/viggo-pod/api-forge.git && cd api-forge && npm ci && npm run build"));
         heroCtrl = createTerminalController({ mountId: "heroXtermMount", statusId: "heroTermStatus" });
         if (heroCtrl) {
           document.querySelectorAll("[data-hero-os]").forEach((b) => b.addEventListener("click", () => { const os = b.getAttribute("data-hero-os"); document.querySelectorAll("[data-hero-os]").forEach((x) => x.classList.toggle("active", x.getAttribute("data-hero-os") === os)); heroCtrl.setOs(os); }));

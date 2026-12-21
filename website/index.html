@@ -312,7 +312,7 @@
           <!-- Single-Line Quick Start Pill -->
           <div class="mx-auto mt-7 inline-flex max-w-full items-center gap-3 rounded-full border border-[var(--border-subtle)] bg-white/[0.025] px-4 py-2 font-mono-code text-xs text-[#d6d7dc]">
             <span class="text-[var(--text-muted)]">$</span>
-            <span class="truncate">api-forge ingest ./specs/payments.yaml</span>
+            <span class="truncate">git clone https://github.com/viggo-pod/api-forge.git && cd api-forge && npm ci && npm run build</span>
             <button type="button" id="copyHeroCmdBtn" data-i18n="common.copy" class="shrink-0 rounded-full border border-[var(--border-subtle)] bg-black/60 px-2.5 py-0.5 text-[11px] text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-white">Copy</button>
           </div>
         </div>
@@ -2024,7 +2024,7 @@
       let heroCtrl = null;
       function initIndexPage() {
         const copyBtn = document.getElementById("copyHeroCmdBtn");
-        if (copyBtn) copyBtn.addEventListener("click", () => copyText("api-forge ingest ./specs/payments.yaml"));
+        if (copyBtn) copyBtn.addEventListener("click", () => copyText("git clone https://github.com/viggo-pod/api-forge.git && cd api-forge && npm ci && npm run build"));
         heroCtrl = createTerminalController({ mountId: "heroXtermMount", statusId: "heroTermStatus" });
         if (heroCtrl) {
           document.querySelectorAll("[data-hero-os]").forEach((b) => b.addEventListener("click", () => { const os = b.getAttribute("data-hero-os"); document.querySelectorAll("[data-hero-os]").forEach((x) => x.classList.toggle("active", x.getAttribute("data-hero-os") === os)); heroCtrl.setOs(os); }));
