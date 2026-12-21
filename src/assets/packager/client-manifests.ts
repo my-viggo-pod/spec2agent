@@ -25,14 +25,14 @@ export interface ClientManifestFile {
 }
 
 /**
- * WeKnora #12 蓝本：CLI 内嵌 Agent Skills 元数据目录（与 Self-MCP 工具共享单一真值目录）
+ * CLI 内嵌 Agent Skills 元数据目录（与 Self-MCP 工具共享单一真值目录）
  */
 export function getEmbeddedCliSkills(): readonly EmbeddedCliSkillDescriptor[] {
   return CORE_CLI_TOOL_CATALOG;
 }
 
 /**
- * Tier-1 大平台一键导入清单生成器（Claude / VS Code / Cursor / Codex / Dify）
+ * Tier-1 六大平台一键导入清单生成器（Claude / VS Code / Cursor / Codex / Dify / GitHub）
  */
 export function buildClientImportManifests(params: {
   readonly clients: readonly AiClientTarget[];
@@ -47,15 +47,27 @@ export function buildClientImportManifests(params: {
   const serverEntry = params.mcpArtifact.mcpServers[params.slug] ?? {
     command: "api-forge",
     args: ["mcp", "--transport", "stdio"],
-    env: { APIFORGE_TARGET_BASE_URL: params.baseUrl },
+    env: { API_BASE_URL: params.baseUrl },
   };
+  const toolNames = params.tools.map((t) => t.name);
 
   for (const client of unique) {
     if (client === "claude") {
-      // Claude Code 消费标准 SKILL.md + mcp-server.json + skills-batch.json
-      continue;
-    }
-    if (client === "dify") {
+      files.push({
+        client,
+        fileName: "claude-mcp.json",
+        content: {
+          mcpServers: {
+            [params.slug]: {
+              command: serverEntry.command,
+              args: serverEntry.args,
+              ...(serverEntry.env ? { env: serverEntry.env } : {}),
+            },
+          },
+          toolNames,
+        },
+      });
+    } else if (client === "dify") {
       files.push({
         client,
         fileName: "dify-tool-provider.json",
@@ -88,7 +100,7 @@ export function buildClientImportManifests(params: {
               ...(serverEntry.env ? { env: serverEntry.env } : {}),
             },
           },
-          toolNames: params.tools.map((t) => t.name),
+          toolNames,
         },
       });
     } else if (client === "cursor") {
@@ -103,7 +115,7 @@ export function buildClientImportManifests(params: {
               ...(serverEntry.env ? { env: serverEntry.env } : {}),
             },
           },
-          toolNames: params.tools.map((t) => t.name),
+          toolNames,
         },
       });
     } else if (client === "codex") {
@@ -118,7 +130,23 @@ export function buildClientImportManifests(params: {
               ...(serverEntry.env ? { env: serverEntry.env } : {}),
             },
           },
-          toolNames: params.tools.map((t) => t.name),
+          toolNames,
+        },
+      });
+    } else if (client === "github") {
+      files.push({
+        client,
+        fileName: "github-mcp.json",
+        content: {
+          mcpServers: {
+            [params.slug]: {
+              type: "local",
+              command: serverEntry.command,
+              args: serverEntry.args,
+              ...(serverEntry.env ? { env: serverEntry.env } : {}),
+            },
+          },
+          toolNames,
         },
       });
     }
@@ -128,7 +156,7 @@ export function buildClientImportManifests(params: {
 }
 
 /**
- * WeKnora #12 蓝本：Skill / MCP / 多客户端清单 1:1 工具一致性 Parity 校验
+ * Skill / MCP / 多客户端清单 1:1 工具一致性 Parity 校验
  */
 export function verifySkillMcpParity(params: {
   readonly expectedTools: readonly PackagedToolSpec[];

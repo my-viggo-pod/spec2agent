@@ -166,12 +166,13 @@ export async function runPackagePipeline(
     });
   }
 
-  // 全量或生成 mcp 时同时写出 skills-batch.json 供客户端批量导入
-  if (req.emitMcp || (req.emitSkill && req.emitMcp)) {
+  // 生成 mcp 时同时写出 skills-batch.json 供客户端批量导入
+  if (req.emitMcp) {
     const batch = buildSkillsBatchManifest({
       slug,
       apiSpec,
       toolCount: tools.length,
+      ...(req.clients && req.clients.length > 0 ? { clients: req.clients } : {}),
       ...(skillFileRel ? { skillFile: skillFileRel } : {}),
       ...(mcpFileRel ? { mcpConfigFile: mcpFileRel } : {}),
     });
@@ -186,7 +187,7 @@ export async function runPackagePipeline(
     });
   }
 
-  // Tier-1 大平台一键导入清单（claude / vscode / cursor / codex / dify）
+  // Tier-1 大平台一键导入清单（claude / vscode / cursor / codex / dify / github）
   const clientManifests: ClientManifestFile[] =
     req.clients && req.clients.length > 0 && mcpArtifactObj
       ? buildClientImportManifests({

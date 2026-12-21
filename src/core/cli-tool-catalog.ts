@@ -1,5 +1,5 @@
 /**
- * ApiForge 核心 11 项业务 CLI Skill / Self-MCP Tool 单一真值元数据目录（零运行时依赖）
+ * ApiForge 核心 13 项业务 CLI Skill / Self-MCP Tool 单一真值元数据目录（零运行时依赖）
  */
 export interface EmbeddedCliSkillDescriptor {
   readonly id: string;
@@ -85,6 +85,20 @@ export const CORE_CLI_TOOL_CATALOG: readonly EmbeddedCliSkillDescriptor[] = [
     mcpToolName: "apiforge_package",
     description:
       "Package target OpenAPI 3.0.3 into SKILL.md, mcp-server.json, skills-batch.json, executable MCP servers, and Tier-1 client manifests offline",
+  },
+  {
+    id: "apiforge-lint",
+    cliCommand: "lint",
+    mcpToolName: "apiforge_lint",
+    description:
+      "Validate OpenAPI specifications via @redocly/cli with deterministic offline builtin fallback",
+  },
+  {
+    id: "apiforge-doctor",
+    cliCommand: "doctor",
+    mcpToolName: "apiforge_doctor",
+    description:
+      "Diagnose local Node.js runtime, bundled native workers, Python/Go toolchains, and optional env configuration offline",
   },
 ];
 

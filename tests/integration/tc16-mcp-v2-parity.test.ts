@@ -19,8 +19,8 @@ afterEach(async () => {
 
 describe("TC-16 MCP SDK v2 (2026-07-28) & 11-Tool Parity", () => {
   it("aligns all 11 Self-MCP tools 1:1 with CORE_CLI_TOOL_CATALOG and implemented CLI commands", () => {
-    expect(SELF_MCP_TOOLS).toHaveLength(11);
-    expect(CORE_CLI_TOOL_CATALOG).toHaveLength(11);
+    expect(SELF_MCP_TOOLS).toHaveLength(13);
+    expect(CORE_CLI_TOOL_CATALOG).toHaveLength(13);
     expect(SELF_MCP_TOOLS.map((t) => t.name).sort()).toEqual(
       CORE_CLI_TOOL_CATALOG.map((c) => c.mcpToolName).sort(),
     );
@@ -33,7 +33,7 @@ describe("TC-16 MCP SDK v2 (2026-07-28) & 11-Tool Parity", () => {
       expect(cmd?.implemented).toBe(true);
     }
 
-    expect([...SUPPORTED_AI_CLIENTS]).toEqual(["claude", "vscode", "cursor", "codex", "dify"]);
+    expect([...SUPPORTED_AI_CLIENTS]).toEqual(["claude", "vscode", "cursor", "codex", "dify", "github"]);
   });
 
   it("answers MCP 2026-07-28 stateless server/discover over Streamable HTTP with Bearer auth", async () => {

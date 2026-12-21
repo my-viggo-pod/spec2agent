@@ -1,5 +1,6 @@
 import type { ApiSpecIR } from "../../ir/api-spec-ir.js";
 import type {
+  AiClientTarget,
   McpServerConfigArtifact,
   PackagedToolSpec,
   SkillsBatchManifest,
@@ -50,15 +51,20 @@ export function buildMcpServerConfigArtifact(params: {
 }
 
 /**
- * 构建供 Claude Code / Codex 等客户端消费的 skills-batch.json 批量导入清单
+ * 构建供 Tier-1 客户端消费的 skills-batch.json 批量导入清单
  */
 export function buildSkillsBatchManifest(params: {
   readonly slug: string;
   readonly apiSpec: ApiSpecIR;
   readonly toolCount: number;
+  readonly clients?: readonly AiClientTarget[];
   readonly skillFile?: string;
   readonly mcpConfigFile?: string;
 }): SkillsBatchManifest {
+  const targetClients =
+    params.clients && params.clients.length > 0
+      ? [...new Set(params.clients)]
+      : ["claude-code", "codex", "cursor"];
   return {
     schemaVersion: "1.0",
     format: "apiforge-skills-batch",
@@ -70,7 +76,7 @@ export function buildSkillsBatchManifest(params: {
         description:
           params.apiSpec.info.description ??
           `${params.apiSpec.info.title} (${params.apiSpec.info.version})`,
-        clients: ["claude-code", "codex", "cursor"],
+        clients: targetClients,
         ...(params.skillFile ? { skillFile: params.skillFile } : {}),
         ...(params.mcpConfigFile ? { mcpConfigFile: params.mcpConfigFile } : {}),
         toolCount: params.toolCount,

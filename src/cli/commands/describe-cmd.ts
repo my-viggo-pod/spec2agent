@@ -114,29 +114,6 @@ const NON_MCP_COMMAND_FLAGS: Readonly<Record<string, readonly FlagDescriptor[]>>
       description: "Filter manifest output to a single registered CLI command",
     },
   ],
-  lint: [
-    {
-      name: "--input",
-      type: "string",
-      required: true,
-      description: "Path to OpenAPI / ApiSpecIR file inside workdir",
-    },
-    {
-      name: "--engine",
-      type: "enum",
-      default: "auto",
-      required: false,
-      enum: ["auto", "redocly", "builtin"],
-      description: "Lint engine selection",
-    },
-    {
-      name: "--strict",
-      type: "boolean",
-      default: false,
-      required: false,
-      description: "Treat lint warnings as gate-blocking errors",
-    },
-  ],
   mcp: [
     {
       name: "--transport",
@@ -152,7 +129,7 @@ const NON_MCP_COMMAND_FLAGS: Readonly<Record<string, readonly FlagDescriptor[]>>
       default: "individual",
       required: false,
       enum: ["individual", "dynamic"],
-      description: "Expose all 11 tools individually or via dynamic search/execute mode",
+      description: "Expose all tools individually or via dynamic search/execute mode",
     },
     {
       name: "--host",
@@ -164,9 +141,15 @@ const NON_MCP_COMMAND_FLAGS: Readonly<Record<string, readonly FlagDescriptor[]>>
     {
       name: "--port",
       type: "integer",
-      default: 0,
+      default: 3800,
       required: false,
       description: "Bind port for HTTP/SSE transport",
+    },
+    {
+      name: "--auth-token",
+      type: "string",
+      required: false,
+      description: "Bearer token for HTTP/SSE authentication (falls back to APIFORGE_MCP_AUTH_TOKEN)",
     },
   ],
   "kb serve-dify": [
@@ -180,9 +163,22 @@ const NON_MCP_COMMAND_FLAGS: Readonly<Record<string, readonly FlagDescriptor[]>>
     {
       name: "--port",
       type: "integer",
-      default: 8787,
+      default: 3810,
       required: false,
       description: "Bind port for Dify External Knowledge Base server",
+    },
+    {
+      name: "--allow-non-loopback",
+      type: "boolean",
+      default: false,
+      required: false,
+      description: "Explicitly allow binding on non-loopback interfaces (requires --auth-token)",
+    },
+    {
+      name: "--auth-token",
+      type: "string",
+      required: false,
+      description: "Bearer API key for Dify External Knowledge Base authentication",
     },
     {
       name: "--driver",
@@ -197,6 +193,26 @@ const NON_MCP_COMMAND_FLAGS: Readonly<Record<string, readonly FlagDescriptor[]>>
       type: "string",
       required: false,
       description: "SQLite knowledge base file path inside workdir",
+    },
+    {
+      name: "--embedding",
+      type: "string",
+      required: false,
+      description: "Embedding model identifier",
+    },
+    {
+      name: "--embedding-url",
+      type: "string",
+      required: false,
+      description: "Loopback OpenAI-compatible embedding endpoint URL",
+    },
+    {
+      name: "--embedding-engine",
+      type: "enum",
+      default: "auto",
+      required: false,
+      enum: ["auto", "noop", "loopback", "local-onnx"],
+      description: "Embedding engine selection",
     },
   ],
   publish: [],
