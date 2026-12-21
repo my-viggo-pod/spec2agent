@@ -1,0 +1,2369 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>api-forge — Turn any API spec into AI tools and knowledge</title>
+  <meta name="description" content="Local-first API compiler with zero Docker dependencies. Normalize OpenAPI specs, enforce CI/CD quality gates, and serve MCP v2 & RAG endpoints." />
+  <meta property="og:title" content="api-forge — Turn any API spec into AI tools and knowledge" />
+  <meta property="og:description" content="Local-first API compiler with zero Docker dependencies. Normalize OpenAPI specs, enforce CI/CD quality gates, and serve MCP v2 & RAG endpoints." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.11.0/lib/addon-fit.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js"></script>
+  <style>
+    :root {
+      --bg-black: #000000;
+      --bg-surface: #0e0e0d;
+      --bg-card: #141413;
+      --bg-elevated: #1b1b19;
+      --border-hairline: #262624;
+      --border-strong: #3e3e3a;
+      --text-primary: #f4f4f4;
+      --text-secondary: #a1a19c;
+      --text-muted: #6d6d68;
+      --accent-purple: #bc9bff;
+      --accent-purple-hover: #ceb4ff;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Code", "SF Mono", "Fira Code", ui-monospace, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-black);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    .font-mono-code { font-family: var(--font-mono); }
+
+    .page-wrap {
+      width: 100%;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    @media (min-width: 1280px) {
+      .page-wrap {
+        width: 75vw;
+        min-width: 1180px;
+        max-width: 1760px;
+      }
+    }
+
+    .hairline-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .hairline-card:hover { border-color: var(--border-strong); }
+
+    .subtle-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .subtle-scroll::-webkit-scrollbar-track { background: transparent; }
+    .subtle-scroll::-webkit-scrollbar-thumb { background: #2d2d2a; border-radius: 999px; }
+
+    /* Cognee.ai-inspired Header Nav */
+    .hdr-nav-item {
+      color: var(--text-secondary);
+      transition: color 0.16s ease;
+    }
+    .hdr-nav-item:hover, .hdr-nav-item.active { color: #ffffff; }
+
+    /* Terminal OS Chromes */
+    .term-chrome-bar { display: none; }
+    body[data-os="linux"] .chrome-linux { display: flex; }
+    body[data-os="macos"] .chrome-macos { display: flex; }
+    body[data-os="windows"] .chrome-windows { display: flex; }
+    .linux-stderr-strip { display: none; }
+    body[data-os="linux"] .linux-stderr-strip { display: flex; }
+
+    .term-frame {
+      background: #080808;
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      overflow: hidden;
+      transition: border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    body[data-os="macos"] .term-frame {
+      background: #101012;
+      border-color: #2f2f34;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72);
+    }
+    body[data-os="windows"] .term-frame {
+      background: #0c0c0c;
+      border-color: #303036;
+      border-radius: 8px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.68);
+    }
+
+    .xterm { height: 100%; padding: 14px 16px; }
+    .xterm-viewport { overflow-y: auto !important; }
+    .xterm-viewport::-webkit-scrollbar { width: 5px; }
+    .xterm-viewport::-webkit-scrollbar-thumb { background: #2c2c29; border-radius: 999px; }
+
+    /* Neutral Pills (Cognee.ai Black/Gray/White discipline) */
+    .os-pill {
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      transition: all 0.16s ease;
+    }
+    .os-pill:hover { color: #ffffff; background: #181816; }
+    .os-pill.active {
+      background: #f4f4f4;
+      color: #090909;
+      font-weight: 600;
+    }
+
+    .scene-pill {
+      border: 1px solid var(--border-hairline);
+      background: #0b0b0a;
+      color: var(--text-secondary);
+      transition: all 0.16s ease;
+    }
+    .scene-pill:hover { border-color: var(--border-strong); color: #ffffff; }
+    .scene-pill.active {
+      border-color: #f4f4f4;
+      background: #1a1a18;
+      color: #ffffff;
+    }
+
+    /* Biome-style Pure-Playback 3D Cinema Player */
+    .cinema-player-frame {
+      position: relative;
+      border: 1px solid var(--border-hairline);
+      background: #050505;
+      border-radius: 16px;
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      max-height: 620px;
+      width: 100%;
+    }
+    #threeCinemaCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .play-center-btn {
+      width: 76px;
+      height: 76px;
+      border-radius: 999px;
+      background: rgba(14, 14, 13, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+      cursor: pointer;
+    }
+    .play-center-btn:hover {
+      transform: scale(1.07);
+      background: rgba(188, 155, 255, 0.95);
+      border-color: #bc9bff;
+      color: #09090b;
+    }
+    .play-center-btn:hover svg { fill: #09090b; }
+
+    .scene-deck-btn {
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      text-align: left;
+      transition: border-color 0.18s ease, background-color 0.18s ease;
+    }
+    .scene-deck-btn:hover {
+      border-color: var(--border-strong);
+      background: #141412;
+    }
+    .scene-deck-btn.active {
+      border-color: #f4f4f4;
+      background: #171715;
+    }
+
+    .cmd-item {
+      border-bottom: 1px solid #1b1b19;
+      transition: background-color 0.14s ease;
+    }
+    .cmd-item:hover { background: #141412; }
+    .cmd-item.active { background: #1a1a18; }
+  </style>
+</head>
+<body data-os="linux" class="min-h-screen bg-black text-[#f4f4f4] selection:bg-[#bc9bff]/30 selection:text-white">
+
+  <header class="sticky top-0 z-50 border-b border-[var(--border-hairline)] bg-black/88 backdrop-blur-md">
+    <div class="page-wrap flex h-16 items-center justify-between gap-4 px-5 sm:px-8">
+      <!-- Left: Brand -->
+      <a href="./index.html" class="flex items-center gap-2.5 whitespace-nowrap text-left">
+        <span class="inline-flex h-2 w-2 rounded-full bg-[var(--accent-purple)]"></span>
+        <span class="font-mono-code text-[15px] font-semibold tracking-tight text-white">api-forge</span>
+        <span class="hidden rounded border border-[var(--border-hairline)] px-1.5 py-0.5 font-mono-code text-[10px] text-[var(--text-muted)] sm:inline-block">v0.1.0</span>
+      </a>
+
+      <!-- Center: Product-level Navigation (Cognee / Biome / Immich pattern) -->
+      <nav class="hidden items-center gap-8 md:flex" aria-label="Main navigation">
+        <a href="./index.html" data-i18n="nav.overview" class="hdr-nav-item active whitespace-nowrap text-[13px] font-medium">Overview</a>
+        <a href="./playground.html" data-i18n="nav.playground" class="hdr-nav-item whitespace-nowrap text-[13px] font-medium">Playground</a>
+        <a href="https://github.com/viggo-pod/api-forge#readme" target="_blank" rel="noopener noreferrer" data-i18n="nav.docs" class="hdr-nav-item whitespace-nowrap text-[13px] font-medium">Docs</a>
+        <a href="https://github.com/viggo-pod/api-forge/releases" target="_blank" rel="noopener noreferrer" data-i18n="nav.releases" class="hdr-nav-item whitespace-nowrap text-[13px] font-medium">Releases</a>
+      </nav>
+
+      <!-- Right: GitHub Logo + Live Star Count, EN/中 Toggle, Lavender Download CTA -->
+      <div class="flex items-center gap-2.5 whitespace-nowrap">
+        <a href="https://github.com/viggo-pod/api-forge" target="_blank" rel="noopener noreferrer"
+           aria-label="GitHub repository"
+           class="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[#e4e4e0] transition hover:border-[var(--border-strong)] hover:text-white">
+          <svg class="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-2.1c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.17 1.18a10.98 10.98 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14v3.18c0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+          </svg>
+          <span id="ghStarCount" class="font-mono-code text-[11px] font-medium">Star</span>
+        </a>
+
+        <button type="button" id="langToggleBtn"
+                class="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 font-mono-code text-[11px] text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-white"
+                title="Switch language">
+          EN / 中
+        </button>
+
+        <a href="https://github.com/viggo-pod/api-forge/releases" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-purple)] px-4 py-1.5 text-[13px] font-semibold text-[#0a0a0c] transition hover:bg-[var(--accent-purple-hover)]">
+          <span data-i18n="nav.download">Download</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Mobile Sub-bar -->
+    <div class="flex items-center justify-center gap-6 border-t border-[#181816] py-2 text-xs md:hidden">
+      <a href="./index.html" data-i18n="nav.overview" class="hdr-nav-item active whitespace-nowrap text-[13px] font-medium">Overview</a>
+      <a href="./playground.html" data-i18n="nav.playground" class="hdr-nav-item whitespace-nowrap text-[13px] font-medium">Playground</a>
+      <a href="https://github.com/viggo-pod/api-forge#readme" target="_blank" rel="noopener noreferrer" data-i18n="nav.docs" class="hdr-nav-item whitespace-nowrap text-[13px] font-medium">Docs</a>
+    </div>
+  </header>
+
+
+  <main id="view-index" class="spa-view">
+    <!-- SCREEN 1: CENTERED EDITORIAL HERO + CLEAN SINGLE-WINDOW TERMINAL -->
+    <section class="page-wrap px-5 pb-20 pt-16 sm:px-8 lg:pt-24">
+      <div class="mx-auto max-w-4xl text-center hero-reveal">
+        <div class="mb-6 inline-flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-1 text-xs text-[var(--text-secondary)]">
+          <span class="h-1.5 w-1.5 rounded-full bg-[#6ee7b7]"></span>
+          <span data-i18n="hero.badge">Local-First · Zero Docker · Open Source</span>
+        </div>
+
+        <h1 data-i18n="hero.title" class="text-4xl font-semibold tracking-tight text-white sm:text-5xl lg:text-[64px] lg:leading-[1.06]">
+          Turn any API spec into<br class="hidden sm:inline" />AI tools and knowledge.
+        </h1>
+
+        <p data-i18n="hero.subtitle" class="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
+          No cloud uploads. No Docker stack. Run one local command to normalize docs, catch breaking changes in CI, and serve native MCP &amp; RAG endpoints.
+        </p>
+
+        <!-- Primary & Secondary CTAs -->
+        <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <a href="https://github.com/viggo-pod/api-forge/releases" target="_blank" rel="noopener noreferrer"
+             class="inline-flex items-center gap-2 rounded-full bg-[var(--accent-purple)] px-6 py-3 text-sm font-semibold text-[#0a0a0c] transition hover:bg-[var(--accent-purple-hover)]">
+            <span data-i18n="hero.ctaPrimary">Download Releases</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+          <a href="https://github.com/viggo-pod/api-forge#readme" target="_blank" rel="noopener noreferrer" data-i18n="hero.ctaDocs" class="inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] bg-black px-6 py-3 text-sm font-medium text-white transition hover:bg-[#161614]">Read Docs on GitHub ↗</a>
+        </div>
+
+        <!-- Biome-style Single-line Quick Command Bar -->
+        <div class="mx-auto mt-6 inline-flex max-w-full items-center gap-3 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2 font-mono-code text-xs text-[#d4d4d0]">
+          <span class="text-[var(--text-muted)]">$</span>
+          <span class="truncate">api-forge ingest ./specs/payments.yaml</span>
+          <button type="button" id="copyHeroCmdBtn" data-i18n="common.copy" class="shrink-0 rounded-full border border-[var(--border-hairline)] bg-black px-2.5 py-0.5 text-[11px] text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-white">Copy</button>
+        </div>
+      </div>
+
+      <!-- Clean Single-Window Multi-Platform Terminal Showcase (Zero Command Tester Clutter) -->
+      <div class="mx-auto mt-14 max-w-5xl hero-reveal">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1">
+            <button type="button" data-hero-os="linux" class="os-pill active rounded-md px-3 py-1 text-xs">Linux</button>
+            <button type="button" data-hero-os="macos" class="os-pill rounded-md px-3 py-1 text-xs">macOS</button>
+            <button type="button" data-hero-os="windows" class="os-pill rounded-md px-3 py-1 text-xs">Windows</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-hero-scene="cli" data-i18n="scene.cli" class="scene-pill active rounded-md px-3 py-1.5 text-xs">Scene: Local CLI</button>
+            <button type="button" data-hero-scene="cicd" data-i18n="scene.cicd" class="scene-pill rounded-md px-3 py-1.5 text-xs">Scene: CI/CD Gate</button>
+            <button type="button" data-hero-scene="harness" data-i18n="scene.harness" class="scene-pill rounded-md px-3 py-1.5 text-xs">Scene: Harness MCP</button>
+            <button type="button" data-hero-scene="rag" data-i18n="scene.rag" class="scene-pill rounded-md px-3 py-1.5 text-xs">Scene: RAG API</button>
+          </div>
+        </div>
+
+        <div class="term-frame flex h-[410px] flex-col">
+          <!-- Linux Chrome -->
+          <div class="term-chrome-bar chrome-linux items-center justify-between border-b border-[#232321] bg-[#121210] px-4 py-2.5 text-[11px] text-[#9b9b96]">
+            <div class="flex items-center gap-2.5">
+              <span class="inline-block h-2 w-2 rounded-sm bg-[#6ee7b7]"></span>
+              <span class="font-mono-code text-[#e4e4e0]">Terminator · bash — ~/workspace/api-forge</span>
+            </div>
+            <span id="heroTermStatus" class="font-mono-code text-[10px] text-[#858580]">2.5x</span>
+          </div>
+          <!-- macOS Chrome -->
+          <div class="term-chrome-bar chrome-macos items-center justify-between border-b border-[#28282c] bg-[#1b1b1f] px-4 py-2.5 text-[11px] text-[#a1a1aa]">
+            <div class="flex items-center gap-2">
+              <span class="h-2.5 w-2.5 rounded-full bg-[#ff5f56]"></span>
+              <span class="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]"></span>
+              <span class="h-2.5 w-2.5 rounded-full bg-[#27c93f]"></span>
+              <span class="ml-2 font-mono-code text-[#e4e4e7]">iTerm2 · -zsh</span>
+            </div>
+            <span class="font-mono-code text-[10px] text-[#8e8e93]">xterm-256color</span>
+          </div>
+          <!-- Windows Chrome -->
+          <div class="term-chrome-bar chrome-windows items-center justify-between border-b border-[#27272a] bg-[#18181b] px-4 py-2 text-[11px] text-[#a1a1aa]">
+            <div class="flex items-center gap-2">
+              <span class="rounded-t border border-b-0 border-[#303036] bg-[#0c0c0c] px-2.5 py-0.5 font-mono-code text-[#f4f4f4]">PowerShell 7.5</span>
+              <span class="font-mono-code text-[10px] text-[#71717a]">C:\Users\dev\api-forge</span>
+            </div>
+            <div class="flex items-center gap-3 font-mono-code text-xs text-[#71717a]"><span>─</span><span>□</span><span>✕</span></div>
+          </div>
+
+          <div id="heroXtermMount" class="relative min-h-0 flex-1 overflow-hidden"></div>
+        </div>
+
+        <div class="mt-3 flex items-center justify-end">
+          <a href="./playground.html" data-i18n="hero.tryPlayground" class="font-mono-code text-xs text-[var(--text-secondary)] underline decoration-[var(--border-strong)] underline-offset-4 hover:text-white">Open full 16-command CLI Playground →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMPATIBLE ECOSYSTEM TRUST STRIP (100% Real Compatibility, Zero Fake Testimonials) -->
+    <section class="border-y border-[var(--border-hairline)] bg-[#060606] py-8">
+      <div class="page-wrap px-5 sm:px-8">
+        <div class="flex flex-col items-center justify-between gap-4 sm:flex-row">
+          <span data-i18n="eco.label" class="font-mono-code text-[11px] uppercase tracking-[0.16em] text-[var(--text-muted)]">Built for your existing stack</span>
+          <div class="flex flex-wrap items-center justify-center gap-x-8 gap-y-2 font-mono-code text-xs font-medium text-[#b5b5b0]">
+            <span>Claude Code</span>
+            <span>Cursor</span>
+            <span>Codex</span>
+            <span>Dify</span>
+            <span>OpenAPI 3.x</span>
+            <span>Node.js 22 SQLite</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: BIOME-STYLE PURE-PLAYBACK 3D INFINITE CANVAS CINEMA SCREEN -->
+    <section id="cinema-section" class="page-wrap px-5 py-24 sm:px-8">
+      <div class="mx-auto mb-10 max-w-2xl text-center">
+        <p data-i18n="cinema.eyebrow" class="font-mono-code text-xs uppercase tracking-[0.18em] text-[var(--text-muted)]">Workflow Cinema</p>
+        <h2 data-i18n="cinema.title" class="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+          Watch every workflow unfold in 3D focus.
+        </h2>
+        <p data-i18n="cinema.subtitle" class="mt-3 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
+          Select a workflow below and press play. Each scene plays once in smooth infinite-canvas camera choreography, then pauses cleanly.
+        </p>
+      </div>
+
+      <!-- Pure Single-Screen 3D Cinema Player -->
+      <div class="mx-auto max-w-5xl">
+        <div id="cinemaPlayerFrame" class="cinema-player-frame">
+          <canvas id="threeCinemaCanvas"></canvas>
+
+          <!-- Centered Play / Replay Overlay (Hidden while playing) -->
+          <div id="cinemaPlayOverlay" class="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/28 transition-opacity duration-300">
+            <button type="button" id="cinemaPlayBtn" aria-label="Play workflow animation" class="play-center-btn text-white">
+              <svg id="cinemaPlayIcon" class="ml-1 h-7 w-7 fill-current" viewBox="0 0 24 24">
+                <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11.02-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z"/>
+              </svg>
+            </button>
+            <div id="cinemaOverlayLabel" class="mt-4 rounded-full border border-white/15 bg-black/70 px-3.5 py-1 text-xs font-medium text-[#e4e4e0] backdrop-blur-md">
+              Play · 01 Local CLI Ingest
+            </div>
+          </div>
+
+          <!-- Minimal Bottom Progress Bar (Pure Media Player Feel) -->
+          <div class="pointer-events-none absolute bottom-0 left-0 right-0 z-20 h-1 bg-white/10">
+            <div id="cinemaProgressBar" class="h-full w-0 bg-[var(--accent-purple)]"></div>
+          </div>
+        </div>
+
+        <!-- 4 Workflow Scene Selector Buttons Underneath -->
+        <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <button type="button" data-cinema-scene="0" class="scene-deck-btn active rounded-xl p-4">
+            <div class="font-mono-code text-[11px] text-[var(--text-muted)]">01</div>
+            <div data-i18n="cinema.s0.title" class="mt-1 text-sm font-semibold text-white">Local CLI Ingest</div>
+            <div data-i18n="cinema.s0.desc" class="mt-1 text-xs text-[var(--text-secondary)]">Specs &amp; code to SQLite FTS5</div>
+          </button>
+          <button type="button" data-cinema-scene="1" class="scene-deck-btn rounded-xl p-4">
+            <div class="font-mono-code text-[11px] text-[var(--text-muted)]">02</div>
+            <div data-i18n="cinema.s1.title" class="mt-1 text-sm font-semibold text-white">CI/CD Quality Gate</div>
+            <div data-i18n="cinema.s1.desc" class="mt-1 text-xs text-[var(--text-secondary)]">Block breaking diffs automatically</div>
+          </button>
+          <button type="button" data-cinema-scene="2" class="scene-deck-btn rounded-xl p-4">
+            <div class="font-mono-code text-[11px] text-[var(--text-muted)]">03</div>
+            <div data-i18n="cinema.s2.title" class="mt-1 text-sm font-semibold text-white">Harness MCP Tools</div>
+            <div data-i18n="cinema.s2.desc" class="mt-1 text-xs text-[var(--text-secondary)]">11 native tools for AI agents</div>
+          </button>
+          <button type="button" data-cinema-scene="3" class="scene-deck-btn rounded-xl p-4">
+            <div class="font-mono-code text-[11px] text-[var(--text-muted)]">04</div>
+            <div data-i18n="cinema.s3.title" class="mt-1 text-sm font-semibold text-white">RAG / Dify Retrieval</div>
+            <div data-i18n="cinema.s3.desc" class="mt-1 text-xs text-[var(--text-secondary)]">Instant grounded API answers</div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: 3 CORE SELLING POINTS -->
+    <section class="border-t border-[var(--border-hairline)] py-24">
+      <div class="page-wrap px-5 sm:px-8">
+        <div class="mb-14 max-w-2xl">
+          <p data-i18n="hl.eyebrow" class="font-mono-code text-xs uppercase tracking-[0.18em] text-[var(--text-muted)]">Why api-forge</p>
+          <h2 data-i18n="hl.title" class="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+            Zero infrastructure tax. Pure developer leverage.
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
+          <article class="hairline-card highlight-card flex flex-col justify-between rounded-xl p-8">
+            <div>
+              <span class="font-mono-code text-xs text-[var(--text-muted)]">01</span>
+              <h3 data-i18n="hl.c1.title" class="mt-4 text-xl font-semibold text-white">Runs locally in seconds</h3>
+              <p data-i18n="hl.c1.body" class="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+                Skip Docker Compose and hosted vector databases. Built on Node 22 native SQLite + FTS5 so your specs stay private on disk.
+              </p>
+            </div>
+            <div data-i18n="hl.c1.foot" class="mt-8 border-t border-[var(--border-hairline)] pt-4 font-mono-code text-xs text-[var(--text-muted)]">
+              Offline-ready · 0 external services
+            </div>
+          </article>
+
+          <article class="hairline-card highlight-card flex flex-col justify-between rounded-xl p-8">
+            <div>
+              <span class="font-mono-code text-xs text-[var(--text-muted)]">02</span>
+              <h3 data-i18n="hl.c2.title" class="mt-4 text-xl font-semibold text-white">Automated release gates</h3>
+              <p data-i18n="hl.c2.body" class="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+                Generate deterministic mocks and smoke evaluations directly from your specs, halting broken PRs with structured exit codes.
+              </p>
+            </div>
+            <div data-i18n="hl.c2.foot" class="mt-8 border-t border-[var(--border-hairline)] pt-4 font-mono-code text-xs text-[var(--text-muted)]">
+              CI/CD native · Deterministic exit codes
+            </div>
+          </article>
+
+          <article class="hairline-card highlight-card flex flex-col justify-between rounded-xl p-8">
+            <div>
+              <span class="font-mono-code text-xs text-[var(--text-muted)]">03</span>
+              <h3 data-i18n="hl.c3.title" class="mt-4 text-xl font-semibold text-white">Built for AI agents &amp; RAG</h3>
+              <p data-i18n="hl.c3.body" class="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+                Expose 11 verified MCP tools over stdio/HTTP/SSE and serve Dify-compatible retrieval endpoints so agents stop hallucinating APIs.
+              </p>
+            </div>
+            <div data-i18n="hl.c3.foot" class="mt-8 border-t border-[var(--border-hairline)] pt-4 font-mono-code text-xs text-[var(--text-muted)]">
+              MCP v2 · Dify /retrieval ready
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: COGNEE.AI SIGNATURE LAVENDER METRICS BAND -->
+    <section id="metrics-band" class="bg-[var(--accent-purple)] py-16 text-[#0b0b0d]">
+      <div class="page-wrap px-5 sm:px-8">
+        <div class="grid grid-cols-2 gap-8 lg:grid-cols-4">
+          <div class="border-l border-black/20 pl-5">
+            <div class="metric-num font-mono-code text-4xl font-bold tracking-tight sm:text-5xl" data-target="16">16</div>
+            <div data-i18n="m.c1" class="mt-2 text-sm font-medium text-black/80">Ready-to-run CLI commands</div>
+          </div>
+          <div class="border-l border-black/20 pl-5">
+            <div class="metric-num font-mono-code text-4xl font-bold tracking-tight sm:text-5xl" data-target="11">11</div>
+            <div data-i18n="m.c2" class="mt-2 text-sm font-medium text-black/80">Built-in MCP v2 tools</div>
+          </div>
+          <div class="border-l border-black/20 pl-5">
+            <div class="metric-num font-mono-code text-4xl font-bold tracking-tight sm:text-5xl" data-target="0">0</div>
+            <div data-i18n="m.c3" class="mt-2 text-sm font-medium text-black/80">Docker or cloud DB dependencies</div>
+          </div>
+          <div class="border-l border-black/20 pl-5">
+            <div class="metric-num font-mono-code text-4xl font-bold tracking-tight sm:text-5xl" data-target="52">52</div>
+            <div data-i18n="m.c4" class="mt-2 text-sm font-medium text-black/80">Automated Vitest suites</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 5: BOTTOM CONVERSION CTA -->
+    <section class="page-wrap px-5 py-24 sm:px-8">
+      <div class="hairline-card rounded-2xl p-8 text-center sm:p-14">
+        <h2 data-i18n="cta.title" class="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+          Compile your first API spec in under a minute.
+        </h2>
+        <p data-i18n="cta.subtitle" class="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
+          Download the latest release from GitHub, test all 16 commands in the interactive Playground, or inspect the complete engineering specification.
+        </p>
+        <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <a href="https://github.com/viggo-pod/api-forge/releases" target="_blank" rel="noopener noreferrer"
+             class="inline-flex items-center gap-2 rounded-full bg-[var(--accent-purple)] px-6 py-3 text-sm font-semibold text-[#0a0a0c] transition hover:bg-[var(--accent-purple-hover)]">
+            <span data-i18n="cta.download">Download on GitHub Releases</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+          <a href="./playground.html" data-i18n="cta.playground" class="inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] bg-black px-6 py-3 text-sm font-medium text-white transition hover:bg-[#161614]">Open CLI Playground →</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+
+  <footer class="border-t border-[var(--border-hairline)] bg-black">
+    <div class="page-wrap px-5 py-16 sm:px-8">
+      <div class="grid grid-cols-1 gap-10 md:grid-cols-12">
+        <!-- Brand Summary -->
+        <div class="md:col-span-5">
+          <div class="flex items-center gap-2.5">
+            <span class="inline-flex h-2 w-2 rounded-full bg-[var(--accent-purple)]"></span>
+            <span class="font-mono-code text-[15px] font-semibold text-white">api-forge</span>
+          </div>
+          <p data-i18n="footer.tagline" class="mt-3 max-w-sm text-xs leading-relaxed text-[var(--text-secondary)]">
+            Local-first API compiler that turns specs and source code into verifiable knowledge bases, mocks, quality gates, and MCP tools — with zero Docker required.
+          </p>
+          <div class="mt-5 flex items-center gap-3">
+            <a href="https://github.com/viggo-pod/api-forge" target="_blank" rel="noopener noreferrer"
+               class="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-white">
+              <span>GitHub</span><span aria-hidden="true">↗</span>
+            </a>
+            <a href="https://github.com/viggo-pod/api-forge/releases" target="_blank" rel="noopener noreferrer"
+               class="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-white">
+              <span>Releases</span><span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Column 1: Product -->
+        <div class="md:col-span-2">
+          <div data-i18n="footer.colProduct" class="font-mono-code text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Product</div>
+          <div class="mt-4 space-y-2.5 text-xs">
+            <a href="./index.html" data-i18n="footer.overview" class="block text-[var(--text-secondary)] transition hover:text-white">Overview</a>
+            <a href="./playground.html" data-i18n="footer.playground" class="block text-[var(--text-secondary)] transition hover:text-white">CLI Playground</a>
+            <a href="https://github.com/viggo-pod/api-forge#readme" target="_blank" rel="noopener noreferrer" data-i18n="footer.docs" class="block text-[var(--text-secondary)] transition hover:text-white">Documentation (README) ↗</a>
+            <a href="https://github.com/viggo-pod/api-forge/releases" target="_blank" rel="noopener noreferrer" data-i18n="footer.download" class="block text-[var(--text-secondary)] transition hover:text-white">Download Releases ↗</a>
+          </div>
+        </div>
+
+        <!-- Column 2: Developers -->
+        <div class="md:col-span-3">
+          <div data-i18n="footer.colDev" class="font-mono-code text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Developers</div>
+          <div class="mt-4 space-y-2.5 text-xs">
+            <a href="https://github.com/viggo-pod/api-forge#readme" target="_blank" rel="noopener noreferrer" data-i18n="footer.contracts" class="block text-[var(--text-secondary)] transition hover:text-white">Integration Contracts ↗</a>
+            <a href="https://github.com/viggo-pod/api-forge/blob/master/src/core/exit-codes.ts" target="_blank" rel="noopener noreferrer" data-i18n="footer.exitCodes" class="block text-[var(--text-secondary)] transition hover:text-white">Exit Codes (0–9) ↗</a>
+            <a href="https://github.com/viggo-pod/api-forge#readme" target="_blank" rel="noopener noreferrer" data-i18n="footer.mcpTools" class="block text-[var(--text-secondary)] transition hover:text-white">MCP v2 Tools (11) ↗</a>
+            <a href="./playground.html" data-i18n="footer.cliRef" class="block text-[var(--text-secondary)] transition hover:text-white">Interactive CLI Reference</a>
+          </div>
+        </div>
+
+        <!-- Column 3: Open Source -->
+        <div class="md:col-span-2">
+          <div data-i18n="footer.colOss" class="font-mono-code text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Open Source</div>
+          <div class="mt-4 space-y-2.5 text-xs">
+            <a href="https://github.com/viggo-pod/api-forge" target="_blank" rel="noopener noreferrer" class="block text-[var(--text-secondary)] transition hover:text-white">Repository ↗</a>
+            <a href="https://github.com/viggo-pod/api-forge/issues" target="_blank" rel="noopener noreferrer" class="block text-[var(--text-secondary)] transition hover:text-white">Issues ↗</a>
+            <a href="https://github.com/viggo-pod/api-forge/releases" target="_blank" rel="noopener noreferrer" class="block text-[var(--text-secondary)] transition hover:text-white">Changelog ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom 1px Hairline Bar -->
+      <div class="mt-14 flex flex-col items-start justify-between gap-4 border-t border-[var(--border-hairline)] pt-6 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center">
+        <div>© 2026 api-forge · Open-Source Local-First Toolchain · Node.js &gt;= 22.13</div>
+        <div class="flex items-center gap-3">
+          <button type="button" data-set-lang="en" class="lang-foot-btn text-white">English</button>
+          <span>·</span>
+          <button type="button" data-set-lang="zh" class="lang-foot-btn hover:text-white">简体中文</button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toastEl" class="pointer-events-none fixed bottom-6 right-6 z-50 translate-y-3 rounded-lg border border-[var(--border-strong)] bg-[#141413] px-4 py-2.5 text-xs text-white opacity-0 shadow-2xl transition-all duration-200"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const PAGE_MODE = "index";
+
+      // =========================================================================
+      // 1. GROUNDED REPO DATA
+      // =========================================================================
+      const A = {
+        reset: "\x1b[0m",
+        bold: "\x1b[1m",
+        dim: "\x1b[38;2;132;132;128m",
+        white: "\x1b[38;2;244;244;244m",
+        purple: "\x1b[38;2;188;155;255m",
+        green: "\x1b[38;2;110;231;183m",
+        cyan: "\x1b[38;2;125;211;252m",
+        amber: "\x1b[38;2;252;211;77m",
+        red: "\x1b[38;2;252;165;165m",
+        blue: "\x1b[38;2;96;165;250m"
+      };
+
+      const OS_THEMES = {
+        linux: {
+          bg: "#080808",
+          cursorStyle: "block",
+          promptLabel: "└─$",
+          theme: {
+            background: "#080808",
+            foreground: "#E8E8E6",
+            cursor: "#F4F4F4",
+            cursorAccent: "#080808",
+            selectionBackground: "rgba(244, 244, 244, 0.22)"
+          }
+        },
+        macos: {
+          bg: "#0C0C0E",
+          cursorStyle: "bar",
+          promptLabel: "%",
+          theme: {
+            background: "#0C0C0E",
+            foreground: "#EFEFF2",
+            cursor: "#F4F4F4",
+            cursorAccent: "#0C0C0E",
+            selectionBackground: "rgba(244, 244, 244, 0.22)"
+          }
+        },
+        windows: {
+          bg: "#0C0C0C",
+          cursorStyle: "underline",
+          promptLabel: "PS>",
+          theme: {
+            background: "#0C0C0C",
+            foreground: "#CCCCCC",
+            cursor: "#FFFFFF",
+            cursorAccent: "#0C0C0C",
+            selectionBackground: "rgba(59, 130, 246, 0.35)"
+          }
+        }
+      };
+
+      // =========================================================================
+      // 2. COMPLETE GROUNDED CLI CATALOG (ALL 16 COMMANDS + ALL REAL PARAMETERS)
+      // =========================================================================
+      const CLI_COMMANDS = [
+        {
+          id: "parse",
+          cmd: "parse",
+          category: "ingest",
+          summary: "解析 PDF / Office / MD / YAML / JSON / URL / ZIP / 插件文档为 DocumentIR 或 OpenAPI",
+          defaultArgs: "--input ./specs/payment-v2.pdf --emit openapi --ocr auto --output ./out",
+          flags: [
+            { flag: "--input", sample: "--input ./specs/payment-v2.pdf", desc: "输入文件或目录（别名 -i）" },
+            { flag: "-i", sample: "-i ./docs/gateway.docx", desc: "输入路径短参数" },
+            { flag: "--url", sample: "--url https://api.example.dev/openapi.yaml", desc: "远程 URL 快照抓取（SSRF 防护）" },
+            { flag: "--emit", sample: "--emit openapi", desc: "输出格式: markdown | ir | openapi" },
+            { flag: "--ocr", sample: "--ocr force", desc: "PaddleOCR 策略: auto | force | off" },
+            { flag: "--output", sample: "--output ./out/parsed", desc: "输出目录（别名 -o）" },
+            { flag: "--prefer-engine", sample: "--prefer-engine pdf-inspector", desc: "指定优先解析引擎" },
+            { flag: "--enhance", sample: "--enhance", desc: "启用 BYOK bridge-llm 可选增强" },
+            { flag: "--use-plugins", sample: "--use-plugins --plugin structured-log", desc: "显式开启沙箱输入插件" },
+            { flag: "--plugin-dir", sample: "--plugin-dir ./plugins", desc: "插件隔离目录路径" }
+          ],
+          stages: [
+            { label: "校验 --workdir 路径沙箱与 SSRF 策略...", delay: 240, wire: "[hook:before] workdir-guard OK · realpath inside sandbox" },
+            { label: "调用 Rust pdf-inspector (detect-pdf) 判定 PDF 类型...", delay: 420, wire: "[SubprocessRunner] spawn .tools/bin/detect-pdf (shell=false, env=whitelist)" },
+            { label: "执行文本抽取与选择性 PaddleOCR 回退校验...", delay: 440, wire: "[doc-parser] pages=18 scanned=2 ocr_mode=auto fallback=0" },
+            { label: "融合 Canonical DocumentIR 并输出 OpenAPI 3.0.3...", delay: 280, wire: "[ir] DocumentIR sha256=8f4a21c9... -> ApiSpecIR (14 endpoints)" }
+          ],
+          outputAnsi: [
+            A.green + A.bold + "✓ parse completed" + A.reset + " " + A.dim + "(1.38s · engine: pdf-inspector + anydoc)" + A.reset,
+            "  " + A.dim + "Input:     " + A.reset + " ./specs/payment-v2.pdf " + A.dim + "(18 pages, 2 scanned OCR)" + A.reset,
+            "  " + A.dim + "Canonical: " + A.reset + " DocumentIR " + A.white + "sha256:8f4a21c9e70b" + A.reset,
+            "  " + A.dim + "Emitted:   " + A.reset + " " + A.cyan + "./out/openapi.json" + A.reset + " " + A.dim + "(OpenAPI 3.0.3 · 14 paths · 9 schemas)" + A.reset,
+            "  " + A.dim + "Provenance:" + A.reset + " " + A.cyan + "./out/provenance.json" + A.reset
+          ],
+          outputJson: { ok: true, command: "parse", exit_code: 0, data: { engine: "pdf-inspector", ocr_mode: "auto", pages: 18, endpoints_extracted: 14, emit: "openapi", output_path: "./out/openapi.json", content_hash: "sha256:8f4a21c9e70b" } }
+        },
+        {
+          id: "read-code",
+          cmd: "read-code",
+          category: "ingest",
+          summary: "提取 TS / JS / Python / Go 代码库 AST 与图谱增强为 ApiSpecIR / api.md / mindmap.json",
+          defaultArgs: "--entry ./src/server.ts --lang auto --emit all --with-call-graph --with-mindmap --out-dir ./out/code",
+          flags: [
+            { flag: "--entry", sample: "--entry ./src/server.ts", desc: "代码入口文件或目录" },
+            { flag: "--lang", sample: "--lang python", desc: "ts | js | python(py) | go | auto | other" },
+            { flag: "--emit", sample: "--emit all", desc: "openapi | md | all" },
+            { flag: "--with-call-graph", sample: "--with-call-graph", desc: "启用 codebase-memory-mcp 调用图增强" },
+            { flag: "--no-call-graph", sample: "--no-call-graph", desc: "禁用图谱增强（纯静态 AST）" },
+            { flag: "--with-mindmap", sample: "--with-mindmap", desc: "同步输出 mindmap.json 拓扑数据" },
+            { flag: "--out", sample: "--out ./out/api-spec.json", desc: "单文件输出路径" },
+            { flag: "--out-dir", sample: "--out-dir ./out/code", desc: "多产物输出目录" }
+          ],
+          stages: [
+            { label: "探测代码语言与类型声明 (.d.ts / .pyi 优先)...", delay: 260, wire: "[code-intel] detected lang=ts (ts-morph 28.0.0) · 24 source files" },
+            { label: "提取路由签名、Zod/Interface Schema 与错误模型...", delay: 420, wire: "[ast] routes=19 models=12 handlers=24" },
+            { label: "查询只读 codebase-memory-mcp 图谱增强 CallGraphIR...", delay: 360, wire: "[cbm-graph] connected · enriched 38 call edges (mode=read-only)" },
+            { label: "生成 ApiSpecIR、api.md 与 mindmap.json...", delay: 240, wire: "[ir] wrote api-spec.json, api.md, call-graph.json, mindmap.json" }
+          ],
+          outputAnsi: [
+            A.green + A.bold + "✓ read-code completed" + A.reset + " " + A.dim + "(1.28s · ts-morph + cbm-graph)" + A.reset,
+            "  " + A.dim + "Language: " + A.reset + " TypeScript " + A.dim + "(auto-detected · .d.ts priority)" + A.reset,
+            "  " + A.dim + "Extracted:" + A.reset + " " + A.white + "19 routes · 12 schemas · 38 call edges" + A.reset,
+            "  " + A.dim + "Artifacts:" + A.reset + " " + A.cyan + "./out/code/openapi.json" + A.reset + ", " + A.cyan + "api.md" + A.reset + ", " + A.cyan + "mindmap.json" + A.reset
+          ],
+          outputJson: { ok: true, command: "read-code", exit_code: 0, data: { lang: "ts", call_graph_status: "enriched", routes: 19, schemas: 12, call_edges: 38, artifacts: ["./out/code/openapi.json", "./out/code/api.md", "./out/code/mindmap.json"] } }
+        },
+        {
+          id: "export-rag",
+          cmd: "export-rag",
+          category: "rag",
+          summary: "离线自适应/模块切分并导出 ChromaDB / JSONL / 9 向量引擎 / Dify / RAGFlow / 静态站点",
+          defaultArgs: "--input ./out/openapi.json --output ./rag-output --emit both --domain billing --strategy auto --parent-child --with-retrieval-hints",
+          flags: [
+            { flag: "--input", sample: "--input ./out/openapi.json", desc: "输入 OpenAPI 或 DocumentIR（别名 -i）" },
+            { flag: "--output", sample: "--output ./rag-output", desc: "输出目录（别名 -o）" },
+            { flag: "--emit", sample: "--emit both", desc: "chroma | jsonl | both" },
+            { flag: "--domain", sample: "--domain billing", desc: "单域隔离命名空间" },
+            { flag: "--strategy", sample: "--strategy parent_child", desc: "auto|endpoint|model|heading|function|recursive|legacy|parent_child" },
+            { flag: "--chunker", sample: "--chunker module", desc: "adaptive | module" },
+            { flag: "--embedding-engine", sample: "--embedding-engine local-onnx", desc: "auto | noop | loopback | local-onnx" },
+            { flag: "--parent-child", sample: "--parent-child", desc: "启用父子分块结构" },
+            { flag: "--with-retrieval-hints", sample: "--with-retrieval-hints", desc: "附加检索提示元数据" },
+            { flag: "--preview-chunks", sample: "--preview-chunks", desc: "预览前 N 条分块样本" },
+            { flag: "--materialize-chroma", sample: "--materialize-chroma", desc: "物化本地 ChromaDB 集合" },
+            { flag: "--target-engine", sample: "--use-plugins --target-engine qdrant", desc: "9 引擎输出工厂（需 --use-plugins）" },
+            { flag: "--target-plugin", sample: "--use-plugins --target-plugin static-site", desc: "dify | ragflow | static-site" }
+          ],
+          stages: [
+            { label: "执行 6 档自适应切分与父子分块构建...", delay: 320, wire: "[chunker] strategy=auto parent_child=true -> 14 parent / 68 child chunks" },
+            { label: "计算离线嵌入向量 (local-onnx 零网络下载)...", delay: 400, wire: "[embedding] engine=local-onnx dim=384 network_fetch=blocked" },
+            { label: "写入 ChromaDB 载荷与 JSONL 知识包...", delay: 280, progress: true, wire: "[exporter] wrote ./rag-output/chunks.jsonl & chroma-bundle.json" }
+          ],
+          outputAnsi: [
+            A.green + A.bold + "✓ export-rag completed" + A.reset + " " + A.dim + "(1.00s · domain: billing)" + A.reset,
+            "  " + A.dim + "Chunks:   " + A.reset + " " + A.white + "14 parents / 68 children" + A.reset + " " + A.dim + "(retrieval_hints=on)" + A.reset,
+            "  " + A.dim + "Embedding:" + A.reset + " local-onnx " + A.dim + "(offline · zero network downloads)" + A.reset,
+            "  " + A.dim + "Outputs:  " + A.reset + " " + A.cyan + "./rag-output/chunks.jsonl" + A.reset + " · " + A.cyan + "./rag-output/chroma/" + A.reset
+          ],
+          outputJson: { ok: true, command: "export-rag", exit_code: 0, data: { domain: "billing", strategy: "auto", parent_chunks: 14, child_chunks: 68, embedding_engine: "local-onnx", emit: "both", output_dir: "./rag-output" } }
+        },
+        {
+          id: "ingest",
+          cmd: "ingest",
+          category: "rag",
+          summary: "幂等入库本地隔离知识库（默认零 Docker SQLite FTS5，可选 WeKnora-lite）",
+          defaultArgs: "--source ./out/openapi.json --domain billing --driver sqlite-fts --parent-child --db ./.api-forge/kb.sqlite",
+          flags: [
+            { flag: "--source", sample: "--source ./out/openapi.json", desc: "待入库文档或 IR 路径" },
+            { flag: "--domain", sample: "--domain billing", desc: "隔离域名称（默认 api）" },
+            { flag: "--chunk-types", sample: "--chunk-types endpoint,model", desc: "过滤分块类型 CSV" },
+            { flag: "--chunker", sample: "--chunker adaptive", desc: "adaptive | module" },
+            { flag: "--parent-child", sample: "--parent-child", desc: "启用父子索引关联" },
+            { flag: "--driver", sample: "--driver sqlite-fts", desc: "sqlite-fts | weknora-lite" },
+            { flag: "--db", sample: "--db ./.api-forge/kb.sqlite", desc: "SQLite 数据库文件路径" },
+            { flag: "--reparse", sample: "--reparse doc_8f4a21", desc: "按 docId 强制重新解析入库" },
+            { flag: "--recall-dataset", sample: "--recall-dataset ./eval/qa.jsonl", desc: "入库后自动触发召回验证" }
+          ],
+          stages: [
+            { label: "打开 Node 22 内置 node:sqlite FTS5 事务...", delay: 240, wire: "[sqlite-fts] opened ./.api-forge/kb.sqlite (WAL mode, FTS5 unicode61)" },
+            { label: "计算内容哈希并执行幂等去重写入...", delay: 400, progress: true, wire: "[ingest] upserted=68 skipped_unchanged=0 domain=billing" }
+          ],
+          outputAnsi: [
+            A.green + A.bold + "✓ ingest completed" + A.reset + " " + A.dim + "(0.64s · driver: LocalSqliteFtsDriver)" + A.reset,
+            "  " + A.dim + "Database:" + A.reset + " " + A.cyan + "./.api-forge/kb.sqlite" + A.reset + " " + A.dim + "(domain=billing)" + A.reset,
+            "  " + A.dim + "Indexed: " + A.reset + " " + A.white + "68 chunks" + A.reset + " " + A.dim + "(upserted=68, deduplicated=0)" + A.reset,
+            "  " + A.dim + "Doc ID:  " + A.reset + " doc_8f4a21c9 " + A.dim + "(idempotent hash verified)" + A.reset
+          ],
+          outputJson: { ok: true, command: "ingest", exit_code: 0, data: { driver: "sqlite-fts", db: "./.api-forge/kb.sqlite", domain: "billing", doc_id: "doc_8f4a21c9", chunks_upserted: 68, chunks_skipped: 0 } }
+        },
+        {
+          id: "kb-sync",
+          cmd: "kb sync",
+          category: "rag",
+          summary: "按内容哈希对目标目录执行增量防重入同步",
+          defaultArgs: "--domain billing --target ./specs --since 2026-12-01T00:00:00Z --driver sqlite-fts",
+          flags: [
+            { flag: "--domain", sample: "--domain billing", desc: "知识库隔离域" },
+            { flag: "--target", sample: "--target ./specs", desc: "目标同步目录" },
+            { flag: "--since", sample: "--since 2026-12-01T00:00:00Z", desc: "增量同步起始游标" },
+            { flag: "--driver", sample: "--driver sqlite-fts", desc: "sqlite-fts | weknora-lite" },
+            { flag: "--db", sample: "--db ./.api-forge/kb.sqlite", desc: "数据库路径" }
+          ],
+          stages: [
+            { label: "扫描目标目录并比对 SHA-256 内容哈希...", delay: 280, wire: "[kb-sync] scanned 12 files · 3 modified · 9 unchanged" },
+            { label: "增量更新 FTS5 倒排索引与同步游标...", delay: 300, wire: "[kb-sync] cursor advanced -> 2026-12-21T09:20:00Z" }
+          ],
+          outputAnsi: [
+            A.green + A.bold + "✓ kb sync completed" + A.reset + " " + A.dim + "(0.58s · incremental hash sync)" + A.reset,
+            "  " + A.dim + "Scanned:" + A.reset + " 12 files " + A.dim + "(3 updated, 9 unchanged, 0 deleted)" + A.reset,
+            "  " + A.dim + "Cursor: " + A.reset + " " + A.white + "2026-12-21T09:20:00Z" + A.reset
+          ],
+          outputJson: { ok: true, command: "kb sync", exit_code: 0, data: { domain: "billing", scanned: 12, updated: 3, unchanged: 9, next_cursor: "2026-12-21T09:20:00Z" } }
+        },
+        {
+          id: "kb-query",
+          cmd: "kb query",
+          category: "rag",
+          summary: "单域隔离加权 RRF / 规则规划 / 内存 BM25 检索，返回强制非空 citations",
+          defaultArgs: "--q \"退款接口幂等键与错误码\" --domain billing --top-k 3 --retrieval rrf",
+          flags: [
+            { flag: "--q", sample: "--q \"退款接口幂等键与错误码\"", desc: "自然语言或接口检索词" },
+            { flag: "--domain", sample: "--domain billing", desc: "单域隔离命名空间" },
+            { flag: "--chunk-types", sample: "--chunk-types endpoint,error", desc: "分块类型过滤" },
+            { flag: "--top-k", sample: "--top-k 5", desc: "返回条目数" },
+            { flag: "--retrieval", sample: "--retrieval planned", desc: "rrf | planned | bm25-memory" },
+            { flag: "--driver", sample: "--driver sqlite-fts", desc: "sqlite-fts | weknora-lite" },
+            { flag: "--embedding-engine", sample: "--embedding-engine local-onnx", desc: "auto | noop | loopback | local-onnx" }
+          ],
+          stages: [
+            { label: "执行 FTS5 关键词召回 + 加权 RRF (k=60, w=0.3) 融合排序...", delay: 260, wire: "[kb-query] domain=billing retrieval=rrf candidates=24 top_k=3" },
+            { label: "组装强制非空 citations 溯源信封...", delay: 180, wire: "[kb-query] citations_verified=3 latency=41ms" }
+          ],
+          outputAnsi: [
+            A.green + A.bold + "✓ kb query" + A.reset + " " + A.dim + "(41ms · weighted RRF k=60 · 3 citations)" + A.reset,
+            "  " + A.white + "[1] score=0.942" + A.reset + " " + A.white + A.bold + "POST /v2/refunds" + A.reset + " " + A.dim + "· specs/payment-v2.pdf#p11" + A.reset,
+            "      Header " + A.cyan + "Idempotency-Key" + A.reset + " (UUID v4) 有效期 24h；重复请求返回原 200 载荷。",
+            "  " + A.white + "[2] score=0.881" + A.reset + " " + A.white + A.bold + "REFUND_EXCEEDS_BALANCE" + A.reset + " " + A.dim + "· specs/payment-v2.pdf#p14" + A.reset,
+            "      HTTP 422 · 不可自动重试，需先核对账户可退余额。",
+            "  " + A.white + "[3] score=0.817" + A.reset + " " + A.white + A.bold + "Webhook: refund.settled" + A.reset + " " + A.dim + "· src/webhooks/refund.ts:42" + A.reset
+          ],
+          outputJson: { ok: true, command: "kb query", exit_code: 0, data: { domain: "billing", retrieval: "rrf", citations: [{ rank: 1, score: 0.942, title: "POST /v2/refunds", source: "specs/payment-v2.pdf#p11" }, { rank: 2, score: 0.881, title: "REFUND_EXCEEDS_BALANCE", source: "specs/payment-v2.pdf#p14" }] } }
+        },
+        {
+          id: "kb-recall-test",
+          cmd: "kb recall-test",
+          category: "rag",
+          summary: "基于 QA JSONL 执行只读召回指标评测与 OHR-Bench 级联归因",
+          defaultArgs: "--domain billing --dataset ./eval/billing-qa.jsonl --top-k 5 --with-attribution",
+          flags: [
+            { flag: "--domain", sample: "--domain billing", desc: "评测目标域" },
+            { flag: "--dataset", sample: "--dataset ./eval/billing-qa.jsonl", desc: "QA 评测集 JSONL" },
+            { flag: "--top-k", sample: "--top-k 5", desc: "Recall@K / MRR 截断数" },
+            { flag: "--with-attribution", sample: "--with-attribution", desc: "开启 OHR-Bench 级联归因" },
+            { flag: "--chunker", sample: "--chunker adaptive", desc: "adaptive | module" },
+            { flag: "--driver", sample: "--driver sqlite-fts", desc: "sqlite-fts | weknora-lite" }
+          ],
+          stages: [
+            { label: "加载 50 条 QA 评测用例并执行只读召回...", delay: 360, progress: true, wire: "[recall-test] evaluated 50/50 queries (read-only)" },
+            { label: "运行 OHR-Bench 级联归因 (ocr_error / chunking_loss / embedding_miss)...", delay: 300, wire: "[attribution] misses=3 -> chunking_loss=2, embedding_miss=1, ocr_error=0" }
+          ],
+          outputAnsi: [
+            A.green + A.bold + "✓ kb recall-test" + A.reset + " " + A.dim + "(50 QA pairs · OHR-Bench attribution)" + A.reset,
+            "  " + A.dim + "Recall@5:   " + A.reset + " " + A.green + A.bold + "94.0%" + A.reset + "   " + A.dim + "MRR@5:" + A.reset + " " + A.white + A.bold + "0.892" + A.reset + "   " + A.dim + "Hit@1:" + A.reset + " 84.0%",
+            "  " + A.dim + "Attribution:" + A.reset + " ocr_error=" + A.green + "0" + A.reset + " · chunking_loss=" + A.amber + "2" + A.reset + " · embedding_miss=" + A.amber + "1" + A.reset + " · unknown=0"
+          ],
+          outputJson: { ok: true, command: "kb recall-test", exit_code: 0, data: { total_cases: 50, recall_at_5: 0.94, mrr_at_5: 0.892, attribution: { ocr_error: 0, chunking_loss: 2, embedding_miss: 1, unknown: 0 } } }
+        },
+        {
+          id: "kb-serve-dify",
+          cmd: "kb serve-dify",
+          category: "rag",
+          summary: "启动兼容 Dify External Knowledge Base 的 POST /retrieval 环回检索服务",
+          defaultArgs: "--host 127.0.0.1 --port 3810 --auth-token af_live_demo_token --driver sqlite-fts",
+          flags: [
+            { flag: "--host", sample: "--host 127.0.0.1", desc: "监听地址（默认 127.0.0.1）" },
+            { flag: "--port", sample: "--port 3810", desc: "监听端口（默认 3810）" },
+            { flag: "--auth-token", sample: "--auth-token af_live_demo_token", desc: "Bearer 鉴权令牌" },
+            { flag: "--driver", sample: "--driver sqlite-fts", desc: "sqlite-fts | weknora-lite" },
+            { flag: "--db", sample: "--db ./.api-forge/kb.sqlite", desc: "知识库文件" }
+          ],
+          stages: [
+            { label: "校验 --auth-token 凭据与环回监听端口 127.0.0.1:3810...", delay: 220, wire: "[dify-kb] Bearer auth active · token redacted in logs" },
+            { label: "挂载 POST /retrieval 与 GET /health 端点...", delay: 220, wire: "[http] listening on http://127.0.0.1:3810" }
+          ],
+          outputAnsi: [
+            A.green + A.bold + "✓ Dify External Knowledge Base Server Ready" + A.reset,
+            "  " + A.dim + "Endpoint:" + A.reset + " " + A.cyan + "POST http://127.0.0.1:3810/retrieval" + A.reset,
+            "  " + A.dim + "Health:  " + A.reset + " " + A.cyan + "GET  http://127.0.0.1:3810/health" + A.reset,
+            "  " + A.dim + "Auth:    " + A.reset + " Authorization: Bearer [REDACTED] " + A.dim + "(401 on missing/mismatch)" + A.reset
+          ],
+          outputJson: { ok: true, command: "kb serve-dify", exit_code: 0, data: { url: "http://127.0.0.1:3810/retrieval", health: "http://127.0.0.1:3810/health", auth: "bearer", driver: "sqlite-fts" } }
+        },
+        {
+          id: "package",
+          cmd: "package",
+          category: "verify",
+          summary: "离线封装为 SKILL.md、mcp-server.json、skills-batch.json 与多 AI 客户端导入配置",
+          defaultArgs: "--input ./out/openapi.json --output ./assets --name payment-api --template enterprise --clients all",
+          flags: [
+            { flag: "--input", sample: "--input ./out/openapi.json", desc: "输入 OpenAPI 3.0.3（别名 -i）" },
+            { flag: "--output", sample: "--output ./assets", desc: "产物输出目录（别名 -o）" },
+            { flag: "--name", sample: "--name payment-api", desc: "封装 Slug 名称" },
+            { flag: "--base-url", sample: "--base-url https://api.pay.internal", desc: "目标 API Base URL" },
+            { flag: "--template", sample: "--template enterprise", desc: "anthropic | enterprise" },
+            { flag: "--clients", sample: "--clients claude,cursor,vscode,codex,dify", desc: "目标 AI 客户端清单或 all" },
+            { flag: "--mcp-generator", sample: "--mcp-generator builtin", desc: "builtin | openapi-mcp-generator" },
+            { flag: "--skill", sample: "--skill", desc: "仅生成 SKILL.md 资产" },
+            { flag: "--mcp", sample: "--mcp", desc: "仅生成 MCP Server 资产" }
+          ],
+          stages: [
+            { label: "渲染 enterprise 模板 SKILL.md 与 14 个工具映射...", delay: 280, wire: "[packager] template=enterprise tools=14" },
+            { label: "执行 verifySkillMcpParity 一致性校验...", delay: 240, wire: "[parity] skill_tools=14 == mcp_tools=14 (100% parity)" },
+            { label: "写入 claude / cursor / vscode / codex / dify 导入配置...", delay: 220, wire: "[packager] emitted 5 client manifests under ./assets/clients/" }
+          ],
+          outputAnsi: [
+            A.green + A.bold + "✓ package completed" + A.reset + " " + A.dim + "(0.74s · parity: 14/14 tools matched)" + A.reset,
+            "  " + A.dim + "Skill:  " + A.reset + " " + A.cyan + "./assets/SKILL.md" + A.reset + " " + A.dim + "(template: enterprise)" + A.reset,
+            "  " + A.dim + "MCP:    " + A.reset + " " + A.cyan + "./assets/mcp-server.json" + A.reset + " · " + A.cyan + "skills-batch.json" + A.reset,
+            "  " + A.dim + "Clients:" + A.reset + " " + A.white + "claude, cursor, vscode, codex, dify" + A.reset
+          ],
+          outputJson: { ok: true, command: "package", exit_code: 0, data: { name: "payment-api", template: "enterprise", tools_count: 14, parity_verified: true, clients: ["claude", "cursor", "vscode", "codex", "dify"], output_dir: "./assets" } }
+        },
+        {
+          id: "preview",
+          cmd: "preview",
+          category: "verify",
+          summary: "生成自包含零 CDN 离线融合 preview.html（Scalar + Markmap 三视图），可选本地托管",
+          defaultArgs: "--input ./out/openapi.json --output ./dist/preview.html --renderer scalar --lang zh --mindmap ./out/code/mindmap.json",
+          flags: [
+            { flag: "--input", sample: "--input ./out/openapi.json", desc: "输入 OpenAPI 规范" },
+            { flag: "--output", sample: "--output ./dist/preview.html", desc: "单文件 HTML 输出路径" },
+            { flag: "--renderer", sample: "--renderer scalar", desc: "scalar | basic（离线降级）" },
+            { flag: "--lang", sample: "--lang zh", desc: "界面语言 zh | en" },
+            { flag: "--mindmap", sample: "--mindmap ./out/code/mindmap.json", desc: "嵌入 Markmap 交互脑图" },
+            { flag: "--category", sample: "--category ./out/categories.json", desc: "自定义接口分组 JSON" },
+            { flag: "--port", sample: "--port 4000", desc: "本地预览端口（默认 4000）" },
+            { flag: "--serve", sample: "--serve", desc: "生成后立即启动 127.0.0.1 预览服务" }
+          ],
+          stages: [
+            { label: "内联 @scalar/api-reference 与 @markmap/view 零 CDN 资产...", delay: 340, wire: "[fusion-html] bundling Scalar 1.89.0 + Markmap 1.1.2 (offline=true)" },
+            { label: "注入双主题与 @zh/@en 词条，输出单文件 preview.html...", delay: 220, wire: "[fusion-html] wrote ./dist/preview.html (1.84 MiB, 0 external URLs)" }
+          ],
+          outputAnsi: [
+            A.green + A.bold + "✓ preview assembled" + A.reset + " " + A.dim + "(0.56s · zero-CDN single-file HTML)" + A.reset,
+            "  " + A.dim + "Renderer:" + A.reset + " Scalar + Markmap 3-View Fusion " + A.dim + "(lang=zh, dark/light)" + A.reset,
+            "  " + A.dim + "Artifact:" + A.reset + " " + A.cyan + "./dist/preview.html" + A.reset + " " + A.dim + "(1.84 MiB · air-gap ready)" + A.reset
+          ],
+          outputJson: { ok: true, command: "preview", exit_code: 0, data: { renderer: "scalar", lang: "zh", zero_cdn: true, output: "./dist/preview.html", size_bytes: 1929379 } }
+        },
+        {
+          id: "lint",
+          cmd: "lint",
+          category: "verify",
+          summary: "委托 @redocly/cli 校验 OpenAPI 规范，缺省时自动降级内置离线校验器",
+          defaultArgs: "--input ./out/openapi.json --engine auto --strict",
+          flags: [
+            { flag: "--input", sample: "--input ./out/openapi.json", desc: "待校验 OpenAPI 文件" },
+            { flag: "--engine", sample: "--engine auto", desc: "auto | redocly | builtin" },
+            { flag: "--strict", sample: "--strict", desc: "将告警视为失败退出码" },
+            { flag: "--timeout-ms", sample: "--timeout-ms 15000", desc: "子进程超时毫秒" }
+          ],
+          stages: [
+            { label: "检测 @redocly/cli 可用性并执行 OpenAPI 3.0.3 规则集...", delay: 280, wire: "[upstream-adapters] redocly-cli -> 0 errors, 1 info (info-license)" }
+          ],
+          outputAnsi: [
+            A.green + A.bold + "✓ lint passed" + A.reset + " " + A.dim + "(0.28s · engine: redocly)" + A.reset,
+            "  " + A.dim + "Spec:   " + A.reset + " ./out/openapi.json " + A.dim + "(OpenAPI 3.0.3)" + A.reset,
+            "  " + A.dim + "Summary:" + A.reset + " " + A.green + "0 errors" + A.reset + " · " + A.amber + "1 info" + A.reset + " " + A.dim + "(info-license optional)" + A.reset
+          ],
+          outputJson: { ok: true, command: "lint", exit_code: 0, data: { engine: "redocly", errors: 0, warnings: 0, infos: 1 } }
+        },
+        {
+          id: "gen-mock",
+          cmd: "gen-mock",
+          category: "verify",
+          summary: "为每端点生成 200 / 4xx / 5xx 确定性语义 Mock（内置或委托 Prism）",
+          defaultArgs: "--input ./out/openapi.json --output ./mocks --strategy semantic --engine builtin --port 4000",
+          flags: [
+            { flag: "--input", sample: "--input ./out/openapi.json", desc: "输入 OpenAPI 规范" },
+            { flag: "--output", sample: "--output ./mocks", desc: "Mock 载荷输出目录" },
+            { flag: "--port", sample: "--port 4000", desc: "本地 Mock Server 端口" },
+            { flag: "--strategy", sample: "--strategy semantic", desc: "default | semantic（业务语义合成）" },
+            { flag: "--engine", sample: "--engine prism", desc: "builtin | prism" },
+            { flag: "--serve", sample: "--serve", desc: "启动 127.0.0.1 Mock Server" },
+            { flag: "--enhance", sample: "--enhance", desc: "启用 BYOK LLM 丰富样例" }
+          ],
+          stages: [
+            { label: "为 14 个端点合成确定性 200 / 4xx / 5xx 语义业务载荷...", delay: 320, wire: "[semantic-mock] synthesized 42 fixtures (seed=deterministic)" }
+          ],
+          outputAnsi: [
+            A.green + A.bold + "✓ gen-mock completed" + A.reset + " " + A.dim + "(0.32s · strategy: semantic)" + A.reset,
+            "  " + A.dim + "Fixtures:" + A.reset + " " + A.white + "42 deterministic payloads" + A.reset + " " + A.dim + "(14 endpoints × 200/4xx/5xx)" + A.reset,
+            "  " + A.dim + "Output:  " + A.reset + " " + A.cyan + "./mocks/mock-bundle.json" + A.reset + " " + A.dim + "(pass --serve for 127.0.0.1:4000)" + A.reset
+          ],
+          outputJson: { ok: true, command: "gen-mock", exit_code: 0, data: { engine: "builtin", strategy: "semantic", endpoints: 14, fixtures: 42, output: "./mocks/mock-bundle.json" } }
+        },
+        {
+          id: "gen-eval",
+          cmd: "gen-eval",
+          category: "verify",
+          summary: "生成 Python pytest 契约测试套件或委托 schemathesis 属性测试与 smoke 门禁",
+          defaultArgs: "--input ./out/openapi.json --output ./tests-contract --engine pytest --target mock --run-smoke --gate-mode smoke",
+          flags: [
+            { flag: "--input", sample: "--input ./out/openapi.json", desc: "输入 OpenAPI 规范" },
+            { flag: "--output", sample: "--output ./tests-contract", desc: "测试套件输出目录" },
+            { flag: "--engine", sample: "--engine schemathesis", desc: "pytest | schemathesis" },
+            { flag: "--target", sample: "--target mock", desc: "mock | live" },
+            { flag: "--base-url", sample: "--base-url http://127.0.0.1:4000", desc: "实时被测服务地址" },
+            { flag: "--run-smoke", sample: "--run-smoke", desc: "生成后立即运行冒烟测试" },
+            { flag: "--gate-mode", sample: "--gate-mode smoke", desc: "off | smoke（失败返回退出码 6）" },
+            { flag: "--max-retries", sample: "--max-retries 2", desc: "冒烟失败最大重试次数" }
+          ],
+          stages: [
+            { label: "生成 Python pytest + jsonschema 契约测试套件 (14 用例)...", delay: 260, wire: "[eval-generator] wrote ./tests-contract/test_contract_api.py" },
+            { label: "拉起临时 127.0.0.1 Mock Server 并执行 pytest --run-smoke...", delay: 460, progress: true, wire: "[smoke-runner] pytest 14 passed in 0.42s · mock server closed cleanly" }
+          ],
+          outputAnsi: [
+            A.green + A.bold + "✓ gen-eval & smoke gate passed" + A.reset + " " + A.dim + "(0.72s · gate: smoke)" + A.reset,
+            "  " + A.dim + "Suite:    " + A.reset + " " + A.cyan + "./tests-contract/test_contract_api.py" + A.reset + " " + A.dim + "(pytest + jsonschema)" + A.reset,
+            "  " + A.dim + "Smoke Run:" + A.reset + " " + A.green + A.bold + "14 passed" + A.reset + ", 0 failed " + A.dim + "(retries=0 · target=mock)" + A.reset
+          ],
+          outputJson: { ok: true, command: "gen-eval", exit_code: 0, data: { engine: "pytest", target: "mock", gate_mode: "smoke", passed: 14, failed: 0, suite_dir: "./tests-contract" } }
+        },
+        {
+          id: "mcp",
+          cmd: "mcp",
+          category: "mcp",
+          summary: "启动 ApiForge 自身 MCP v2 Server（stdio / http / sse，暴露 11 个业务工具）",
+          defaultArgs: "--transport http --tool-mode individual --host 127.0.0.1 --port 3800 --auth-token af_mcp_secret",
+          flags: [
+            { flag: "--transport", sample: "--transport stdio", desc: "stdio（默认）| http | sse" },
+            { flag: "--tool-mode", sample: "--tool-mode dynamic", desc: "individual（11 工具）| dynamic（2 路由工具）" },
+            { flag: "--host", sample: "--host 127.0.0.1", desc: "HTTP/SSE 绑定地址" },
+            { flag: "--port", sample: "--port 3800", desc: "HTTP/SSE 端口（默认 3800）" },
+            { flag: "--auth-token", sample: "--auth-token af_mcp_secret", desc: "HTTP/SSE 强制 Bearer Token" }
+          ],
+          stages: [
+            { label: "初始化 MCP SDK v2 Server（2026-07-28 + 2025-11-25 双代兼容）...", delay: 240, wire: "[mcp] registered 11 apiforge_* tools · rate-limit & loopback guard ON" },
+            { label: "绑定 Streamable HTTP 传输 POST http://127.0.0.1:3800/mcp...", delay: 220, wire: "[mcp-http] SHA-256 timingSafeEqual Bearer auth ready" }
+          ],
+          outputAnsi: [
+            A.green + A.bold + "✓ ApiForge Self MCP v2 Server Ready" + A.reset,
+            "  " + A.dim + "Transport:" + A.reset + " Streamable HTTP " + A.cyan + "POST http://127.0.0.1:3800/mcp" + A.reset,
+            "  " + A.dim + "Tool Mode:" + A.reset + " " + A.white + "individual" + A.reset + " " + A.dim + "(11 tools: apiforge_parse ... apiforge_package)" + A.reset,
+            "  " + A.dim + "Security: " + A.reset + " Bearer [REDACTED] · Loopback Host/Origin verified"
+          ],
+          outputJson: { ok: true, command: "mcp", exit_code: 0, data: { transport: "http", endpoint: "http://127.0.0.1:3800/mcp", tool_mode: "individual", tools_registered: 11 } }
+        },
+        {
+          id: "exit-codes",
+          cmd: "exit-codes",
+          category: "mcp",
+          summary: "输出规范化 0..9 退出码真值表、错误别名与 retryable 语义注册表",
+          defaultArgs: "",
+          flags: [],
+          stages: [
+            { label: "读取 foundation/cli-wire-contract 退出码注册表...", delay: 160, wire: "[core] ExitCodeRegistry.list() -> 10 canonical entries (0..9)" }
+          ],
+          outputAnsi: [
+            A.white + A.bold + "CODE  SYMBOL              RETRYABLE  RISK    DESCRIPTION" + A.reset,
+            A.dim + "----  ------------------  ---------  ------  ----------------------------------------" + A.reset,
+            A.green + "0" + A.reset + "     OK                  null       none    Command completed successfully.",
+            A.red + "1" + A.reset + "     INTERNAL_ERROR      null       high    Unexpected control plane / worker error.",
+            A.amber + "2" + A.reset + "     INVALID_ARGUMENT    false      low     Invalid CLI flag or malformed schema.",
+            A.amber + "3" + A.reset + "     UNSUPPORTED_FORMAT  false      low     Input format unsupported or parse failed.",
+            A.cyan + "4" + A.reset + "     KB_UNAVAILABLE      true       medium  Local RAG / SQLite knowledge base offline.",
+            A.cyan + "5" + A.reset + "     LLM_UNAVAILABLE     true       medium  No BYOK LLM provider or missing binary.",
+            A.amber + "6" + A.reset + "     GATE_BLOCKED        false      medium  Blocked by smoke / quality readiness gate.",
+            A.cyan + "7" + A.reset + "     WORKER_TIMEOUT      true       medium  External worker subprocess timed out.",
+            A.red + "8" + A.reset + "     AUTH_REQUIRED       false      high    Missing auth token or workdir escape.",
+            A.dim + "9" + A.reset + "     NOT_IMPLEMENTED     false      low     Reserved subcommand (Optional Wave O1/O2)."
+          ],
+          outputJson: { ok: true, command: "exit-codes", exit_code: 0, data: [{ exitCode: 0, code: "OK" }, { exitCode: 2, code: "INVALID_ARGUMENT" }, { exitCode: 6, code: "GATE_BLOCKED" }, { exitCode: 8, code: "AUTH_REQUIRED" }, { exitCode: 9, code: "NOT_IMPLEMENTED" }] }
+        },
+        {
+          id: "publish",
+          cmd: "publish",
+          category: "mcp",
+          summary: "Optional Wave O1/O2 保留占位命令（演示规范 ErrorEnvelope 与退出码 9）",
+          defaultArgs: "--target portal",
+          flags: [
+            { flag: "--target", sample: "--target portal", desc: "保留参数（演示 NOT_IMPLEMENTED 退出码 9）" }
+          ],
+          exitCode: 9,
+          stages: [
+            { label: "分发子命令 publish 至 CommandDispatcher...", delay: 200, wire: "[dispatcher] WireError(NOT_IMPLEMENTED, exit_code=9, retryable=false)" }
+          ],
+          outputAnsi: [
+            A.red + A.bold + "✗ [NOT_IMPLEMENTED] (exit_code=9)" + A.reset,
+            "  " + A.white + "Subcommand 'publish' is reserved for Optional Wave O1/O2." + A.reset,
+            "  " + A.dim + "hint:" + A.reset + " 使用 " + A.cyan + "api-forge export-rag --use-plugins --target-plugin static-site" + A.reset + " 导出离线静态站点。"
+          ],
+          outputJson: { ok: false, error: { code: "NOT_IMPLEMENTED", message: "Subcommand 'publish' is reserved for Optional Wave O1/O2.", exit_code: 9, retryable: false } }
+        }
+      ];
+
+      // =========================================================================
+      // 3. FOUR HERO SCENARIO SCRIPTS (Run cleanly on ANY chosen OS: Linux/macOS/Windows)
+      // =========================================================================
+      const HERO_SCENARIOS = {
+        cli: {
+          label: "终端 CLI",
+          cmdId: "parse",
+          customRun: null // uses standard CLI_COMMANDS[parse]
+        },
+        cicd: {
+          label: "CI/CD 门禁排障",
+          cmdId: "gen-eval",
+          customRun: {
+            command: "api-forge gen-eval --input ./out/openapi.json --target live --gate-mode smoke --json",
+            exitCode: 6,
+            stages: [
+              { label: "CI Job [contract-gate]: 校验 OpenAPI 3.0.3 (lint --strict)...", delay: 240, wire: "[ci] redocly lint: 0 errors · 0.28s" },
+              { label: "CI Job [contract-gate]: 执行 pytest + jsonschema 14 项实时契约冒烟...", delay: 460, progress: true, wire: "[smoke-runner] 13 passed, 1 failed -> POST /v2/refunds returned 500" },
+              { label: "CI Job [contract-gate]: 触发 GATE_BLOCKED (exit_code=6) 并输出脱敏诊断信封...", delay: 220, wire: "[dispatcher] WireError(GATE_BLOCKED, exit_code=6, secrets_redacted=true)" }
+            ],
+            lines: [
+              A.dim + "[CI/CD · .github/workflows/publish-fusion-docs.yml · contract-gate]" + A.reset,
+              A.green + "✓ Step 1: api-forge lint --strict" + A.reset + " " + A.dim + "(0 errors · 0.28s)" + A.reset,
+              A.red + A.bold + "✗ Step 2: api-forge gen-eval --target live --gate-mode smoke" + A.reset + " " + A.dim + "(13 passed, 1 failed)" + A.reset,
+              A.amber + "  stderr ErrorEnvelope (exit_code=6 · GATE_BLOCKED):" + A.reset,
+              A.dim + "  {" + A.reset,
+              "    \"ok\": false, \"code\": " + A.red + "\"GATE_BLOCKED\"" + A.reset + ", \"exit_code\": " + A.amber + "6" + A.reset + ",",
+              "    \"message\": \"POST /v2/refunds returned 500 (expected 200/422)\",",
+              "    \"retry_argv\": [\"api-forge\", \"gen-eval\", \"--target\", \"mock\", \"--run-smoke\"]",
+              A.dim + "  }" + A.reset
+            ]
+          }
+        },
+        harness: {
+          label: "Harness MCP 工具",
+          cmdId: "mcp",
+          customRun: {
+            command: "claude --mcp-config ./assets/clients/claude-mcp.json \"核对退款接口幂等键并生成 Cursor Skill\"",
+            exitCode: 0,
+            stages: [
+              { label: "Harness CLI 挂载 api-forge mcp --transport stdio (11 tools)...", delay: 260, wire: "[mcp-stdio] initialized · 11 apiforge_* tools registered" },
+              { label: "Agent 调用 MCP Tool: apiforge_kb_query(domain='billing')...", delay: 340, wire: "[mcp] tools/call apiforge_kb_query -> 3 citations (41ms)" },
+              { label: "Agent 调用 MCP Tool: apiforge_package(clients=['cursor'])...", delay: 320, wire: "[mcp] tools/call apiforge_package -> parity 14/14 verified" }
+            ],
+            lines: [
+              A.white + A.bold + "Claude Code Harness" + A.reset + " " + A.dim + "· MCP attached: api-forge (stdio · 11 tools)" + A.reset,
+              A.cyan + "⚙ tool_call" + A.reset + " apiforge_kb_query({ \"q\": \"退款接口幂等键\", \"domain\": \"billing\" })",
+              A.green + "  ↳ 200 OK (41ms)" + A.reset + " · top1: POST /v2/refunds (Idempotency-Key UUID v4, TTL 24h)",
+              A.cyan + "⚙ tool_call" + A.reset + " apiforge_package({ \"input\": \"./out/openapi.json\", \"clients\": [\"cursor\"] })",
+              A.green + "  ↳ 200 OK (0.74s)" + A.reset + " · emitted ./assets/SKILL.md & ./assets/clients/cursor-mcp.json",
+              A.white + "✓ Agent:" + A.reset + " 已依据 specs/payment-v2.pdf#p11 确认幂等键规范，并完成 Cursor Skill 封装。"
+            ]
+          }
+        },
+        rag: {
+          label: "RAG 接口返回",
+          cmdId: "kb-serve-dify",
+          customRun: {
+            command: "curl -s -X POST http://127.0.0.1:3810/retrieval -H \"Authorization: Bearer $AF_TOKEN\" -d '{\"knowledge_id\":\"billing\",\"query\":\"退款幂等键\"}'",
+            winCommand: "Invoke-RestMethod -Method Post -Uri http://127.0.0.1:3810/retrieval -Headers @{Authorization=\"Bearer $env:AF_TOKEN\"} -Body '{\"knowledge_id\":\"billing\",\"query\":\"退款幂等键\"}'",
+            exitCode: 0,
+            stages: [
+              { label: "Dify / RAGFlow 请求 POST http://127.0.0.1:3810/retrieval...", delay: 240, wire: "[dify-kb] POST /retrieval · Bearer verified · domain=billing" },
+              { label: "SQLite FTS5 + 加权 RRF (k=60) 检索并过滤 score >= 0.75...", delay: 260, wire: "[dify-kb] 200 OK · 2 records returned in 38ms" }
+            ],
+            lines: [
+              A.green + A.bold + "HTTP/1.1 200 OK" + A.reset + " " + A.dim + "· application/json · 38ms · Dify External KB Schema" + A.reset,
+              A.cyan + "{" + A.reset,
+              A.cyan + "  \"records\": [" + A.reset,
+              A.cyan + "    {" + A.reset,
+              "      \"title\": " + A.white + "\"POST /v2/refunds (billing)\"" + A.reset + ", \"score\": " + A.green + "0.942" + A.reset + ",",
+              "      \"content\": \"请求头必须携带 Idempotency-Key (UUID v4)，幂等缓存 24h。\",",
+              "      \"metadata\": { \"source\": " + A.purple + "\"specs/payment-v2.pdf#p11\"" + A.reset + ", \"driver\": \"sqlite-fts\" }",
+              A.cyan + "    }" + A.reset,
+              A.cyan + "  ]" + A.reset,
+              A.cyan + "}" + A.reset
+            ]
+          }
+        }
+      };
+
+      // =========================================================================
+      // 4. PIPELINE STAGES DATA
+      // =========================================================================
+      const PIPELINE_STAGES = [
+        {
+          tag: "F1 · F2",
+          title: "多格式文档解析与多语言源码 AST + 图谱融合",
+          desc: "核心 7 类 + 扩展 8–15 类文档离线解析（Rust pdf-inspector、选择性 PaddleOCR、@firecrawl/anydoc 14 种 Office 格式、隔离 MarkItDown、防 Zip Bomb 递归解压），叠加 TS/JS (ts-morph)、Python AST、Go AST 与只读 codebase-memory-mcp 调用图增强。",
+          bullets: [
+            "输出统一 Canonical IR（DocumentIR / ApiSpecIR / CallGraphIR / ProvenanceEnvelope）",
+            "默认关闭插件自动加载，显式 --use-plugins --plugin <id> 方可启用沙箱插件",
+            "内置 SSRF 与 DNS Pinning 防护、--workdir 路径沙箱与无 shell 子进程白名单"
+          ],
+          cmdId: "parse",
+          snippetTitle: "Canonical IR 产出示例",
+          snippet: "{\n  \"schema\": \"api-forge/ApiSpecIR@1.0\",\n  \"sources\": [\"payment-v2.pdf\", \"src/server.ts\"],\n  \"openapi\": \"3.0.3\",\n  \"endpoints\": 19,\n  \"call_graph\": \"cbm-enriched (38 edges)\",\n  \"content_hash\": \"sha256:8f4a21c9e70b\"\n}"
+        },
+        {
+          tag: "F3 · F9 · F10 · F11 · F15",
+          title: "零 Docker 本地知识库、加权 RRF 检索与 OHR-Bench 归因",
+          desc: "同一套 RagEngineDriver 契约支持双驱动：默认零 Docker 的 Node 22 内置 SQLite FTS5，以及可选本地受控 WeKnora-lite。配合 6 档自适应切分、父子分块、零下载本地 ONNX 嵌入与只读召回评测。",
+          bullets: [
+            "单域隔离加权 RRF（k=60, keyword_weight=0.3）、规则规划检索与内存 BM25",
+            "只读 QA 召回评测内置 OHR-Bench 级联归因（ocr_error / chunking_loss / embedding_miss）",
+            "9 引擎输出工厂 + Dify External KB（POST /retrieval）/ RAGFlow / 离线静态站点发布"
+          ],
+          cmdId: "kb-query",
+          snippetTitle: "强制非空 Citations 检索返回",
+          snippet: "{\n  \"domain\": \"billing\",\n  \"retrieval\": \"weighted_rrf (k=60)\",\n  \"citations\": [\n    { \"rank\": 1, \"score\": 0.942, \"source\": \"payment-v2.pdf#p11\" },\n    { \"rank\": 2, \"score\": 0.881, \"source\": \"src/webhooks/refund.ts:42\" }\n  ]\n}"
+        },
+        {
+          tag: "F4 · F5 · F16",
+          title: "离线融合预览、确定性 Mock/Eval 门禁与 11 工具 MCP v2",
+          desc: "从 OpenAPI 3.0.3 一步生成自包含零 CDN 的 Scalar + Markmap 三视图 preview.html、每端点 200/4xx/5xx 语义 Mock、Python pytest / schemathesis 契约测试套件，以及多 AI 客户端 SKILL.md 与 MCP Server。",
+          bullets: [
+            "preview.html 零外部 CDN 依赖，支持暗/亮双主题与 @zh/@en 确定性降级",
+            "gen-eval --run-smoke --gate-mode smoke 未通过自动返回退出码 6（GATE_BLOCKED）",
+            "verifySkillMcpParity 保证 SKILL.md 与 MCP 工具清单 1:1 严格对齐"
+          ],
+          cmdId: "gen-eval",
+          snippetTitle: "多客户端封装产物清单",
+          snippet: "./assets/\n├── SKILL.md              # enterprise / anthropic 模板\n├── mcp-server.json       # 目标 API 工具清单 (parity 100%)\n├── skills-batch.json     # 批量导入描述\n└── clients/              # claude · cursor · vscode · codex · dify"
+        }
+      ];
+
+
+      const EXIT_CODES_SPEC = [
+        { code: 0, symbol: "OK", desc: "Success — all gates and checks passed" },
+        { code: 1, symbol: "INTERNAL_ERROR", desc: "Unhandled runtime or internal exception" },
+        { code: 2, symbol: "INVALID_ARGUMENT", desc: "Invalid CLI flags or input schema" },
+        { code: 3, symbol: "UNSUPPORTED_FORMAT", desc: "Unsupported format or parse failure" },
+        { code: 4, symbol: "KB_UNAVAILABLE", desc: "Local SQLite/FTS5 knowledge base unavailable" },
+        { code: 5, symbol: "LLM_UNAVAILABLE", desc: "LLM provider or dependency unreachable" },
+        { code: 6, symbol: "GATE_BLOCKED", desc: "Quality gate blocked (Lint / Smoke / Parity)" },
+        { code: 7, symbol: "WORKER_TIMEOUT", desc: "Subprocess or evaluation timed out" },
+        { code: 8, symbol: "AUTH_REQUIRED", desc: "Missing or invalid Bearer auth token" },
+        { code: 9, symbol: "NOT_IMPLEMENTED", desc: "Reserved stub command (publish)" }
+      ];
+
+      const MCP_TOOLS_SPEC = [
+        { name: "apiforge_parse", desc: "Parse OpenAPI / Docs into Canonical IR" },
+        { name: "apiforge_read_code", desc: "Extract routes & AST from source repos" },
+        { name: "apiforge_export_rag", desc: "Export structured RAG chunks & metadata" },
+        { name: "apiforge_ingest", desc: "Ingest specs into local SQLite FTS5 KB" },
+        { name: "apiforge_kb_sync", desc: "Incrementally sync local knowledge index" },
+        { name: "apiforge_kb_query", desc: "Hybrid query for endpoints & error codes" },
+        { name: "apiforge_kb_recall_test", desc: "Run recall benchmark against KB" },
+        { name: "apiforge_gen_mock", desc: "Generate deterministic local Mock server" },
+        { name: "apiforge_gen_eval", desc: "Generate smoke tests & CI quality gate" },
+        { name: "apiforge_preview", desc: "Build zero-CDN static HTML preview" },
+        { name: "apiforge_package", desc: "Package multi-client Skills & MCP configs" }
+      ];
+
+      // =========================================================================
+      // 2. BILINGUAL I18N (Default: English, One-Click Toggle EN <-> 简体中文)
+      // =========================================================================
+      const I18N = {
+        en: {
+          "nav.overview": "Overview",
+          "nav.playground": "Playground",
+          "nav.docs": "Docs",
+          "nav.releases": "Releases",
+          "nav.download": "Download",
+          "hero.badge": "Local-First · Zero Docker · Open Source",
+          "hero.title": "Turn any API spec into<br class=\"hidden sm:inline\" />AI tools and knowledge.",
+          "hero.subtitle": "No cloud uploads. No Docker stack. Run one local command to normalize docs, catch breaking changes in CI, and serve native MCP &amp; RAG endpoints.",
+          "hero.ctaPrimary": "Download Releases",
+          "hero.ctaDocs": "Read Docs on GitHub ↗",
+          "hero.tryPlayground": "Open full 16-command CLI Playground →",
+          "common.copy": "Copy",
+          "common.copied": "Copied",
+          "common.run": "Run",
+          "scene.cli": "Scene: Local CLI",
+          "scene.cicd": "Scene: CI/CD Gate",
+          "scene.harness": "Scene: Harness MCP",
+          "scene.rag": "Scene: RAG API",
+          "eco.label": "Built for your existing stack",
+          "cinema.eyebrow": "Workflow Cinema",
+          "cinema.title": "Watch every workflow unfold in 3D focus.",
+          "cinema.subtitle": "Select a workflow below and press play. Each scene plays once in smooth infinite-canvas camera choreography, then pauses cleanly.",
+          "cinema.s0.title": "Local CLI Ingest",
+          "cinema.s0.desc": "Specs &amp; code to SQLite FTS5",
+          "cinema.s1.title": "CI/CD Quality Gate",
+          "cinema.s1.desc": "Block breaking diffs automatically",
+          "cinema.s2.title": "Harness MCP Tools",
+          "cinema.s2.desc": "11 native tools for AI agents",
+          "cinema.s3.title": "RAG / Dify Retrieval",
+          "cinema.s3.desc": "Instant grounded API answers",
+          "hl.eyebrow": "Why api-forge",
+          "hl.title": "Zero infrastructure tax. Pure developer leverage.",
+          "hl.c1.title": "Runs locally in seconds",
+          "hl.c1.body": "Skip Docker Compose and hosted vector databases. Built on Node 22 native SQLite + FTS5 so your specs stay private on disk.",
+          "hl.c1.foot": "Offline-ready · 0 external services",
+          "hl.c2.title": "Automated release gates",
+          "hl.c2.body": "Generate deterministic mocks and smoke evaluations directly from your specs, halting broken PRs with structured exit codes.",
+          "hl.c2.foot": "CI/CD native · Deterministic exit codes",
+          "hl.c3.title": "Built for AI agents &amp; RAG",
+          "hl.c3.body": "Expose 11 verified MCP tools over stdio/HTTP/SSE and serve Dify-compatible retrieval endpoints so agents stop hallucinating APIs.",
+          "hl.c3.foot": "MCP v2 · Dify /retrieval ready",
+          "m.c1": "Ready-to-run CLI commands",
+          "m.c2": "Built-in MCP v2 tools",
+          "m.c3": "Docker or cloud DB dependencies",
+          "m.c4": "Automated Vitest suites",
+          "cta.title": "Compile your first API spec in under a minute.",
+          "cta.subtitle": "Download the latest release from GitHub, test all 16 commands in the interactive Playground, or inspect the complete engineering specification.",
+          "cta.download": "Download on GitHub Releases",
+          "cta.playground": "Open CLI Playground →",
+          "pg.title": "Test all 16 api-forge commands live.",
+          "pg.subtitle": "Switch between Linux, macOS, and Windows terminals, toggle output formats and global flags, or type commands directly.",
+          "pg.platform": "Platform",
+          "pg.cmdTitle": "Executable Commands &amp; Flags",
+          "sp.title": "Technical Specs &amp; Reference",
+          "sp.subtitle": "Complete integration contracts, 5-stage offline compilation pipeline, 16 CLI commands, canonical exit codes (0–9), 11 MCP v2 tools, and 12-module repository layout.",
+          "sp.s1": "4 Production Scenarios",
+          "sp.s2": "5-Stage Offline Engine (Zero Docker)",
+          "sp.s3": "Canonical Exit Codes (0–9)",
+          "sp.s4": "11 Built-in MCP Tools",
+          "sp.s5": "All 16 CLI Commands",
+          "footer.tagline": "Local-first API compiler that turns specs and source code into verifiable knowledge bases, mocks, quality gates, and MCP tools — with zero Docker required.",
+          "footer.colProduct": "Product",
+          "footer.colDev": "Developers",
+          "footer.colOss": "Open Source",
+          "footer.overview": "Overview",
+          "footer.playground": "CLI Playground",
+          "footer.docs": "Documentation (README) ↗",
+          "footer.download": "Download Releases ↗",
+          "footer.contracts": "Integration Contracts",
+          "footer.exitCodes": "Exit Codes (0–9)",
+          "footer.mcpTools": "MCP v2 Tools (11)",
+          "footer.cliRef": "Interactive CLI Reference"
+        },
+        zh: {
+          "nav.overview": "首页",
+          "nav.playground": "交互演练台",
+          "nav.docs": "文档",
+          "nav.releases": "版本发布",
+          "nav.download": "下载",
+          "hero.badge": "纯本地运行 · 零 Docker 依赖 · 开源",
+          "hero.title": "一份接口文档，<br class=\"hidden sm:inline\" />直接生成 AI 工具与知识库。",
+          "hero.subtitle": "无需上传云端，无需部署 Docker。一条本地命令，自动整理接口文档、在 CI 拦截破坏性变更，并原生提供 MCP 与 RAG 检索接口。",
+          "hero.ctaPrimary": "下载 Releases",
+          "hero.ctaDocs": "查看 GitHub 文档 ↗",
+          "hero.tryPlayground": "打开完整 16 命令交互演练台 →",
+          "common.copy": "复制",
+          "common.copied": "已复制",
+          "common.run": "运行",
+          "scene.cli": "场景: 终端 CLI",
+          "scene.cicd": "场景: CI/CD 门禁",
+          "scene.harness": "场景: Harness MCP",
+          "scene.rag": "场景: RAG 接口",
+          "eco.label": "无缝融入你现有的研发与 AI 工具链",
+          "cinema.eyebrow": "工作流 3D 演示",
+          "cinema.title": "在无限画布 3D 镜头下，看清每一步流转。",
+          "cinema.subtitle": "点击下方任意工作流场景后按下播放键：单次丝滑运镜演示完整过程，播放完毕自动停帧，不循环干扰。",
+          "cinema.s0.title": "本地文档编译",
+          "cinema.s0.desc": "接口文档与源码写入 SQLite FTS5",
+          "cinema.s1.title": "CI/CD 质量门禁",
+          "cinema.s1.desc": "破坏性变更与测试失败自动拦截",
+          "cinema.s2.title": "AI 助手 MCP 工具",
+          "cinema.s2.desc": "11 个原生工具直连 Coding Agent",
+          "cinema.s3.title": "RAG / Dify 检索接口",
+          "cinema.s3.desc": "毫秒级返回带出处的真实接口定义",
+          "hl.eyebrow": "为什么选择 api-forge",
+          "hl.title": "去掉沉重基础设施，只留纯粹的研发提效。",
+          "hl.c1.title": "单机秒级运行",
+          "hl.c1.body": "无需 Docker Compose 或云端向量库。基于 Node 22 原生 SQLite + FTS5，接口资产全程留在本地磁盘。",
+          "hl.c1.foot": "离线可用 · 0 外置服务依赖",
+          "hl.c2.title": "上线前自动把关",
+          "hl.c2.body": "直接基于接口契约生成确定性 Mock 与冒烟测试，通过标准退出码在流水线精准拦截坏改动。",
+          "hl.c2.foot": "CI/CD 原生 · 确定性退出码",
+          "hl.c3.title": "原生对接 Agent 与知识库",
+          "hl.c3.body": "一键暴露 11 个 MCP v2 工具并内置 Dify 标准检索接口，让大模型读懂真实业务接口而不再瞎猜。",
+          "hl.c3.foot": "MCP v2 · 兼容 Dify /retrieval",
+          "m.c1": "条开箱即用 CLI 命令",
+          "m.c2": "个内置 MCP v2 工具",
+          "m.c3": "Docker 或外置数据库依赖",
+          "m.c4": "组全链路自动化测试",
+          "cta.title": "一分钟在本地编译你的第一份接口文档。",
+          "cta.subtitle": "前往 GitHub Releases 下载最新版本，在交互演练台试跑 16 条命令，或查阅完整技术规格文档。",
+          "cta.download": "前往 GitHub Releases 下载",
+          "cta.playground": "进入交互演练台 →",
+          "pg.title": "在线演练全部 16 条 api-forge 命令。",
+          "pg.subtitle": "自由切换 Linux / macOS / Windows 仿真终端，组合输出格式与全局参数，或直接手动输入命令执行。",
+          "pg.platform": "平台仿真",
+          "pg.cmdTitle": "可执行命令与参数",
+          "sp.title": "技术规格与工程参考",
+          "sp.subtitle": "完整收录 4 大生产集成契约、5 阶段零 Docker 编译管线、16 条 CLI 命令、0–9 标准退出码、11 个 MCP v2 工具与 12 个源码模块。",
+          "sp.s1": "4 大生产集成场景",
+          "sp.s2": "5 阶段离线编译管线（零 Docker）",
+          "sp.s3": "标准退出码契约（0–9）",
+          "sp.s4": "11 个内置 MCP 工具",
+          "sp.s5": "16 条 CLI 命令全量参考",
+          "footer.tagline": "本地优先的接口编译器：将接口文档与源码一键转化为可验证的知识库、Mock、质量门禁与 MCP 工具，零 Docker 依赖。",
+          "footer.colProduct": "产品",
+          "footer.colDev": "开发者",
+          "footer.colOss": "开源项目",
+          "footer.overview": "产品首页",
+          "footer.playground": "交互演练台",
+          "footer.docs": "完整文档 (README) ↗",
+          "footer.download": "下载 Releases ↗",
+          "footer.contracts": "集成契约",
+          "footer.exitCodes": "退出码 (0–9)",
+          "footer.mcpTools": "MCP v2 工具 (11)",
+          "footer.cliRef": "交互式命令参考"
+        }
+      };
+
+      let currentLang = "en";
+      try {
+        const saved = localStorage.getItem("apiforge_lang");
+        if (saved === "en" || saved === "zh") currentLang = saved;
+      } catch (e) {}
+
+      function applyLanguage(lang) {
+        currentLang = lang === "zh" ? "zh" : "en";
+        document.documentElement.lang = currentLang === "zh" ? "zh-CN" : "en";
+        try { localStorage.setItem("apiforge_lang", currentLang); } catch (e) {}
+        const dict = I18N[currentLang];
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const key = el.getAttribute("data-i18n");
+          if (dict[key]) el.innerHTML = dict[key];
+        });
+        const toggleBtn = document.getElementById("langToggleBtn");
+        if (toggleBtn) toggleBtn.textContent = currentLang === "en" ? "EN / 中" : "中 / EN";
+        document.querySelectorAll(".lang-foot-btn").forEach((b) => {
+          const on = b.getAttribute("data-set-lang") === currentLang;
+          b.className = "lang-foot-btn " + (on ? "text-white font-medium" : "hover:text-white");
+        });
+        if (window.__syncCinemaLabels) window.__syncCinemaLabels();
+      }
+
+      // =========================================================================
+      // 3. LIVE GITHUB STAR COUNT (Public API, Graceful Fallback, Zero Fake Data)
+      // =========================================================================
+      function fetchGitHubStars() {
+        const el = document.getElementById("ghStarCount");
+        if (!el || !window.fetch) return;
+        fetch("https://api.github.com/repos/viggo-pod/api-forge", { headers: { Accept: "application/vnd.github+json" } })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            if (data && typeof data.stargazers_count === "number") {
+              const n = data.stargazers_count;
+              el.textContent = n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(n);
+            }
+          })
+          .catch(() => {});
+      }
+
+      // =========================================================================
+      // 4. SHARED HELPERS & TOAST
+      // =========================================================================
+      const toastEl = document.getElementById("toastEl");
+      let toastTimer = null;
+      function showToast(msg) {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.classList.remove("opacity-0", "translate-y-3");
+        toastEl.classList.add("opacity-100", "translate-y-0");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.add("opacity-0", "translate-y-3");
+          toastEl.classList.remove("opacity-100", "translate-y-0");
+        }, 2000);
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(I18N[currentLang]["common.copied"])).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+      function fallbackCopy(text) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); showToast(I18N[currentLang]["common.copied"]); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      // =========================================================================
+      // 5. REUSABLE XTERM.JS TERMINAL CONTROLLER (OS Switch Clears, Ctrl+L, 2.5x)
+      // =========================================================================
+      function createTerminalController(opts) {
+        const mountEl = document.getElementById(opts.mountId);
+        if (!mountEl) return null;
+
+        const ctrl = {
+          os: "linux",
+          scene: "cli",
+          format: "text",
+          dryRun: false,
+          workdir: false,
+          speedMult: 2.5,
+          runToken: 0,
+          timers: [],
+          xterm: null,
+          fitAddon: null,
+          fallbackPre: null
+        };
+
+        const cfg = OS_THEMES[ctrl.os];
+        if (window.Terminal) {
+          ctrl.xterm = new window.Terminal({
+            fontFamily: '"JetBrains Mono", "Cascadia Code", "SF Mono", ui-monospace, monospace',
+            fontSize: 12.5,
+            lineHeight: 1.48,
+            cursorBlink: true,
+            cursorStyle: cfg.cursorStyle,
+            convertEol: true,
+            scrollback: 1000,
+            theme: cfg.theme
+          });
+          if (window.FitAddon && window.FitAddon.FitAddon) {
+            ctrl.fitAddon = new window.FitAddon.FitAddon();
+            ctrl.xterm.loadAddon(ctrl.fitAddon);
+          }
+          ctrl.xterm.open(mountEl);
+          setTimeout(() => { try { if (ctrl.fitAddon) ctrl.fitAddon.fit(); } catch (e) {} }, 60);
+          window.addEventListener("resize", () => { try { if (ctrl.fitAddon) ctrl.fitAddon.fit(); } catch (e) {} });
+        } else {
+          ctrl.fallbackPre = document.createElement("pre");
+          ctrl.fallbackPre.className = "font-mono-code h-full overflow-y-auto p-4 text-xs leading-relaxed text-[#e4e4e0] whitespace-pre-wrap";
+          mountEl.appendChild(ctrl.fallbackPre);
+        }
+
+        ctrl.clearTimers = () => {
+          ctrl.timers.forEach((id) => clearTimeout(id));
+          ctrl.timers = [];
+        };
+        ctrl.sleep = (ms, token) => new Promise((resolve) => {
+          const scaled = Math.max(8, Math.round(ms / ctrl.speedMult));
+          const id = setTimeout(() => resolve(token === ctrl.runToken), scaled);
+          ctrl.timers.push(id);
+        });
+        ctrl.write = (str) => {
+          if (ctrl.xterm) {
+            ctrl.xterm.write(str);
+          } else if (ctrl.fallbackPre) {
+            const clean = str.replace(/\x1b\[[0-9;]*[a-zA-Z]/g, "");
+            if (clean.startsWith("\r")) {
+              const rest = clean.slice(1);
+              const idx = ctrl.fallbackPre.textContent.lastIndexOf("\n");
+              ctrl.fallbackPre.textContent = (idx >= 0 ? ctrl.fallbackPre.textContent.slice(0, idx + 1) : "") + rest;
+            } else {
+              ctrl.fallbackPre.textContent += clean.replace(/\r\n/g, "\n");
+            }
+            ctrl.fallbackPre.scrollTop = ctrl.fallbackPre.scrollHeight;
+          }
+        };
+        ctrl.writeln = (str) => ctrl.write(str + "\r\n");
+        ctrl.clear = () => {
+          if (ctrl.xterm) ctrl.xterm.reset();
+          else if (ctrl.fallbackPre) ctrl.fallbackPre.textContent = "";
+        };
+        ctrl.promptAnsi = () => {
+          if (ctrl.os === "windows") return A.cyan + "PS C:\\Users\\dev\\api-forge>" + A.reset + " ";
+          if (ctrl.os === "macos") return A.green + "dev@macbook" + A.reset + " " + A.cyan + "~/api-forge" + A.reset + " % ";
+          return A.green + "dev@forge" + A.reset + ":" + A.cyan + "~/workspace/api-forge" + A.reset + "$ ";
+        };
+        ctrl.formatPaths = (str) => (ctrl.os === "windows" ? str.replace(/\.\/([a-zA-Z0-9_./-]+)/g, (m, p) => ".\\" + p.replace(/\//g, "\\")) : str);
+
+        ctrl.setOs = (os) => {
+          ctrl.os = os;
+          document.body.setAttribute("data-os", os);
+          const themeCfg = OS_THEMES[os];
+          if (ctrl.xterm) {
+            ctrl.xterm.options.theme = themeCfg.theme;
+            ctrl.xterm.options.cursorStyle = themeCfg.cursorStyle;
+            setTimeout(() => { try { if (ctrl.fitAddon) ctrl.fitAddon.fit(); } catch (e) {} }, 30);
+          }
+          if (opts.promptLabelId) {
+            const pEl = document.getElementById(opts.promptLabelId);
+            if (pEl) pEl.textContent = themeCfg.promptLabel;
+          }
+          ctrl.runToken += 1;
+          ctrl.clearTimers();
+          ctrl.clear();
+          ctrl.writeln(A.dim + "# Switched terminal platform to " + os.toUpperCase() + " (screen cleared)" + A.reset);
+          ctrl.write(ctrl.promptAnsi());
+          if (opts.statusId) {
+            const sEl = document.getElementById(opts.statusId);
+            if (sEl) sEl.textContent = "CLEARED · 2.5x";
+          }
+        };
+
+        ctrl.runAnimated = async (fullCmd, stages, outLines, exitCode, label) => {
+          ctrl.runToken += 1;
+          ctrl.clearTimers();
+          const token = ctrl.runToken;
+          ctrl.write("^L");
+          if (!(await ctrl.sleep(85, token))) return;
+          ctrl.clear();
+
+          if (opts.statusId) {
+            const sEl = document.getElementById(opts.statusId);
+            if (sEl) sEl.textContent = "RUNNING · 2.5x";
+          }
+          if (opts.stderrId) {
+            const eEl = document.getElementById(opts.stderrId);
+            if (eEl) eEl.textContent = "exec: " + label;
+          }
+
+          ctrl.write(ctrl.promptAnsi());
+          for (let i = 0; i < fullCmd.length; i++) {
+            ctrl.write(fullCmd[i]);
+            if (!(await ctrl.sleep(14 + Math.random() * 14, token))) return;
+          }
+          ctrl.writeln("");
+
+          const t0 = performance.now();
+          const frames = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+          for (let s = 0; s < stages.length; s++) {
+            const st = stages[s];
+            const ticks = Math.max(3, Math.round((st.delay || 240) / 80));
+            for (let t = 0; t < ticks; t++) {
+              const pct = Math.min(100, Math.round(((t + 1) / ticks) * 100));
+              const filled = Math.round(pct / 10);
+              const bar = "█".repeat(filled) + "░".repeat(10 - filled);
+              ctrl.write("\r\x1b[2K" + A.purple + frames[(s * 3 + t) % frames.length] + A.reset + " " + A.dim + st.label + " [" + bar + "] " + pct + "%" + A.reset);
+              if (!(await ctrl.sleep(60, token))) return;
+            }
+          }
+          ctrl.write("\r\x1b[2K");
+
+          for (let i = 0; i < outLines.length; i++) {
+            ctrl.writeln(outLines[i]);
+            if (!(await ctrl.sleep(20, token))) return;
+          }
+
+          const ms = Math.round(performance.now() - t0);
+          const col = exitCode === 0 ? A.green : (exitCode === 6 ? A.amber : A.red);
+          ctrl.writeln("");
+          ctrl.writeln(col + "✓ exit code " + exitCode + A.reset + A.dim + " · " + ms + "ms · " + ctrl.os + A.reset);
+          ctrl.write(ctrl.promptAnsi());
+
+          if (opts.statusId) {
+            const sEl = document.getElementById(opts.statusId);
+            if (sEl) sEl.textContent = "EXIT " + exitCode + " · 2.5x";
+          }
+          if (opts.wireBadgeId) {
+            const wEl = document.getElementById(opts.wireBadgeId);
+            if (wEl) wEl.textContent = "exit " + exitCode + " (" + ms + "ms)";
+          }
+          if (opts.stderrId) {
+            const eEl = document.getElementById(opts.stderrId);
+            if (eEl) eEl.textContent = "done -> exit=" + exitCode + " (" + ms + "ms)";
+          }
+        };
+
+        ctrl.runScenario = (sceneKey, fallbackCmdObj) => {
+          ctrl.scene = sceneKey;
+          const sc = HERO_SCENARIOS[sceneKey];
+          if (!sc) return;
+          if (sceneKey === "cli") {
+            const c = fallbackCmdObj || CLI_COMMANDS[3] || CLI_COMMANDS[0];
+            ctrl.runCommandObj(c, "");
+            return;
+          }
+          if (sc.customRun) {
+            const raw = (ctrl.os === "windows" && sc.customRun.winCommand) ? sc.customRun.winCommand : sc.customRun.command;
+            ctrl.runAnimated(ctrl.formatPaths(raw), sc.customRun.stages, sc.customRun.lines, sc.customRun.exitCode, sc.label);
+          }
+        };
+
+        ctrl.runCommandObj = (cmdObj, flagSample) => {
+          let base = "api-forge " + cmdObj.cmd;
+          const args = (flagSample !== undefined && flagSample !== "") ? flagSample : cmdObj.defaultArgs;
+          if (args) base += " " + args;
+          if (ctrl.workdir && !base.includes("--workdir")) base += " --workdir ./workspace";
+          if (ctrl.dryRun && !base.includes("--dry-run")) base += " --dry-run";
+          if (ctrl.format === "json" && !base.includes("--json")) base += " --json";
+          if (ctrl.format === "ndjson" && !base.includes("--ndjson")) base += " --ndjson";
+          const fullCmd = ctrl.formatPaths(base);
+
+          let outLines;
+          if (ctrl.dryRun) {
+            outLines = [
+              A.amber + "[DRY-RUN] Validated plan (0 files written)" + A.reset,
+              A.dim + "  argv: " + fullCmd + A.reset,
+              A.green + "  ✓ sandbox check passed · exit 0" + A.reset
+            ];
+          } else if (ctrl.format === "json") {
+            outLines = JSON.stringify(cmdObj.outputJson || { ok: true, command: cmdObj.cmd }, null, 2).split("\n").map((l) => A.cyan + l + A.reset);
+          } else if (ctrl.format === "ndjson") {
+            outLines = [
+              A.dim + JSON.stringify({ event: "start", command: cmdObj.cmd, os: ctrl.os }) + A.reset,
+              A.cyan + JSON.stringify({ event: "result", ...(cmdObj.outputJson || { ok: true }) }) + A.reset
+            ];
+          } else {
+            outLines = cmdObj.outputAnsi || [A.green + "✓ Done." + A.reset];
+          }
+          const stages = ctrl.dryRun ? [{ label: "Validating flags (dry-run)...", delay: 180 }] : (cmdObj.stages || [{ label: "Running...", delay: 240 }]);
+          ctrl.runAnimated(fullCmd, stages, outLines, ctrl.dryRun ? 0 : (cmdObj.exitCode || 0), cmdObj.cmd);
+        };
+
+        return ctrl;
+      }
+
+      // =========================================================================
+      // 6. BIOME-STYLE PURE-PLAYBACK 3D INFINITE CANVAS CINEMA PLAYER
+      //    Three.js + Custom GLSL + GSAP | Click Play -> Play Once -> Pause
+      // =========================================================================
+      function initPurePlayback3DCinema() {
+        const frame = document.getElementById("cinemaPlayerFrame");
+        const canvas = document.getElementById("threeCinemaCanvas");
+        const overlay = document.getElementById("cinemaPlayOverlay");
+        const playBtn = document.getElementById("cinemaPlayBtn");
+        const playIcon = document.getElementById("cinemaPlayIcon");
+        const overlayLabel = document.getElementById("cinemaOverlayLabel");
+        const progressBar = document.getElementById("cinemaProgressBar");
+
+        if (!frame || !canvas || !window.THREE) return;
+
+        // 4 Dedicated Workflow Cinema Scripts (Single-play, non-looping)
+        const WORKFLOWS = [
+          {
+            id: 0,
+            enLabel: "01 Local CLI Ingest",
+            zhLabel: "01 本地文档编译",
+            header: "api-forge ingest — local SQLite + FTS5 compiler",
+            badge: "LOCAL CLI",
+            steps: [
+              { t: 0.0, uvX: 0.50, uvY: 0.50, zoom: 1.00, camX: 0.00, camY: 0.00, rotX: 0.04, rotY: -0.05 },
+              { t: 1.4, uvX: 0.24, uvY: 0.64, zoom: 1.72, camX: -0.88, camY: 0.28, rotX: -0.09, rotY: 0.21, click: true },
+              { t: 3.8, uvX: 0.68, uvY: 0.56, zoom: 1.66, camX: 0.58, camY: 0.10, rotX: -0.04, rotY: -0.18, click: true },
+              { t: 6.0, uvX: 0.50, uvY: 0.50, zoom: 1.00, camX: 0.00, camY: 0.00, rotX: 0.04, rotY: -0.05 }
+            ],
+            cards: [
+              { title: "01 · Source Specs", status: "PARSED", accent: "#bc9bff", lines: ["payments-v2.yaml (24 endpoints)", "orders-routes.ts (AST scanned)", "billing-errors.md (18 error codes)"] },
+              { title: "02 · SQLite FTS5 Index", status: "186 CHUNKS", accent: "#6ee7b7", lines: ["Driver: Node 22 node:sqlite", "Deduplication: sha256 verified", "Zero Docker · 42ms local sync"] },
+              { title: "03 · Generated Artifacts", status: "EXIT 0", accent: "#f4f4f4", lines: ["./assets/SKILL.md", "./assets/mcp-server.json", "./out/preview.html (zero-CDN)"] }
+            ]
+          },
+          {
+            id: 1,
+            enLabel: "02 CI/CD Quality Gate",
+            zhLabel: "02 CI/CD 质量门禁",
+            header: "api-forge gen-eval --run-smoke — CI/CD release gate",
+            badge: "GATE CHECK",
+            steps: [
+              { t: 0.0, uvX: 0.50, uvY: 0.50, zoom: 1.00, camX: 0.00, camY: 0.00, rotX: 0.04, rotY: -0.05 },
+              { t: 1.4, uvX: 0.26, uvY: 0.58, zoom: 1.70, camX: -0.82, camY: 0.16, rotX: -0.08, rotY: 0.22, click: true },
+              { t: 3.9, uvX: 0.76, uvY: 0.62, zoom: 1.78, camX: 0.90, camY: 0.22, rotX: -0.10, rotY: -0.23, click: true },
+              { t: 6.2, uvX: 0.50, uvY: 0.50, zoom: 1.00, camX: 0.00, camY: 0.00, rotX: 0.04, rotY: -0.05 }
+            ],
+            cards: [
+              { title: "01 · PR Diff Scan", status: "BREAKING", accent: "#fcd34d", lines: ["POST /v1/refunds missing idempotency_key", "Schema drift detected vs baseline", "Triggered gate rule: strict-parity"] },
+              { title: "02 · Smoke &amp; Parity", status: "BLOCKED", accent: "#fca5a5", lines: ["Mock smoke: 23/24 passed (1 failed)", "Skill <-> MCP parity: 100%", "Deterministic exit code: 6 (GATE_BLOCKED)"] },
+              { title: "03 · Auto-Fix Summary", status: "JSON REPORT", accent: "#6ee7b7", lines: ["Structured NDJSON emitted for CI", "Exact line &amp; field pinned in PR", "Zero silent API regressions"] }
+            ]
+          },
+          {
+            id: 2,
+            enLabel: "03 Harness MCP Tools",
+            zhLabel: "03 AI 助手 MCP 工具",
+            header: "api-forge mcp --transport stdio — 11 native agent tools",
+            badge: "MCP v2",
+            steps: [
+              { t: 0.0, uvX: 0.50, uvY: 0.50, zoom: 1.00, camX: 0.00, camY: 0.00, rotX: 0.04, rotY: -0.05 },
+              { t: 1.4, uvX: 0.50, uvY: 0.62, zoom: 1.68, camX: 0.02, camY: 0.24, rotX: -0.12, rotY: 0.04, click: true },
+              { t: 3.8, uvX: 0.76, uvY: 0.34, zoom: 1.76, camX: 0.86, camY: -0.34, rotX: 0.12, rotY: -0.22, click: true },
+              { t: 6.2, uvX: 0.50, uvY: 0.50, zoom: 1.00, camX: 0.00, camY: 0.00, rotX: 0.04, rotY: -0.05 }
+            ],
+            cards: [
+              { title: "01 · Agent Client", status: "CONNECTED", accent: "#bc9bff", lines: ["Claude Code / Cursor / Codex", "Transport: stdio | http | sse", "Port: 127.0.0.1:3800"] },
+              { title: "02 · Tool Invocation", status: "JSON-RPC", accent: "#6ee7b7", lines: ["call: apiforge_kb_query", "args: { query: 'refund timeout' }", "call: apiforge_gen_mock (18ms)"] },
+              { title: "03 · Grounded Output", status: "VERIFIED", accent: "#f4f4f4", lines: ["11 built-in tools registered", "Mode: individual | dynamic", "Zero hallucinated parameters"] }
+            ]
+          },
+          {
+            id: 3,
+            enLabel: "04 RAG / Dify Retrieval",
+            zhLabel: "04 知识库检索接口",
+            header: "api-forge kb serve-dify — POST /retrieval (127.0.0.1:3810)",
+            badge: "RAG API",
+            steps: [
+              { t: 0.0, uvX: 0.50, uvY: 0.50, zoom: 1.00, camX: 0.00, camY: 0.00, rotX: 0.04, rotY: -0.05 },
+              { t: 1.4, uvX: 0.25, uvY: 0.42, zoom: 1.70, camX: -0.84, camY: -0.18, rotX: 0.08, rotY: 0.22, click: true },
+              { t: 3.8, uvX: 0.74, uvY: 0.44, zoom: 1.76, camX: 0.84, camY: -0.14, rotX: 0.06, rotY: -0.22, click: true },
+              { t: 6.2, uvX: 0.50, uvY: 0.50, zoom: 1.00, camX: 0.00, camY: 0.00, rotX: 0.04, rotY: -0.05 }
+            ],
+            cards: [
+              { title: "01 · External KB Request", status: "POST /retrieval", accent: "#bc9bff", lines: ["Authorization: Bearer <token>", "query: 'refund idempotency rules'", "top_k: 3 · score_threshold: 0.65"] },
+              { title: "02 · FTS5 + Hybrid Rank", status: "31ms", accent: "#6ee7b7", lines: ["Scanned 186 indexed chunks", "Top-1 score: 0.942 (exact match)", "Source citation attached"] },
+              { title: "03 · JSON Response", status: "200 OK", accent: "#f4f4f4", lines: ["records[0].title: POST /v1/refunds", "records[0].score: 0.942", "Ready for Dify / LangGraph"] }
+            ]
+          }
+        ];
+
+        const uiCanvas = document.createElement("canvas");
+        uiCanvas.width = 1440;
+        uiCanvas.height = 810;
+        const ctx = uiCanvas.getContext("2d");
+
+        function rr(c, x, y, w, h, r) {
+          c.beginPath();
+          c.moveTo(x + r, y);
+          c.arcTo(x + w, y, x + w, y + h, r);
+          c.arcTo(x + w, y + h, x, y + h, r);
+          c.arcTo(x, y + h, x, y, r);
+          c.arcTo(x, y, x + w, y, r);
+          c.closePath();
+        }
+
+        function paintWorkflowPoster(wf, playProgress) {
+          const W = uiCanvas.width, H = uiCanvas.height;
+          ctx.fillStyle = "#090909";
+          ctx.fillRect(0, 0, W, H);
+
+          // Window chrome
+          ctx.fillStyle = "#121211";
+          ctx.fillRect(0, 0, W, 56);
+          ctx.strokeStyle = "#262624";
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(0, 56); ctx.lineTo(W, 56); ctx.stroke();
+          ["#ff5f56", "#ffbd2e", "#27c93f"].forEach((col, i) => {
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.arc(30 + i * 22, 28, 6, 0, Math.PI * 2); ctx.fill();
+          });
+          ctx.fillStyle = "#e4e4e0";
+          ctx.font = "600 16px JetBrains Mono, monospace";
+          ctx.fillText(wf.header, 114, 34);
+
+          ctx.fillStyle = "#bc9bff";
+          ctx.font = "600 13px JetBrains Mono, monospace";
+          const bw = ctx.measureText(wf.badge).width;
+          ctx.fillText(wf.badge, W - bw - 32, 34);
+
+          // 3 Large Editorial Workflow Cards inside the 3D Screen
+          const cardW = 430;
+          const gap = 30;
+          const startX = 45;
+          const cardY = 104;
+          const cardH = 440;
+
+          wf.cards.forEach((card, i) => {
+            const cx = startX + i * (cardW + gap);
+            const isLit = playProgress > (i * 0.25) && playProgress < 0.96;
+            rr(ctx, cx, cardY, cardW, cardH, 16);
+            ctx.fillStyle = isLit ? "#151513" : "#10100f";
+            ctx.fill();
+            ctx.strokeStyle = isLit ? card.accent : "#262624";
+            ctx.lineWidth = isLit ? 2.4 : 1.5;
+            ctx.stroke();
+
+            ctx.fillStyle = "#f4f4f4";
+            ctx.font = "600 20px Inter, PingFang SC, sans-serif";
+            ctx.fillText(card.title, cx + 26, cardY + 46);
+
+            ctx.fillStyle = card.accent;
+            ctx.font = "600 13px JetBrains Mono, monospace";
+            ctx.fillText(card.status, cx + 26, cardY + 76);
+
+            ctx.strokeStyle = "#222220";
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(cx + 24, cardY + 96); ctx.lineTo(cx + cardW - 24, cardY + 96); ctx.stroke();
+
+            card.lines.forEach((ln, li) => {
+              const ly = cardY + 148 + li * 74;
+              rr(ctx, cx + 24, ly - 32, cardW - 48, 54, 10);
+              ctx.fillStyle = "#0b0b0a";
+              ctx.fill();
+              ctx.strokeStyle = "#21211f";
+              ctx.lineWidth = 1;
+              ctx.stroke();
+
+              ctx.fillStyle = li === 0 ? "#ffffff" : "#b8b8b2";
+              ctx.font = "500 14px JetBrains Mono, monospace";
+              ctx.fillText(ln.replace(/&amp;/g, "&"), cx + 40, ly);
+            });
+          });
+
+          // Bottom Timeline Telemetry Strip inside screen
+          rr(ctx, 45, 586, 1350, 174, 16);
+          ctx.fillStyle = "#0f0f0e";
+          ctx.fill();
+          ctx.strokeStyle = "#242422";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.fillStyle = "#8a8a85";
+          ctx.font = "500 13px JetBrains Mono, monospace";
+          ctx.fillText("EXECUTION STREAM · DETERMINISTIC LOCAL ENGINE", 72, 626);
+
+          rr(ctx, 72, 650, 1296, 12, 6);
+          ctx.fillStyle = "#1c1c1a";
+          ctx.fill();
+          const fillW = Math.max(40, Math.round(1296 * Math.min(1, Math.max(0.08, playProgress))));
+          rr(ctx, 72, 650, fillW, 12, 6);
+          ctx.fillStyle = "#bc9bff";
+          ctx.fill();
+
+          ctx.fillStyle = "#d4d4d0";
+          ctx.font = "500 15px JetBrains Mono, monospace";
+          const statusMsg = playProgress >= 0.99
+            ? "✓ Workflow completed cleanly · paused on final frame"
+            : (playProgress > 0.02 ? "▸ Executing choreography · camera tracking active focus..." : "● Ready · press play to watch this workflow");
+          ctx.fillText(statusMsg, 72, 712);
+        }
+
+        let currentSceneIdx = 0;
+        let isPlaying = false;
+        let hasFinished = false;
+        let activeTimeline = null;
+        let rippleStart = -10;
+
+        paintWorkflowPoster(WORKFLOWS[0], 0);
+        const screenTex = new THREE.CanvasTexture(uiCanvas);
+        screenTex.minFilter = THREE.LinearFilter;
+        screenTex.magFilter = THREE.LinearFilter;
+
+        const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setClearColor(0x050505, 1);
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(35, 16 / 9, 0.1, 100);
+        camera.position.set(0, 0, 5.2);
+
+        // Infinite Canvas Dot-Grid GLSL Shader
+        const bgUniforms = {
+          uPan: { value: new THREE.Vector2(0, 0) },
+          uZoom: { value: 1.0 },
+          uPointer: { value: new THREE.Vector2(0.5, 0.5) }
+        };
+        const bgMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(18, 11),
+          new THREE.ShaderMaterial({
+            uniforms: bgUniforms,
+            depthWrite: false,
+            vertexShader: "varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
+            fragmentShader: `
+              uniform vec2 uPan; uniform float uZoom; uniform vec2 uPointer; varying vec2 vUv;
+              void main() {
+                vec2 uv = (vUv - 0.5) * vec2(18.0, 10.5) / max(0.85, uZoom * 0.74) + uPan * 1.4;
+                vec2 gv = fract(uv) - 0.5;
+                float dotMask = smoothstep(0.06, 0.024, length(gv));
+                float spot = smoothstep(0.5, 0.0, distance(vUv, uPointer));
+                vec3 col = vec3(0.022, 0.022, 0.024);
+                col += dotMask * mix(vec3(0.16), vec3(0.737, 0.608, 1.0), spot * 0.65) * 0.55;
+                col += vec3(0.737, 0.608, 1.0) * spot * 0.05;
+                col *= mix(0.35, 1.0, smoothstep(0.95, 0.25, distance(vUv, vec2(0.5))));
+                gl_FragColor = vec4(col, 1.0);
+              }
+            `
+          })
+        );
+        bgMesh.position.z = -1.6;
+        scene.add(bgMesh);
+
+        // 2D-in-3D Floating Screen Card GLSL Shader
+        const cardUniforms = {
+          uTex: { value: screenTex },
+          uCursorUv: { value: new THREE.Vector2(0.5, 0.5) },
+          uFocusUv: { value: new THREE.Vector2(0.5, 0.5) },
+          uZoom: { value: 1.0 },
+          uTilt: { value: new THREE.Vector2(0, 0) },
+          uRipplePos: { value: new THREE.Vector2(0.5, 0.5) },
+          uRippleAge: { value: 10.0 },
+          uShowCursor: { value: 0.0 }
+        };
+        const cardGroup = new THREE.Group();
+        const cardMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(4.64, 2.61, 1, 1),
+          new THREE.ShaderMaterial({
+            uniforms: cardUniforms,
+            transparent: true,
+            vertexShader: "varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
+            fragmentShader: `
+              uniform sampler2D uTex; uniform vec2 uCursorUv; uniform vec2 uFocusUv;
+              uniform float uZoom; uniform vec2 uTilt; uniform vec2 uRipplePos;
+              uniform float uRippleAge; uniform float uShowCursor; varying vec2 vUv;
+              float rBox(vec2 p, vec2 b, float r){ vec2 q=abs(p)-b+vec2(r); return min(max(q.x,q.y),0.0)+length(max(q,0.0))-r; }
+              void main() {
+                vec2 p = (vUv - 0.5) * vec2(1.777, 1.0);
+                float d = rBox(p, vec2(0.884, 0.496), 0.036);
+                float alpha = 1.0 - smoothstep(-0.002, 0.003, d);
+                if (alpha < 0.01) discard;
+                float zAmt = clamp((uZoom - 1.0) / 0.8, 0.0, 1.0);
+                vec2 ch = (vUv - uFocusUv) * 0.002 * zAmt;
+                vec3 col = vec3(texture2D(uTex, vUv + ch).r, texture2D(uTex, vUv).g, texture2D(uTex, vUv - ch).b);
+                col *= mix(1.0, smoothstep(0.95, 0.22, distance(vUv, uFocusUv)) * 0.30 + 0.74, zAmt);
+                float sheen = pow(max(0.0, 1.0 - distance(vUv, vec2(0.5) - uTilt * 1.5)), 3.2);
+                col += vec3(0.86, 0.86, 0.92) * sheen * 0.055;
+                if (uShowCursor > 0.01) {
+                  float cd = distance((vUv - uCursorUv) * vec2(1.777, 1.0), vec2(0.0));
+                  col += vec3(0.737, 0.608, 1.0) * smoothstep(0.055, 0.0, cd) * 0.28 * uShowCursor;
+                  col = mix(col, vec3(1.0), smoothstep(0.013, 0.007, cd) * uShowCursor);
+                }
+                if (uRippleAge < 1.1) {
+                  float rd = distance((vUv - uRipplePos) * vec2(1.777, 1.0), vec2(0.0));
+                  float ring = smoothstep(0.014, 0.0, abs(rd - uRippleAge * 0.22)) * (1.0 - uRippleAge / 1.1);
+                  col += vec3(0.737, 0.608, 1.0) * ring * 0.85;
+                }
+                float rim = smoothstep(-0.007, -0.001, d) * alpha;
+                vec3 rimCol = mix(vec3(0.28), vec3(0.737, 0.608, 1.0), clamp(length(uTilt) * 2.0 + zAmt * 0.35, 0.0, 1.0));
+                col = mix(col, rimCol, rim * 0.85);
+                gl_FragColor = vec4(col, alpha);
+              }
+            `
+          })
+        );
+        cardGroup.add(cardMesh);
+        scene.add(cardGroup);
+
+        const rig = { zoom: 1.0, camX: 0, camY: 0, rotX: 0.04, rotY: -0.05, curX: 0.5, curY: 0.5, focusX: 0.5, focusY: 0.5, prog: 0 };
+
+        function updateOverlayLabel() {
+          const wf = WORKFLOWS[currentSceneIdx];
+          const title = currentLang === "zh" ? wf.zhLabel : wf.enLabel;
+          const verb = hasFinished
+            ? (currentLang === "zh" ? "重播 · " : "Replay · ")
+            : (currentLang === "zh" ? "播放 · " : "Play · ");
+          overlayLabel.textContent = verb + title;
+          if (hasFinished) {
+            playIcon.innerHTML = '<path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-4.9 6H5.02A7 7 0 1 0 12 5Z"/>';
+            playIcon.classList.remove("ml-1");
+          } else {
+            playIcon.innerHTML = '<path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11.02-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z"/>';
+            playIcon.classList.add("ml-1");
+          }
+        }
+        window.__syncCinemaLabels = updateOverlayLabel;
+
+        function loadWorkflowScene(idx) {
+          if (activeTimeline) { activeTimeline.kill(); activeTimeline = null; }
+          currentSceneIdx = idx;
+          isPlaying = false;
+          hasFinished = false;
+          const wf = WORKFLOWS[idx];
+          const s0 = wf.steps[0];
+          Object.assign(rig, { zoom: s0.zoom, camX: s0.camX, camY: s0.camY, rotX: s0.rotX, rotY: s0.rotY, curX: s0.uvX, curY: s0.uvY, focusX: s0.uvX, focusY: s0.uvY, prog: 0 });
+          cardUniforms.uShowCursor.value = 0.0;
+          progressBar.style.width = "0%";
+          paintWorkflowPoster(wf, 0);
+          screenTex.needsUpdate = true;
+
+          document.querySelectorAll("[data-cinema-scene]").forEach((b) => {
+            b.classList.toggle("active", Number(b.getAttribute("data-cinema-scene")) === idx);
+          });
+          overlay.classList.remove("opacity-0", "pointer-events-none");
+          updateOverlayLabel();
+        }
+
+        function playCurrentWorkflowOnce() {
+          if (isPlaying) return;
+          if (activeTimeline) { activeTimeline.kill(); activeTimeline = null; }
+          const wf = WORKFLOWS[currentSceneIdx];
+          isPlaying = true;
+          hasFinished = false;
+          rig.prog = 0;
+          progressBar.style.width = "0%";
+          overlay.classList.add("opacity-0", "pointer-events-none");
+          cardUniforms.uShowCursor.value = 1.0;
+
+          if (!window.gsap) {
+            isPlaying = false;
+            hasFinished = true;
+            overlay.classList.remove("opacity-0", "pointer-events-none");
+            updateOverlayLabel();
+            return;
+          }
+
+          const tl = gsap.timeline({
+            onUpdate: () => {
+              const p = tl.progress();
+              rig.prog = p;
+              progressBar.style.width = (p * 100).toFixed(1) + "%";
+              paintWorkflowPoster(wf, p);
+              screenTex.needsUpdate = true;
+            },
+            onComplete: () => {
+              isPlaying = false;
+              hasFinished = true;
+              cardUniforms.uShowCursor.value = 0.0;
+              paintWorkflowPoster(wf, 1.0);
+              screenTex.needsUpdate = true;
+              progressBar.style.width = "100%";
+              overlay.classList.remove("opacity-0", "pointer-events-none");
+              updateOverlayLabel();
+            }
+          });
+
+          for (let i = 1; i < wf.steps.length; i++) {
+            const prev = wf.steps[i - 1];
+            const st = wf.steps[i];
+            const dur = Math.max(0.8, st.t - prev.t);
+            tl.to(rig, {
+              curX: st.uvX,
+              curY: st.uvY,
+              focusX: st.uvX,
+              focusY: st.uvY,
+              zoom: st.zoom,
+              camX: st.camX,
+              camY: st.camY,
+              rotX: st.rotX,
+              rotY: st.rotY,
+              duration: dur,
+              ease: "power3.inOut",
+              onComplete: () => {
+                if (st.click) {
+                  cardUniforms.uRipplePos.value.set(st.uvX, st.uvY);
+                  rippleStart = performance.now() * 0.001;
+                }
+              }
+            });
+            if (st.click) {
+              tl.to(rig, { duration: 0.75 }); // Brief readable hold on zoomed focal point
+            }
+          }
+          activeTimeline = tl;
+        }
+
+        playBtn.addEventListener("click", playCurrentWorkflowOnce);
+        document.querySelectorAll("[data-cinema-scene]").forEach((btn) => {
+          btn.addEventListener("click", () => loadWorkflowScene(Number(btn.getAttribute("data-cinema-scene"))));
+        });
+
+        function resizeCinema() {
+          const w = frame.clientWidth || 960;
+          const h = frame.clientHeight || 540;
+          renderer.setSize(w, h, false);
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+        }
+        window.__resizeCinema3D = resizeCinema;
+        resizeCinema();
+        window.addEventListener("resize", resizeCinema);
+
+        function renderLoop(nowMs) {
+          requestAnimationFrame(renderLoop);
+          const t = nowMs * 0.001;
+          camera.position.set(rig.camX, rig.camY, 5.2 / rig.zoom);
+          camera.lookAt(rig.camX * 0.78, rig.camY * 0.78, 0);
+          cardGroup.rotation.x = rig.rotX;
+          cardGroup.rotation.y = rig.rotY;
+
+          bgUniforms.uPan.value.set(rig.camX * 0.35, rig.camY * 0.35);
+          bgUniforms.uZoom.value = rig.zoom;
+          bgUniforms.uPointer.value.set(rig.curX, rig.curY);
+
+          cardUniforms.uCursorUv.value.set(rig.curX, rig.curY);
+          cardUniforms.uFocusUv.value.set(rig.focusX, rig.focusY);
+          cardUniforms.uZoom.value = rig.zoom;
+          cardUniforms.uTilt.value.set(rig.rotY, rig.rotX);
+          cardUniforms.uRippleAge.value = t - rippleStart;
+
+          renderer.render(scene, camera);
+        }
+
+        loadWorkflowScene(0);
+        requestAnimationFrame(renderLoop);
+      }
+
+      // =========================================================================
+      // 8. PLAYGROUND CONTROLLER (Full 16 Commands + Flags + Manual Input)
+      // =========================================================================
+      let pgCtrl = null;
+      let pgActiveCmdId = "ingest";
+      let pgActiveFlag = "";
+
+      function initPlaygroundPage() {
+        const listEl = document.getElementById("pgCmdList");
+        if (!listEl) return;
+        pgCtrl = createTerminalController({
+          mountId: "pgXtermMount",
+          statusId: "pgTermStatus",
+          stderrId: "pgStderrOut",
+          wireBadgeId: "pgWireBadge",
+          promptLabelId: "pgPromptLabel"
+        });
+        const searchEl = document.getElementById("pgCmdSearch");
+        const countEl = document.getElementById("pgCmdCount");
+        const dryBtn = document.getElementById("pgDryRunBtn");
+        const wdBtn = document.getElementById("pgWorkdirBtn");
+
+        function renderList() {
+          const q = (searchEl ? searchEl.value : "").trim().toLowerCase();
+          const filtered = CLI_COMMANDS.filter((c) => !q || (c.cmd + " " + c.summary).toLowerCase().includes(q));
+          if (countEl) countEl.textContent = String(filtered.length);
+          listEl.innerHTML = filtered.map((c) => {
+            const on = c.id === pgActiveCmdId;
+            const flags = (c.flags || []).slice(0, 3).map((f) => {
+              const fa = on && pgActiveFlag === f.sample;
+              return '<button type="button" data-cmd-id="' + c.id + '" data-flag-sample="' + escapeHtml(f.sample) + '" class="rounded border px-2 py-0.5 font-mono-code text-[10px] ' +
+                (fa ? "border-white bg-white text-black font-semibold" : "border-[#2a2a27] bg-black text-[#a1a19c] hover:border-[#4b4b46] hover:text-white") +
+                '">' + escapeHtml(f.flag) + '</button>';
+            }).join("");
+            return '<div class="cmd-item px-3.5 py-2.5 ' + (on ? "active" : "") + '">' +
+              '<div class="flex items-start justify-between gap-2">' +
+                '<button type="button" data-cmd-id="' + c.id + '" class="flex-1 text-left">' +
+                  '<div class="font-mono-code text-xs font-semibold text-white">api-forge ' + escapeHtml(c.cmd) + '</div>' +
+                  '<div class="mt-0.5 text-[11px] text-[#8f8f8a]">' + escapeHtml(c.summary) + '</div>' +
+                '</button>' +
+                '<button type="button" data-cmd-id="' + c.id + '" class="shrink-0 rounded border border-[#2a2a27] bg-black px-2 py-1 font-mono-code text-[10px] text-[#d4d4d0] hover:border-white hover:text-white">▶</button>' +
+              '</div>' +
+              (flags ? '<div class="mt-2 flex flex-wrap gap-1.5">' + flags + '</div>' : '') +
+            '</div>';
+          }).join("");
+        }
+
+        listEl.addEventListener("click", (e) => {
+          const fb = e.target.closest("[data-flag-sample]");
+          if (fb) {
+            const c = CLI_COMMANDS.find((x) => x.id === fb.getAttribute("data-cmd-id"));
+            if (c && pgCtrl) { pgActiveCmdId = c.id; pgActiveFlag = fb.getAttribute("data-flag-sample"); renderList(); pgCtrl.runCommandObj(c, pgActiveFlag); }
+            return;
+          }
+          const cb = e.target.closest("[data-cmd-id]");
+          if (cb) {
+            const c = CLI_COMMANDS.find((x) => x.id === cb.getAttribute("data-cmd-id"));
+            if (c && pgCtrl) { pgActiveCmdId = c.id; pgActiveFlag = ""; renderList(); pgCtrl.runCommandObj(c, ""); }
+          }
+        });
+        if (searchEl) searchEl.addEventListener("input", renderList);
+
+        document.querySelectorAll("[data-pg-os]").forEach((b) => {
+          b.addEventListener("click", () => {
+            const os = b.getAttribute("data-pg-os");
+            document.querySelectorAll("[data-pg-os]").forEach((x) => x.classList.toggle("active", x.getAttribute("data-pg-os") === os));
+            if (pgCtrl) pgCtrl.setOs(os);
+          });
+        });
+        document.querySelectorAll("[data-pg-scene]").forEach((b) => {
+          b.addEventListener("click", () => {
+            const sc = b.getAttribute("data-pg-scene");
+            document.querySelectorAll("[data-pg-scene]").forEach((x) => x.classList.toggle("active", x.getAttribute("data-pg-scene") === sc));
+            if (pgCtrl) pgCtrl.runScenario(sc, CLI_COMMANDS.find((x) => x.id === pgActiveCmdId));
+          });
+        });
+        document.querySelectorAll("[data-fmt-btn]").forEach((b) => {
+          b.addEventListener("click", () => {
+            if (!pgCtrl) return;
+            pgCtrl.format = b.getAttribute("data-value");
+            document.querySelectorAll("[data-fmt-btn]").forEach((x) => {
+              const on = x.getAttribute("data-value") === pgCtrl.format;
+              x.className = "rounded border px-2 py-0.5 font-mono-code text-[10px] " + (on ? "border-[var(--border-strong)] bg-[#1c1c1a] text-white" : "border-[var(--border-hairline)] bg-black text-[var(--text-secondary)]");
+            });
+            pgCtrl.runCommandObj(CLI_COMMANDS.find((x) => x.id === pgActiveCmdId) || CLI_COMMANDS[0], pgActiveFlag);
+          });
+        });
+        if (dryBtn) dryBtn.addEventListener("click", () => {
+          if (!pgCtrl) return;
+          pgCtrl.dryRun = !pgCtrl.dryRun;
+          dryBtn.className = "rounded border px-2 py-0.5 font-mono-code text-[10px] " + (pgCtrl.dryRun ? "border-white bg-white text-black font-semibold" : "border-[var(--border-hairline)] bg-black text-[var(--text-secondary)] hover:text-white");
+          pgCtrl.runCommandObj(CLI_COMMANDS.find((x) => x.id === pgActiveCmdId) || CLI_COMMANDS[0], pgActiveFlag);
+        });
+        if (wdBtn) wdBtn.addEventListener("click", () => {
+          if (!pgCtrl) return;
+          pgCtrl.workdir = !pgCtrl.workdir;
+          wdBtn.className = "rounded border px-2 py-0.5 font-mono-code text-[10px] " + (pgCtrl.workdir ? "border-white bg-white text-black font-semibold" : "border-[var(--border-hairline)] bg-black text-[var(--text-secondary)] hover:text-white");
+          pgCtrl.runCommandObj(CLI_COMMANDS.find((x) => x.id === pgActiveCmdId) || CLI_COMMANDS[0], pgActiveFlag);
+        });
+        const form = document.getElementById("pgManualForm");
+        const inp = document.getElementById("pgManualInput");
+        if (form && inp) {
+          form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const raw = inp.value.trim();
+            if (!raw || !pgCtrl) return;
+            inp.value = "";
+            const cleaned = raw.replace(/^api-forge\s+/, "");
+            const matched = CLI_COMMANDS.find((c) => cleaned === c.cmd || cleaned.startsWith(c.cmd + " "));
+            if (matched) pgCtrl.runCommandObj(matched, cleaned.slice(matched.cmd.length).trim());
+            else pgCtrl.runAnimated(raw, [{ label: "Parsing...", delay: 120 }], [A.amber + "Unknown command: " + raw + A.reset], 2, raw);
+          });
+        }
+        renderList();
+      }
+
+      // =========================================================================
+      // 9. INDEX PAGE HERO TERMINAL & GSAP MOTION
+      // =========================================================================
+      let heroCtrl = null;
+      function initIndexPage() {
+        const copyBtn = document.getElementById("copyHeroCmdBtn");
+        if (copyBtn) copyBtn.addEventListener("click", () => copyText("api-forge ingest ./specs/payments.yaml"));
+
+        heroCtrl = createTerminalController({ mountId: "heroXtermMount", statusId: "heroTermStatus" });
+        if (heroCtrl) {
+          document.querySelectorAll("[data-hero-os]").forEach((b) => {
+            b.addEventListener("click", () => {
+              const os = b.getAttribute("data-hero-os");
+              document.querySelectorAll("[data-hero-os]").forEach((x) => x.classList.toggle("active", x.getAttribute("data-hero-os") === os));
+              heroCtrl.setOs(os);
+            });
+          });
+          document.querySelectorAll("[data-hero-scene]").forEach((b) => {
+            b.addEventListener("click", () => {
+              const sc = b.getAttribute("data-hero-scene");
+              document.querySelectorAll("[data-hero-scene]").forEach((x) => x.classList.toggle("active", x.getAttribute("data-hero-scene") === sc));
+              heroCtrl.runScenario(sc, CLI_COMMANDS[3] || CLI_COMMANDS[0]);
+            });
+          });
+          setTimeout(() => heroCtrl.runScenario("cli", CLI_COMMANDS[3] || CLI_COMMANDS[0]), 220);
+        }
+
+        initPurePlayback3DCinema();
+
+        if (window.gsap) {
+          if (window.ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
+          gsap.from(".hero-reveal", { y: 16, opacity: 0, duration: 0.65, stagger: 0.08, ease: "power2.out", clearProps: "transform,opacity" });
+          if (window.ScrollTrigger) {
+            document.querySelectorAll(".metric-num").forEach((el) => {
+              const target = Number(el.getAttribute("data-target") || "0");
+              const obj = { val: 0 };
+              gsap.to(obj, {
+                val: target, duration: 1.0, ease: "power2.out",
+                scrollTrigger: { trigger: "#metrics-band", start: "top 85%", once: true },
+                onUpdate: () => { el.textContent = String(Math.round(obj.val)); }
+              });
+            });
+          }
+        }
+      }
+
+      // =========================================================================
+      // 10. SPA 3-PAGE ROUTER (Active in Canvas Preview Mode)
+      // =========================================================================
+      let pgBooted = false;
+      function spaNavigate(pageKey) {
+        if (PAGE_MODE !== "spa") return;
+        const target = ["index", "playground"].includes(pageKey) ? pageKey : "index";
+        document.querySelectorAll(".spa-view").forEach((v) => v.classList.add("hidden"));
+        const activeEl = document.getElementById("view-" + target);
+        if (activeEl) activeEl.classList.remove("hidden");
+
+        document.querySelectorAll("[data-spa-nav]").forEach((b) => {
+          b.classList.toggle("active", b.getAttribute("data-spa-nav") === target);
+        });
+        try { history.replaceState(null, "", target === "index" ? "#/" : "#/" + target); } catch (e) {}
+        window.scrollTo({ top: 0, behavior: "instant" });
+
+        setTimeout(() => {
+          if (target === "index") {
+            if (heroCtrl && heroCtrl.fitAddon) { try { heroCtrl.fitAddon.fit(); } catch (e) {} }
+            if (window.__resizeCinema3D) window.__resizeCinema3D();
+          } else if (target === "playground") {
+            if (pgCtrl && pgCtrl.fitAddon) { try { pgCtrl.fitAddon.fit(); } catch (e) {} }
+            if (!pgBooted && pgCtrl) {
+              pgBooted = true;
+              pgCtrl.runCommandObj(CLI_COMMANDS[3] || CLI_COMMANDS[0], "");
+            }
+          }
+        }, 45);
+      }
+
+      // Wire Language & SPA Navigation
+      const langToggleBtn = document.getElementById("langToggleBtn");
+      if (langToggleBtn) langToggleBtn.addEventListener("click", () => applyLanguage(currentLang === "en" ? "zh" : "en"));
+      document.querySelectorAll("[data-set-lang]").forEach((b) => b.addEventListener("click", () => applyLanguage(b.getAttribute("data-set-lang"))));
+      if (PAGE_MODE === "spa") {
+        document.querySelectorAll("[data-spa-nav]").forEach((b) => b.addEventListener("click", () => spaNavigate(b.getAttribute("data-spa-nav"))));
+      }
+
+      // Bootstrap
+      applyLanguage(currentLang);
+      fetchGitHubStars();
+
+      if (PAGE_MODE === "spa") {
+        initIndexPage();
+        initPlaygroundPage();
+        const hash = window.location.hash.replace(/^#\/?/, "");
+        if (hash === "playground") spaNavigate(hash);
+      } else if (PAGE_MODE === "index") {
+        initIndexPage();
+      } else if (PAGE_MODE === "playground") {
+        initPlaygroundPage();
+        if (pgCtrl) setTimeout(() => pgCtrl.runCommandObj(CLI_COMMANDS[3] || CLI_COMMANDS[0], ""), 220);
+      } else if (PAGE_MODE === "specs") {
+      }
+    })();
+  </script>
+
+</body>
+</html>
