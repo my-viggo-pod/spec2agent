@@ -106,7 +106,7 @@ describe("TC-25 Issue #26: Tier-1 clients, doctor, Dify score normalization, and
       toolNames: string[];
     };
     const githubJson = JSON.parse(await fs.readFile(path.join(outDir, "github-mcp.json"), "utf8")) as {
-      servers: Record<string, { type: string; env?: Record<string, string> }>;
+      mcpServers: Record<string, { type: string; env?: Record<string, string> }>;
       toolNames: string[];
     };
     const batchJson = JSON.parse(await fs.readFile(path.join(outDir, "skills-batch.json"), "utf8")) as {
@@ -114,8 +114,8 @@ describe("TC-25 Issue #26: Tier-1 clients, doctor, Dify score normalization, and
     };
 
     expect(claudeJson.mcpServers["demo-api"]?.env?.API_BASE_URL).toBe("https://api.example.com");
-    expect(githubJson.servers["demo-api"]?.type).toBe("stdio");
-    expect(githubJson.servers["demo-api"]?.env?.API_BASE_URL).toBe("https://api.example.com");
+    expect(githubJson.mcpServers["demo-api"]?.type).toBe("local");
+    expect(githubJson.mcpServers["demo-api"]?.env?.API_BASE_URL).toBe("https://api.example.com");
     expect(claudeJson.toolNames).toEqual(["list_items"]);
     expect(githubJson.toolNames).toEqual(["list_items"]);
     expect(batchJson.items[0]?.clients).toEqual(["claude", "github"]);

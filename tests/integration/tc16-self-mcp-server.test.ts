@@ -69,6 +69,7 @@ describe("TC-16 ApiForge Self MCP Server & CLI-MCP Tool Parity", () => {
       const toolNames = list.tools.map((t) => t.name).sort();
       expect(toolNames).toEqual(
         [
+          "apiforge_doctor",
           "apiforge_export_rag",
           "apiforge_gen_eval",
           "apiforge_gen_mock",
@@ -76,6 +77,7 @@ describe("TC-16 ApiForge Self MCP Server & CLI-MCP Tool Parity", () => {
           "apiforge_kb_query",
           "apiforge_kb_recall_test",
           "apiforge_kb_sync",
+          "apiforge_lint",
           "apiforge_package",
           "apiforge_parse",
           "apiforge_preview",
