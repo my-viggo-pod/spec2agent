@@ -1,10 +1,13 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import http, { type IncomingMessage, type ServerResponse } from "node:http";
 import { toNodeHandler } from "@modelcontextprotocol/node";
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { SSEServerTransport } from "@modelcontextprotocol/server-legacy/sse";
 import { WireError, redactSecrets } from "../core/exit-codes.js";
+import {
+  isAllowedLoopbackHeader,
+  verifyBearerToken,
+} from "../core/http-server-guard.js";
 import { isLoopbackHost } from "../core/network-guard.js";
 import { createSelfMcpServer, type SelfMcpServerOptions } from "./self-mcp-server.js";
 
@@ -15,20 +18,7 @@ export const DEFAULT_MCP_PORT = 3800;
 const MAX_SSE_SESSIONS = 64;
 const DEFAULT_RATE_LIMIT_PER_MINUTE = 120;
 
-function extractHostnameFromHeader(headerVal: string): string | null {
-  try {
-    const parsed = new URL(headerVal.includes("://") ? headerVal : `http://${headerVal}`);
-    return parsed.hostname;
-  } catch {
-    return null;
-  }
-}
-
-function isAllowedLoopbackHeader(headerVal: string | undefined): boolean {
-  if (!headerVal) return true;
-  const hostname = extractHostnameFromHeader(headerVal.trim());
-  return hostname !== null && isLoopbackHost(hostname);
-}
+export { verifyBearerToken };
 
 class HttpRequestError extends Error {
   public readonly statusCode: number;
@@ -40,21 +30,6 @@ class HttpRequestError extends Error {
 
 function formatHostForUrl(host: string): string {
   return host.includes(":") && !host.startsWith("[") ? `[${host}]` : host;
-}
-
-/**
- * 定长 SHA-256 常量时间 Bearer Token 校验（消除长度时序侧信道，非 stdio 传输强制启用）
- */
-export function verifyBearerToken(
-  authHeader: string | undefined,
-  expectedToken: string,
-): boolean {
-  if (!authHeader || !expectedToken) return false;
-  const match = /^Bearer\s+(.+)$/i.exec(authHeader.trim());
-  if (!match?.[1]) return false;
-  const providedDigest = createHash("sha256").update(match[1], "utf8").digest();
-  const expectedDigest = createHash("sha256").update(expectedToken, "utf8").digest();
-  return timingSafeEqual(providedDigest, expectedDigest);
 }
 
 function sendUnauthorized(res: ServerResponse): void {

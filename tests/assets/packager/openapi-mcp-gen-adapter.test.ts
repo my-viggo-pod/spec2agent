@@ -93,4 +93,32 @@ describe("assets/packager/openapi-mcp-gen-adapter", () => {
       expect((err as WireError).exitCode).toBe(8);
     }
   });
+
+  it("rejects leading-dash serverName and non-http baseUrl with INVALID_ARGUMENT", async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-omg-arg-"));
+    tempDirs.push(tmp);
+    const specPath = path.join(tmp, "spec.json");
+    await fs.writeFile(specPath, "{}", "utf8");
+
+    await expect(
+      runOpenApiMcpGenerator({
+        inputPath: specPath,
+        outputDir: path.join(tmp, "out"),
+        workdir: tmp,
+        serverName: "--inject-flag",
+        command: "nonexistent-bin",
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
+
+    await expect(
+      runOpenApiMcpGenerator({
+        inputPath: specPath,
+        outputDir: path.join(tmp, "out"),
+        workdir: tmp,
+        serverName: "demo-api",
+        baseUrl: "javascript:alert(1)",
+        command: "nonexistent-bin",
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
+  });
 });

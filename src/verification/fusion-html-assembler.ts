@@ -4,10 +4,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ApiSpecIR, ApiSpecOperation, ApiSpecSourceKind } from "../ir/api-spec-ir.js";
 import { computeContentHash } from "../ir/hash.js";
+import { resolveGroupForEndpoint } from "./endpoint-group.js";
 import { buildOfflinePreviewHtml, resolveLocalizedText } from "./preview-builder.js";
 import {
   DEFAULT_PREVIEW_BASE_URL,
-  type EndpointMockSet,
   type MockBundle,
   type PreviewBuildResult,
   type PreviewCategoryMap,
@@ -149,9 +149,7 @@ export function loadLocalFusionAssets(): FusionHtmlAssets | null {
     "dist/styles/standalone.css",
     "dist/style.css",
   ]);
-  const markmapJs =
-    readPackageFile("@markmap/view", ["dist/browser/index.js"]) ??
-    readPackageFile("markmap-view", ["dist/browser/index.js"]);
+  const markmapJs = readPackageFile("@markmap/view", ["dist/browser/index.js"]);
   const d3Js = readPackageFile("d3", ["dist/d3.min.js", "dist/d3.js"]);
   cachedAssets = {
     scalarJs,
@@ -188,28 +186,6 @@ export function safeJsonForScript(value: unknown): string {
  */
 function escapeInlineScript(code: string): string {
   return code.replace(/<\/script/gi, "<\\/script");
-}
-
-function resolveGroupForEndpoint(
-  ep: EndpointMockSet,
-  category?: PreviewCategoryMap,
-): { slug: string; title: string } {
-  if (category?.mapping) {
-    const mapped = category.mapping[ep.operationId] ?? category.mapping[ep.tag];
-    if (mapped) {
-      const title = category.groups?.[mapped]?.title ?? mapped;
-      return { slug: mapped, title };
-    }
-  }
-  if (category?.groups) {
-    for (const [slug, cfg] of Object.entries(category.groups)) {
-      if (cfg.items?.includes(ep.operationId) || cfg.items?.includes(ep.tag)) {
-        return { slug, title: cfg.title ?? slug };
-      }
-    }
-  }
-  const slug = ep.tag.toLowerCase().replace(/[^a-z0-9_-]+/g, "-") || "default";
-  return { slug, title: ep.tag || "default" };
 }
 
 function extractDriftEntries(
@@ -467,7 +443,7 @@ export function buildFusionPreviewHtml(
         `<tr data-source="${escapeHtml(entry.source)}" data-operation-id="${escapeHtml(entry.operationId)}">` +
         `<td><span class="m m-${escapeHtml(entry.method.toLowerCase())}">${escapeHtml(entry.method)}</span> <code>${escapeHtml(entry.path)}</code></td>` +
         `<td>${escapeHtml(entry.summary || entry.operationId)}</td>` +
-        `<td><span class="src-badge ${badgeClass}">${escapeHtml(entry.source)}</span></td>` +
+        `<td><span class="src-badge ${escapeHtml(badgeClass)}">${escapeHtml(entry.source)}</span></td>` +
         `<td>${graphMeta || "-"}</td>` +
         `<td>${driftText}</td>` +
         `</tr>`

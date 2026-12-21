@@ -4,6 +4,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
+import type { ApiSpecIR } from "../../src/ir/api-spec-ir.js";
+import {
+  runBuiltinOpenApiLint,
+  runPrismMock,
+  runRedoclyLint,
+  runSchemathesisEval,
+} from "../../src/verification/upstream-adapters.js";
 import { runCapture } from "../helpers-cli.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -131,6 +138,154 @@ describe("C17 Upstream Verification Adapters (Redocly / Prism / Schemathesis) & 
       if (prevSt === undefined) delete process.env.APIFORGE_SCHEMATHESIS_BIN;
       else process.env.APIFORGE_SCHEMATHESIS_BIN = prevSt;
     }
+  });
+
+  it("validates builtin OpenAPI lint error & warning branches directly", () => {
+    const badSpec = {
+      openapi: "3.0.3",
+      info: { title: " ", version: "" },
+      paths: {
+        "/a": {
+          get: { operationId: "dupOp", responses: {} },
+          post: { operationId: "dupOp", responses: { "200": { description: "OK" } } },
+        },
+        "/b": {
+          delete: { responses: { "204": { description: "No Content" } } },
+        },
+      },
+    } as unknown as ApiSpecIR;
+
+    const res = runBuiltinOpenApiLint(badSpec);
+    expect(res.valid).toBe(false);
+    expect(res.endpointCount).toBe(3);
+    expect(res.errors).toEqual(
+      expect.arrayContaining([
+        "info.title must not be empty",
+        "info.version must not be empty",
+        expect.stringContaining("Duplicate operationId 'dupOp'"),
+      ]),
+    );
+    expect(res.warnings).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining("missing responses definition"),
+        expect.stringContaining("missing operationId"),
+      ]),
+    );
+  });
+
+  it("parses redocly JSON problems, non-JSON stderr fallback, prism args, and schemathesis pass/fail via shim binaries", async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-c17-shim-"));
+    tempDirs.push(tmp);
+    const specFile = path.join(tmp, "openapi.json");
+    await fs.writeFile(specFile, JSON.stringify(SAMPLE_SPEC), "utf8");
+
+    const redoclyJsonShim = path.join(tmp, "redocly-json.sh");
+    await fs.writeFile(
+      redoclyJsonShim,
+      '#!/bin/sh\nprintf \'{"problems":[{"severity":"error","ruleId":"no-unused","message":"unused schema"},{"severity":"warn","ruleId":"info-license","message":"missing license"}]}\'\nexit 1\n',
+      { mode: 0o755 },
+    );
+    const redoclyStderrShim = path.join(tmp, "redocly-stderr.sh");
+    await fs.writeFile(
+      redoclyStderrShim,
+      "#!/bin/sh\necho 'fatal parser failure' >&2\nexit 2\n",
+      { mode: 0o755 },
+    );
+    const prismShim = path.join(tmp, "prism-shim.sh");
+    await fs.writeFile(
+      prismShim,
+      '#!/bin/sh\necho "prism-args:$*"\nexit 0\n',
+      { mode: 0o755 },
+    );
+    const stShim = path.join(tmp, "st-shim.sh");
+    await fs.writeFile(
+      stShim,
+      '#!/bin/sh\necho "st-args:$*"\nexit 0\n',
+      { mode: 0o755 },
+    );
+
+    const prevRedocly = process.env.APIFORGE_REDOCLY_BIN;
+    const prevPrism = process.env.APIFORGE_PRISM_BIN;
+    const prevSt = process.env.APIFORGE_SCHEMATHESIS_BIN;
+    try {
+      process.env.APIFORGE_REDOCLY_BIN = redoclyJsonShim;
+      const lintJsonRes = await runRedoclyLint({
+        inputPath: specFile,
+        workdir: tmp,
+        engine: "redocly",
+      });
+      expect(lintJsonRes.engine).toBe("redocly");
+      expect(lintJsonRes.valid).toBe(false);
+      expect(lintJsonRes.errors).toEqual(["no-unused: unused schema"]);
+      expect(lintJsonRes.warnings).toEqual(["info-license: missing license"]);
+
+      process.env.APIFORGE_REDOCLY_BIN = redoclyStderrShim;
+      const lintStderrRes = await runRedoclyLint({
+        inputPath: specFile,
+        workdir: tmp,
+        engine: "redocly",
+      });
+      expect(lintStderrRes.valid).toBe(false);
+      expect(lintStderrRes.errors).toEqual(["fatal parser failure"]);
+
+      process.env.APIFORGE_PRISM_BIN = prismShim;
+      const prismRes = await runPrismMock({
+        inputPath: specFile,
+        workdir: tmp,
+        host: "127.0.0.1",
+        port: 4123,
+      });
+      expect(prismRes.exitCode).toBe(0);
+      expect(prismRes.args).toEqual(["mock", "-h", "127.0.0.1", "-p", "4123", specFile]);
+      expect(prismRes.stdout).toContain("prism-args:mock -h 127.0.0.1 -p 4123");
+
+      process.env.APIFORGE_SCHEMATHESIS_BIN = stShim;
+      const stRes = await runSchemathesisEval({
+        inputPath: specFile,
+        baseUrl: "http://127.0.0.1:4123",
+        workdir: tmp,
+      });
+      expect(stRes.passed).toBe(true);
+      expect(stRes.stdout).toContain("--url http://127.0.0.1:4123");
+    } finally {
+      if (prevRedocly === undefined) delete process.env.APIFORGE_REDOCLY_BIN;
+      else process.env.APIFORGE_REDOCLY_BIN = prevRedocly;
+      if (prevPrism === undefined) delete process.env.APIFORGE_PRISM_BIN;
+      else process.env.APIFORGE_PRISM_BIN = prevPrism;
+      if (prevSt === undefined) delete process.env.APIFORGE_SCHEMATHESIS_BIN;
+      else process.env.APIFORGE_SCHEMATHESIS_BIN = prevSt;
+    }
+  });
+
+  it("enforces workdir containment and rejects leading-dash or non-http arguments in upstream adapters", async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-c17-guard-"));
+    tempDirs.push(tmp);
+    const specFile = path.join(tmp, "openapi.json");
+    await fs.writeFile(specFile, JSON.stringify(SAMPLE_SPEC), "utf8");
+
+    await expect(
+      runRedoclyLint({
+        inputPath: "/etc/passwd",
+        workdir: tmp,
+        engine: "builtin",
+      }),
+    ).rejects.toMatchObject({ code: "PERMISSION_DENIED" });
+
+    await expect(
+      runPrismMock({
+        inputPath: specFile,
+        workdir: tmp,
+        host: "--evil-flag",
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
+
+    await expect(
+      runSchemathesisEval({
+        inputPath: specFile,
+        baseUrl: "file:///etc/passwd",
+        workdir: tmp,
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
   });
 
   it("ships a valid workflow_dispatch GitHub Pages workflow for fusion preview.html", async () => {

@@ -1,7 +1,7 @@
 import type { CommandDefinition } from "./types.js";
 
 /**
- * 后续 Optional Wave 保留子命令占位清单（核心 Wave 0-2 命令已 100% 落地）
+ * 后续 Optional Wave 保留子命令占位清单（核心 Wave 0-3 命令已 100% 落地）
  */
 export const RESERVED_STUB_COMMANDS: readonly Omit<CommandDefinition, "handler">[] = [
   {

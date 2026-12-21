@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { WireError } from "../../core/exit-codes.js";
-import { readResponseTextBounded } from "../../core/network-guard.js";
+import { isLoopbackHost, readResponseTextBounded } from "../../core/network-guard.js";
 import { assertWithinWorkdir } from "../../core/workdir-guard.js";
 import { computeContentHash } from "../../ir/hash.js";
 import { buildSanitizedEnv } from "../../runtime/subprocess-runner.js";
@@ -44,7 +44,7 @@ function assertLoopbackHttpUrl(rawUrl: string): URL {
     throw new WireError("PERMISSION_DENIED", "Only http/https supported for WeKnora-lite");
   }
   const host = parsed.hostname.toLowerCase();
-  if (host !== "127.0.0.1" && host !== "localhost" && host !== "::1" && host !== "[::1]") {
+  if (!isLoopbackHost(host)) {
     throw new WireError(
       "PERMISSION_DENIED",
       `WeKnoraLiteDriver personal mode restricts host to loopback (got '${host}')`,

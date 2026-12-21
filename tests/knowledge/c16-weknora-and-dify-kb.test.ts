@@ -12,6 +12,7 @@ import {
 import { LocalSqliteFtsDriver } from "../../src/knowledge/driver/local-sqlite-fts-driver.js";
 import { AdaptiveChunkingStrategy } from "../../src/knowledge/chunker/adaptive-chunker.js";
 import { NoopBm25EmbeddingStrategy } from "../../src/knowledge/embedding/noop-bm25-embedding-strategy.js";
+import type { RagEngineDriver } from "../../src/knowledge/types.js";
 import { runCapture } from "../helpers-cli.js";
 
 const tempDirs: string[] = [];
@@ -139,7 +140,7 @@ describe("C16 WeKnora-lite v0.9.1 Delegation, PDF Specialist Guardrail & Dify Ex
         const unauthJson = (await unauth.json()) as { error_code: number };
         expect(unauthJson.error_code).toBe(1002);
 
-        // 3. Authorized domain-isolated query
+        // 3. Authorized domain-isolated query (including top_k clamping > 50)
         const ok = await fetch(`${server.url}/retrieval`, {
           method: "POST",
           headers: {
@@ -149,7 +150,7 @@ describe("C16 WeKnora-lite v0.9.1 Delegation, PDF Specialist Guardrail & Dify Ex
           body: JSON.stringify({
             knowledge_id: "api",
             query: "checkout order",
-            retrieval_setting: { top_k: 5, score_threshold: 0 },
+            retrieval_setting: { top_k: 999, score_threshold: 0 },
           }),
         });
         expect(ok.status).toBe(200);
@@ -184,11 +185,185 @@ describe("C16 WeKnora-lite v0.9.1 Delegation, PDF Specialist Guardrail & Dify Ex
     }
   });
 
-  it("fails closed with exit code 8 (AUTH_REQUIRED) when kb serve-dify has no auth token", async () => {
+  it("enforces Dify KB HTTP security guards: bind host, DNS rebinding Origin, rate limit, body cap, 400/404, and 500 redaction", async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-c16-sec-"));
+    tempDirs.push(tmp);
+    const dbPath = path.join(tmp, "kb.sqlite");
+    const driver = new LocalSqliteFtsDriver(dbPath, tmp);
+    const embedding = new NoopBm25EmbeddingStrategy();
+
+    try {
+      // Non-loopback bind host refused without explicit allowNonLoopback
+      await expect(
+        startDifyExternalKbServer({
+          driver,
+          embedding,
+          authToken: "secret-dify-token",
+          host: "0.0.0.0",
+          port: 0,
+        }),
+      ).rejects.toMatchObject({ code: "PERMISSION_DENIED" });
+
+      const server = await startDifyExternalKbServer({
+        driver,
+        embedding,
+        authToken: "secret-dify-token",
+        port: 0,
+        rateLimitPerMinute: 6,
+      });
+
+      try {
+        // Non-loopback Origin rejected with 403
+        const evilOrigin = await fetch(`${server.url}/health`, {
+          headers: { Origin: "https://evil.example" },
+        });
+        expect(evilOrigin.status).toBe(403);
+
+        // Unknown route returns 404
+        const notFound = await fetch(`${server.url}/unknown`);
+        expect(notFound.status).toBe(404);
+
+        const authHeaders = {
+          "Content-Type": "application/json",
+          Authorization: "Bearer secret-dify-token",
+        };
+
+        // Malformed JSON -> 400
+        const badJson = await fetch(`${server.url}/retrieval`, {
+          method: "POST",
+          headers: authHeaders,
+          body: "{not-json",
+        });
+        expect(badJson.status).toBe(400);
+
+        // Non-object JSON array -> 400
+        const arrJson = await fetch(`${server.url}/retrieval`, {
+          method: "POST",
+          headers: authHeaders,
+          body: "[]",
+        });
+        expect(arrJson.status).toBe(400);
+
+        // Missing required fields -> 400
+        const missingFields = await fetch(`${server.url}/retrieval`, {
+          method: "POST",
+          headers: authHeaders,
+          body: JSON.stringify({ knowledge_id: "api" }),
+        });
+        expect(missingFields.status).toBe(400);
+
+        // Oversized body (> 1 MiB) -> 413
+        const oversized = await fetch(`${server.url}/retrieval`, {
+          method: "POST",
+          headers: authHeaders,
+          body: JSON.stringify({ knowledge_id: "api", query: "x".repeat(1024 * 1024 + 64) }),
+        });
+        expect(oversized.status).toBe(413);
+
+        // Trigger rate limit (calls 5 and 6 succeed/401, call 7 -> 429)
+        await fetch(`${server.url}/retrieval`, {
+          method: "POST",
+          headers: authHeaders,
+          body: JSON.stringify({ knowledge_id: "api", query: "test" }),
+        });
+        await fetch(`${server.url}/retrieval`, {
+          method: "POST",
+          headers: authHeaders,
+          body: JSON.stringify({ knowledge_id: "api", query: "test" }),
+        });
+        const rateLimited = await fetch(`${server.url}/retrieval`, {
+          method: "POST",
+          headers: authHeaders,
+          body: JSON.stringify({ knowledge_id: "api", query: "test" }),
+        });
+        expect(rateLimited.status).toBe(429);
+        const rlJson = (await rateLimited.json()) as { error_code: number };
+        expect(rlJson.error_code).toBe(1004);
+      } finally {
+        await server.close();
+      }
+
+      // Internal driver error returns generic 500 without leaking secrets
+      const failingDriver = {
+        id: "failing-driver",
+        searchCandidates: async () => {
+          throw new Error("Upstream failed with Bearer sk-top-secret-99999");
+        },
+      } as unknown as RagEngineDriver;
+
+      const errServer = await startDifyExternalKbServer({
+        driver: failingDriver,
+        embedding,
+        authToken: "secret-dify-token",
+        port: 0,
+      });
+      try {
+        const res = await fetch(`${errServer.url}/retrieval`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer secret-dify-token",
+          },
+          body: JSON.stringify({ knowledge_id: "api", query: "orders" }),
+        });
+        expect(res.status).toBe(500);
+        const errBody = (await res.json()) as { error_code: number; error_msg: string };
+        expect(errBody.error_code).toBe(2001);
+        expect(errBody.error_msg).toBe("Internal retrieval error");
+        expect(errBody.error_msg).not.toContain("sk-top-secret");
+      } finally {
+        await errServer.close();
+      }
+    } finally {
+      await driver.close();
+    }
+  });
+
+  it("fails closed on missing auth token or non-loopback host, and shuts down cleanly on SIGTERM via CLI", async () => {
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-c16-cli-"));
     tempDirs.push(tmp);
-    const r = await runCapture(["kb", "serve-dify", "--workdir", tmp, "--json"]);
-    expect(r.code).toBe(8);
-    expect(r.json.error.code).toBe("AUTH_REQUIRED");
+
+    const noToken = await runCapture(["kb", "serve-dify", "--workdir", tmp, "--json"]);
+    expect(noToken.code).toBe(8);
+    expect(noToken.json.error.code).toBe("AUTH_REQUIRED");
+
+    const nonLoopback = await runCapture([
+      "kb",
+      "serve-dify",
+      "--workdir",
+      tmp,
+      "--auth-token",
+      "cli-secret",
+      "--host",
+      "0.0.0.0",
+      "--port",
+      "0",
+      "--json",
+    ]);
+    expect(nonLoopback.code).toBe(8);
+    expect(nonLoopback.json.error.code).toBe("PERMISSION_DENIED");
+
+    const timer = setTimeout(() => {
+      process.emit("SIGTERM");
+    }, 150);
+    try {
+      const lifecycle = await runCapture([
+        "kb",
+        "serve-dify",
+        "--workdir",
+        tmp,
+        "--auth-token",
+        "cli-secret",
+        "--port",
+        "0",
+        "--embedding-engine",
+        "noop",
+        "--json",
+      ]);
+      expect(lifecycle.code).toBe(0);
+      expect(String(lifecycle.json.data.endpoint)).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/retrieval$/);
+    } finally {
+      clearTimeout(timer);
+    }
   });
 });

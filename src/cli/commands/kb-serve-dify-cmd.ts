@@ -29,6 +29,7 @@ export const kbServeDifyCommand: CommandDefinition<Record<string, unknown>> = {
     const f = parseFlags(
       ctx.argv,
       {
+        bool: ["--allow-non-loopback"],
         value: [
           "--host",
           "--port",
@@ -54,6 +55,7 @@ export const kbServeDifyCommand: CommandDefinition<Record<string, unknown>> = {
     }
 
     const host = f.values.get("--host") ?? "127.0.0.1";
+    const allowNonLoopback = f.bools.has("--allow-non-loopback");
     const port =
       parseIntFlag(f.values.get("--port"), "--port", { min: 0, max: 65535 }) ??
       DEFAULT_DIFY_KB_PORT;
@@ -85,6 +87,7 @@ export const kbServeDifyCommand: CommandDefinition<Record<string, unknown>> = {
           authToken,
           host,
           port,
+          allowNonLoopback,
         });
         try {
           await waitForShutdownSignal();
