@@ -6,19 +6,15 @@ import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { assertWithinWorkdir } from "../../core/workdir-guard.js";
 import { validateCallGraphIR, type CallGraphEdge, type CallGraphNode } from "../../ir/call-graph-ir.js";
 import { computeContentHash } from "../../ir/hash.js";
+import { resolveExecutableName, resolveToolBinary } from "../../runtime/platform.js";
 import { buildSanitizedEnv } from "../../runtime/subprocess-runner.js";
 import type { AstSymbol, GraphEnrichmentResult, GraphRouteBinding } from "./types.js";
 
 function resolveDefaultCbmBin(): string {
-  const fromHome = path.join(os.homedir(), ".local/bin/codebase-memory-mcp");
-  if (fs.existsSync(fromHome)) return fromHome;
-  const pathEnv = process.env.PATH ?? "";
-  for (const dir of pathEnv.split(path.delimiter)) {
-    if (!dir) continue;
-    const candidate = path.join(dir, "codebase-memory-mcp");
-    if (fs.existsSync(candidate)) return candidate;
-  }
-  return fromHome;
+  const localDir = path.join(os.homedir(), ".local", "bin");
+  const found = resolveToolBinary(["codebase-memory-mcp"], { extraDirs: [localDir] });
+  if (found) return found;
+  return path.join(localDir, resolveExecutableName("codebase-memory-mcp"));
 }
 
 function parsePositiveLine(raw: string | undefined, fallback = 1): number {

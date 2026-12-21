@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { WireError } from "../../core/exit-codes.js";
+import { resolvePythonBin } from "../../runtime/platform.js";
 import { SubprocessRunner } from "../../runtime/subprocess-runner.js";
 import type { ChunkRecord, EmbeddingBatchResult } from "../types.js";
 
@@ -90,16 +91,17 @@ export async function exportChromaBundle(params: {
       "if bundle['ids']: col.upsert(**kwargs)",
     ].join("\n");
 
+    const py = resolvePythonBin("APIFORGE_PYTHON_BIN");
     const res = await runner.run({
-      command: "python3",
-      args: ["-c", pyScript, chromaJsonPath, sqliteOutDir, manifest.collectionName],
+      command: py.command,
+      args: [...py.args, "-c", pyScript, chromaJsonPath, sqliteOutDir, manifest.collectionName],
       workdir: params.workdir,
       timeoutMs: 30_000,
     });
     if (res.exitCode !== 0) {
       throw new WireError(
         "PARSE_FAILED",
-        `Failed to materialize ChromaDB collection via local python3: ${res.stderr.trim() || "chromadb unavailable"}`,
+        `Failed to materialize ChromaDB collection via local Python (${py.command}): ${res.stderr.trim() || "chromadb unavailable"}`,
         {
           hint: "Omit --materialize-chroma to use standard chroma.json bundle without Python chromadb",
         },

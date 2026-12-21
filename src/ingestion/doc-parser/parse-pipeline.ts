@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { runWithStage } from "../../core/envelope.js";
 import { WireError } from "../../core/exit-codes.js";
 import { assertWithinWorkdir } from "../../core/workdir-guard.js";
 import { validateApiSpecIR } from "../../ir/api-spec-ir.js";
@@ -118,17 +119,30 @@ export async function runParsePipeline(
     });
   };
 
-  const strategy = registry.resolve(safeInputPath, format, req.preferEngine);
-  const rawOutput = await strategy.parse({
-    inputPath: safeInputPath,
-    workdir: req.workdir,
-    detectedFormat: format,
-    ocrMode: req.ocrMode,
-    depth,
-    nested: makeNested(depth),
-    ...(sourceUrl !== undefined ? { sourceUrl } : {}),
-    ...(req.ocrBackend !== undefined ? { ocrBackend: req.ocrBackend } : {}),
+  req.onStage?.({
+    stage: "classify",
+    status: "completed",
+    detail: { format, remoteWebpage },
   });
+
+  const strategy = registry.resolve(safeInputPath, format, req.preferEngine);
+  const rawOutput = await runWithStage(
+    req.onStage,
+    "parse",
+    () =>
+      strategy.parse({
+        inputPath: safeInputPath,
+        workdir: req.workdir,
+        detectedFormat: format,
+        ocrMode: req.ocrMode,
+        depth,
+        nested: makeNested(depth),
+        ...(sourceUrl !== undefined ? { sourceUrl } : {}),
+        ...(req.ocrBackend !== undefined ? { ocrBackend: req.ocrBackend } : {}),
+      }),
+    { format, engineId: strategy.id },
+    (out) => ({ format, engineId: strategy.id, pages: out.document.pages?.length ?? 0 }),
+  );
 
   // 回填网页快照溯源（sourceUri / snapshotPath），远程页面标记为 webpage
   let strategyOutput = rawOutput;

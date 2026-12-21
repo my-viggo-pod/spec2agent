@@ -1,9 +1,9 @@
-import fsSync from "node:fs";
 import path from "node:path";
 import { WireError } from "../core/exit-codes.js";
 import { resolvePackageRoot } from "../core/package-root.js";
 import { assertWithinWorkdir } from "../core/workdir-guard.js";
 import type { ApiSpecIR } from "../ir/api-spec-ir.js";
+import { resolveToolBinary } from "../runtime/platform.js";
 import { SubprocessRunner } from "../runtime/subprocess-runner.js";
 import { loadApiSpecFile } from "./schema-resolver.js";
 import { DEFAULT_PREVIEW_SERVE_PORT } from "./types.js";
@@ -81,32 +81,13 @@ export function findUpstreamBinary(
   envOverrideKey: string,
   workdir: string,
 ): string | undefined {
-  const override = process.env[envOverrideKey]?.trim();
-  if (override) {
-    return fsSync.existsSync(override) ? override : undefined;
-  }
-
-  const extList = process.platform === "win32" ? [".cmd", ".exe", ""] : [""];
-  const searchDirs = [
-    path.join(workdir, "node_modules", ".bin"),
-    path.join(resolvePackageRoot(), "node_modules", ".bin"),
-    ...(process.env.PATH ?? "").split(path.delimiter).filter(Boolean),
-  ];
-
-  for (const dir of searchDirs) {
-    for (const name of candidates) {
-      for (const ext of extList) {
-        const full = path.join(dir, `${name}${ext}`);
-        try {
-          fsSync.accessSync(full, fsSync.constants.X_OK);
-          return full;
-        } catch {
-          // continue searching
-        }
-      }
-    }
-  }
-  return undefined;
+  return resolveToolBinary(candidates, {
+    envOverrideKey,
+    extraDirs: [
+      path.join(workdir, "node_modules", ".bin"),
+      path.join(resolvePackageRoot(), "node_modules", ".bin"),
+    ],
+  });
 }
 
 /**

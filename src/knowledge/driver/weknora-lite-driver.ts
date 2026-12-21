@@ -6,7 +6,7 @@ import { WireError } from "../../core/exit-codes.js";
 import { isLoopbackHost, readResponseTextBounded } from "../../core/network-guard.js";
 import { assertWithinWorkdir } from "../../core/workdir-guard.js";
 import { computeContentHash } from "../../ir/hash.js";
-import { buildSanitizedEnv } from "../../runtime/subprocess-runner.js";
+import { buildSanitizedEnv, terminateProcessTree } from "../../runtime/subprocess-runner.js";
 import { validateChunkTypesForDomain } from "../types.js";
 import type {
   SearchCandidate,
@@ -206,6 +206,7 @@ export class WeKnoraLiteDriver implements RagEngineDriver {
       env,
       stdio: "ignore",
       detached: process.platform !== "win32",
+      windowsHide: true,
     });
     this.childProcess = child;
     child.on("error", (err) => {
@@ -566,26 +567,10 @@ export class WeKnoraLiteDriver implements RagEngineDriver {
     const child = this.childProcess;
     if (!child) return;
     this.childProcess = undefined;
-    try {
-      if (process.platform !== "win32" && child.pid) {
-        process.kill(-child.pid, "SIGTERM");
-      } else {
-        child.kill("SIGTERM");
-      }
-    } catch {
-      return;
-    }
+    terminateProcessTree(child, "SIGTERM");
     await new Promise<void>((resolve) => {
       const timer = setTimeout(() => {
-        try {
-          if (process.platform !== "win32" && child.pid) {
-            process.kill(-child.pid, "SIGKILL");
-          } else {
-            child.kill("SIGKILL");
-          }
-        } catch {
-          // 忽略已退出
-        }
+        terminateProcessTree(child, "SIGKILL");
         resolve();
       }, 2_000);
       timer.unref?.();

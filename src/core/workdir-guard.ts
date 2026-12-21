@@ -104,23 +104,47 @@ export function resolveRealPathWithSymlinks(
  * 校验目标路径必须位于 workdir 边界之内（防悬空符号链接逃逸与空字节注入）
  * 返回规范化后的真实绝对路径以缩小 TOCTOU 窗口；越界立即抛出 PERMISSION_DENIED（退出码 8）
  */
-export function assertWithinWorkdir(workdir: string, targetPath: string): string {
+/**
+ * 在 Windows 下统一规范化盘符为大写（c:\... -> C:\...），POSIX 下保持原样。
+ */
+export function normalizeDriveLetter(
+  p: string,
+  platform: NodeJS.Platform = process.platform,
+): string {
+  if (platform !== "win32") return p;
+  return /^[a-z]:[\\/]/.test(p) ? `${p[0]!.toUpperCase()}${p.slice(1)}` : p;
+}
+
+export function assertWithinWorkdir(
+  workdir: string,
+  targetPath: string,
+  platform: NodeJS.Platform = process.platform,
+): string {
   assertValidPathString(workdir, "workdir");
   assertValidPathString(targetPath, "targetPath");
 
-  const rootAbs = path.resolve(workdir);
-  const candidateAbs = path.isAbsolute(targetPath)
-    ? path.resolve(targetPath)
-    : path.resolve(rootAbs, targetPath);
+  const isWin = platform === "win32";
+  const pathImpl = isWin ? path.win32 : path;
+  const rootAbs = pathImpl.resolve(workdir);
+  const candidateAbs = pathImpl.isAbsolute(targetPath)
+    ? pathImpl.resolve(targetPath)
+    : pathImpl.resolve(rootAbs, targetPath);
 
-  const realRoot = resolveRealPathWithSymlinks(rootAbs);
-  const realCandidate = resolveRealPathWithSymlinks(candidateAbs);
-  const relative = path.relative(realRoot, realCandidate);
+  const realRoot = isWin
+    ? normalizeDriveLetter(rootAbs, platform)
+    : resolveRealPathWithSymlinks(rootAbs);
+  const realCandidate = isWin
+    ? normalizeDriveLetter(candidateAbs, platform)
+    : resolveRealPathWithSymlinks(candidateAbs);
+
+  const cmpRoot = isWin ? realRoot.toLowerCase() : realRoot;
+  const cmpCandidate = isWin ? realCandidate.toLowerCase() : realCandidate;
+  const relative = pathImpl.relative(cmpRoot, cmpCandidate);
 
   if (
     relative === ".." ||
-    relative.startsWith(`..${path.sep}`) ||
-    path.isAbsolute(relative)
+    relative.startsWith(`..${pathImpl.sep}`) ||
+    pathImpl.isAbsolute(relative)
   ) {
     throw new WireError(
       "PERMISSION_DENIED",

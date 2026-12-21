@@ -1,4 +1,5 @@
 import type { ApiSpecIR } from "../../ir/api-spec-ir.js";
+import type { EmitStageFn } from "../../core/envelope.js";
 import type { DocumentFormat, DocumentIR } from "../../ir/document-ir.js";
 
 /**
@@ -83,6 +84,7 @@ export interface ParsePipelineRequest {
   /** C10：经 completeOptional() 追加可选摘要（无 Key 静默跳过） */
   readonly enhance?: boolean;
   readonly depth?: number;
+  readonly onStage?: EmitStageFn;
 }
 
 export interface ParsePipelineResult {

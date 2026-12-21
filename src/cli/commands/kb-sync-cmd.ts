@@ -1,4 +1,4 @@
-import type { NdjsonRecord } from "../../core/envelope.js";
+import { runWithStage, type NdjsonRecord } from "../../core/envelope.js";
 import { WireError } from "../../core/exit-codes.js";
 import type {
   CommandContext,
@@ -67,6 +67,12 @@ export const kbSyncCommand: CommandDefinition<Record<string, unknown>> = {
     const parsed = parseKbSyncArgs(ctx.argv);
     const safeTarget = ctx.assertPathWithinWorkdir(parsed.targetDir);
 
+    ctx.emitStage?.({
+      stage: "runtime",
+      status: "started",
+      detail: { driver: parsed.driver },
+    });
+    const runtimeStartMs = Date.now();
     return withKnowledgeRuntime(
       ctx,
       {
@@ -74,7 +80,25 @@ export const kbSyncCommand: CommandDefinition<Record<string, unknown>> = {
         ...(parsed.dbPath !== undefined ? { dbPath: parsed.dbPath } : {}),
       },
       async ({ driver }) => {
-        const res = await driver.sync(parsed.domain, safeTarget, parsed.sinceCursor);
+        ctx.emitStage?.({
+          stage: "runtime",
+          status: "completed",
+          duration_ms: Math.max(0, Date.now() - runtimeStartMs),
+          detail: { driver: parsed.driver },
+        });
+        const res = await runWithStage(
+          ctx.emitStage,
+          "sync",
+          () => driver.sync(parsed.domain, safeTarget, parsed.sinceCursor),
+          { domain: parsed.domain },
+          (r) => ({
+            domain: r.domain,
+            added: r.added,
+            updated: r.updated,
+            invalidated: r.invalidated,
+            degraded: r.degraded,
+          }),
+        );
         const payload = buildPayload(res);
         return {
           data: payload,

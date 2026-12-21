@@ -1,4 +1,5 @@
 import type {
+  EmitStageFn,
   EnvelopeFormatter,
   NdjsonRecord,
   OutputFormat,
@@ -24,6 +25,7 @@ export interface CommandContext {
   readonly workdir?: string;
   readonly traceId: string;
   readonly assertPathWithinWorkdir: (targetPath: string) => string;
+  readonly emitStage?: EmitStageFn;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

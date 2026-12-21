@@ -4,6 +4,7 @@ import { WireError } from "../../../core/exit-codes.js";
 import { resolvePackageRoot } from "../../../core/package-root.js";
 import { validateDocumentIR, type DocumentPage } from "../../../ir/document-ir.js";
 import { computeContentHash } from "../../../ir/hash.js";
+import { resolveExecutableName } from "../../../runtime/platform.js";
 import { SubprocessRunner } from "../../../runtime/subprocess-runner.js";
 import {
   buildApiSpecFromDocument,
@@ -59,11 +60,12 @@ function resolveBinary(envKey: string, binaryName: string): string {
   if (fromEnv && fromEnv.length > 0) {
     return fromEnv;
   }
-  const localTool = path.join(resolvePackageRoot(), ".tools", "bin", binaryName);
+  const resolvedName = resolveExecutableName(binaryName);
+  const localTool = path.join(resolvePackageRoot(), ".tools", "bin", resolvedName);
   if (fs.existsSync(localTool)) {
     return localTool;
   }
-  return binaryName;
+  return resolvedName;
 }
 
 function splitMarkdownByPageMarkers(

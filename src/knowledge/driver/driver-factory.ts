@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { resolvePackageRoot } from "../../core/package-root.js";
+import { resolveExecutableName } from "../../runtime/platform.js";
 import type { RagEngineDriver } from "../types.js";
 import { LocalSqliteFtsDriver } from "./local-sqlite-fts-driver.js";
 import { WeKnoraLiteDriver } from "./weknora-lite-driver.js";
@@ -21,7 +22,7 @@ function resolveDefaultWeKnoraLiteBinary(): string | undefined {
   if (fromEnv && fs.existsSync(fromEnv)) {
     return fromEnv;
   }
-  const candidate = path.join(resolvePackageRoot(), ".tools/bin/WeKnora-lite");
+  const candidate = path.join(resolvePackageRoot(), ".tools", "bin", resolveExecutableName("WeKnora-lite"));
   if (fs.existsSync(candidate)) {
     return candidate;
   }

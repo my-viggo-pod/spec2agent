@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { WireError } from "../../core/exit-codes.js";
 import { resolvePackageRoot } from "../../core/package-root.js";
+import { resolvePythonBin } from "../../runtime/platform.js";
 import { SubprocessRunner } from "../../runtime/subprocess-runner.js";
 import type { AstExtractionResult } from "./types.js";
 
@@ -26,9 +27,10 @@ export async function extractPythonAst(
     throw new WireError("INVALID_INPUT", `Entry path does not exist: '${entryPath}'`);
   }
 
+  const py = resolvePythonBin("APIFORGE_PYTHON_BIN");
   const res = await runner.run({
-    command: process.env.APIFORGE_PYTHON_BIN?.trim() || "python3",
-    args: [resolvePythonAstWorker()],
+    command: py.command,
+    args: [...py.args, resolvePythonAstWorker()],
     workdir,
     stdin: JSON.stringify({ entryPath }),
     timeoutMs: 30_000,

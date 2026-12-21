@@ -163,6 +163,7 @@ export const readCodeCommand: CommandDefinition<Record<string, unknown>> = {
       withMindmap: parsed.withMindmap,
       ...(safeOutFile !== undefined ? { outFile: safeOutFile } : {}),
       ...(safeOutDir !== undefined ? { outDir: safeOutDir } : {}),
+      ...(ctx.emitStage !== undefined ? { onStage: ctx.emitStage } : {}),
     });
 
     const payload = buildPayload(result);

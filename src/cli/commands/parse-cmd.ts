@@ -223,6 +223,7 @@ export const parseCommand: CommandDefinition<Record<string, unknown>> = {
           : loadedPluginEngineId !== undefined
             ? { preferEngine: loadedPluginEngineId }
             : {}),
+        ...(ctx.emitStage !== undefined ? { onStage: ctx.emitStage } : {}),
       },
       registry,
     );

@@ -1,6 +1,7 @@
 import fsSync from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { runWithStage } from "../../core/envelope.js";
 import { WireError } from "../../core/exit-codes.js";
 import { assertWithinWorkdir } from "../../core/workdir-guard.js";
 import { queryCbmGraphEnrichment } from "./cbm-graph-client.js";
@@ -119,7 +120,13 @@ export async function runReadCodePipeline(
   req: ReadCodeRequest,
 ): Promise<ReadCodeResult> {
   const safeEntry = assertWithinWorkdir(req.workdir, req.entryPath);
-  const detected = detectEffectiveLang(safeEntry, req.lang);
+  const detected = await runWithStage(
+    req.onStage,
+    "scan",
+    () => detectEffectiveLang(safeEntry, req.lang),
+    undefined,
+    (d) => ({ lang: d.lang, files: d.files.length }),
+  );
 
   let ast: AstExtractionResult;
   let graph: GraphEnrichmentResult;
@@ -152,22 +159,37 @@ export async function runReadCodePipeline(
         ? `No native AST extractor for entry; graph service also unavailable (${graph.degradedReason ?? "unreachable"})`
         : "No native AST extractor for entry; fell back to codebase-memory-mcp graph index";
   } else {
-    if (detected.lang === "ts" || detected.lang === "js") {
-      ast = extractTsJsAst(safeEntry, detected.lang);
-    } else if (detected.lang === "python") {
-      ast = await extractPythonAst(safeEntry, req.workdir);
-    } else {
-      ast = await extractGoAst(safeEntry, req.workdir);
-    }
+    ast = await runWithStage(
+      req.onStage,
+      "ast",
+      async () => {
+        if (detected.lang === "ts" || detected.lang === "js") {
+          return extractTsJsAst(safeEntry, detected.lang);
+        }
+        if (detected.lang === "python") {
+          return extractPythonAst(safeEntry, req.workdir);
+        }
+        return extractGoAst(safeEntry, req.workdir);
+      },
+      { lang: detected.lang },
+      (a) => ({ lang: detected.lang, symbols: a.symbols.length }),
+    );
 
     if (req.withCallGraph) {
-      graph = await queryCbmGraphEnrichment({
-        rootDir: ast.rootDir,
-        workdir: req.workdir,
-        symbols: ast.symbols,
-        ...(req.cbmCommand !== undefined ? { cbmCommand: req.cbmCommand } : {}),
-        ...(req.cbmArgs !== undefined ? { cbmArgs: req.cbmArgs } : {}),
-      });
+      graph = await runWithStage(
+        req.onStage,
+        "graph",
+        () =>
+          queryCbmGraphEnrichment({
+            rootDir: ast.rootDir,
+            workdir: req.workdir,
+            symbols: ast.symbols,
+            ...(req.cbmCommand !== undefined ? { cbmCommand: req.cbmCommand } : {}),
+            ...(req.cbmArgs !== undefined ? { cbmArgs: req.cbmArgs } : {}),
+          }),
+        { enabled: true },
+        (g) => ({ enabled: true, degraded: g.degraded }),
+      );
     } else {
       graph = {
         routeBindings: [],
@@ -186,7 +208,13 @@ export async function runReadCodePipeline(
     ...(degradedReason !== undefined ? { degradedReason } : {}),
   };
 
-  const { apiSpec, markdown } = fuseToApiSpecAndMarkdown(ast, effectiveGraph);
+  const { apiSpec, markdown } = await runWithStage(
+    req.onStage,
+    "fuse",
+    () => fuseToApiSpecAndMarkdown(ast, effectiveGraph),
+    { withMindmap: req.withMindmap },
+    (out) => ({ routes: Object.keys(out.apiSpec.paths).length, withMindmap: req.withMindmap }),
+  );
   const mindmap = req.withMindmap
     ? buildApiMindmap(apiSpec, graph.callGraph)
     : undefined;
