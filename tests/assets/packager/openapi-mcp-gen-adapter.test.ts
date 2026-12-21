@@ -40,22 +40,42 @@ describe("assets/packager/openapi-mcp-gen-adapter", () => {
     const specPath = path.join(tmp, "spec.json");
     await fs.writeFile(specPath, '{"openapi":"3.0.3"}', "utf8");
 
-    const fakeBin = path.join(tmp, "fake-omg.sh");
-    await fs.writeFile(
-      fakeBin,
-      [
-        "#!/bin/sh",
-        "set -e",
-        "OUT=''",
-        'while [ "$#" -gt 0 ]; do',
-        '  if [ "$1" = "--output" ]; then OUT="$2"; shift 2; else shift 1; fi',
-        "done",
-        'mkdir -p "$OUT"',
-        'printf \'{"name":"demo-mcp"}\' > "$OUT/package.json"',
-        'printf \'// generated\\n\' > "$OUT/index.ts"',
-      ].join("\n"),
-      { mode: 0o755 },
-    );
+    let fakeBin: string;
+    if (process.platform === "win32") {
+      const jsFile = path.join(tmp, "fake-omg.mjs");
+      await fs.writeFile(
+        jsFile,
+        [
+          'import fs from "node:fs";',
+          'import path from "node:path";',
+          'const idx = process.argv.indexOf("--output");',
+          'const out = idx >= 0 ? process.argv[idx + 1] : "";',
+          'fs.mkdirSync(out, { recursive: true });',
+          'fs.writeFileSync(path.join(out, "package.json"), JSON.stringify({ name: "demo-mcp" }));',
+          'fs.writeFileSync(path.join(out, "index.ts"), "// generated\\n");',
+        ].join("\n"),
+        "utf8",
+      );
+      fakeBin = path.join(tmp, "fake-omg.cmd");
+      await fs.writeFile(fakeBin, '@echo off\r\n"%~dp0\\fake-omg.mjs" %*\r\n', "utf8");
+    } else {
+      fakeBin = path.join(tmp, "fake-omg.sh");
+      await fs.writeFile(
+        fakeBin,
+        [
+          "#!/bin/sh",
+          "set -e",
+          "OUT=''",
+          'while [ "$#" -gt 0 ]; do',
+          '  if [ "$1" = "--output" ]; then OUT="$2"; shift 2; else shift 1; fi',
+          "done",
+          'mkdir -p "$OUT"',
+          'printf \'{"name":"demo-mcp"}\' > "$OUT/package.json"',
+          'printf \'// generated\\n\' > "$OUT/index.ts"',
+        ].join("\n"),
+        { mode: 0o755 },
+      );
+    }
 
     const outDir = path.join(tmp, "mcp-ts");
     const res = await runOpenApiMcpGenerator({
@@ -81,7 +101,7 @@ describe("assets/packager/openapi-mcp-gen-adapter", () => {
     try {
       await runOpenApiMcpGenerator({
         inputPath: specPath,
-        outputDir: "/tmp/apiforge-escape-omg",
+        outputDir: path.resolve(tmp, "..", "apiforge-escape-omg"),
         workdir: tmp,
         serverName: "demo-api",
         command: "nonexistent-bin",
