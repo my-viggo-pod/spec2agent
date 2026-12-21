@@ -3,7 +3,11 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { WireError } from "../../src/core/exit-codes.js";
-import type { SubprocessRequest, SubprocessResult, SubprocessRunner } from "../../src/runtime/subprocess-runner.js";
+import type {
+  SubprocessOptions,
+  SubprocessResult,
+  SubprocessRunner,
+} from "../../src/runtime/subprocess-runner.js";
 import { runSmokeLoop } from "../../src/verification/smoke-runner.js";
 import type { MockBundle } from "../../src/verification/types.js";
 
@@ -16,8 +20,12 @@ afterEach(async () => {
 });
 
 const EMPTY_BUNDLE: MockBundle = {
-  specTitle: "Smoke Test API",
-  specVersion: "1.0.0",
+  schemaVersion: "1.0",
+  apiTitle: "Smoke Test API",
+  apiVersion: "1.0.0",
+  endpointCount: 1,
+  mockSetsPerEndpoint: 3,
+  contentHash: "smoke-test-hash",
   endpoints: [
     {
       method: "GET",
@@ -25,21 +33,40 @@ const EMPTY_BUNDLE: MockBundle = {
       operationId: "getHealth",
       tag: "system",
       summary: "Health check",
-      responses: {
-        ok200: { status: 200, contentType: "application/json", body: { ok: true } },
-        err4xx: { status: 400, contentType: "application/json", body: { error: "bad" } },
-        err5xx: { status: 500, contentType: "application/json", body: { error: "boom" } },
-      },
+      parameters: [],
+      scenarios: [
+        {
+          kind: "200",
+          statusCode: 200,
+          contentType: "application/json",
+          body: { ok: true },
+          source: "default",
+        },
+        {
+          kind: "4xx",
+          statusCode: 400,
+          contentType: "application/json",
+          body: { error: "bad" },
+          source: "default",
+        },
+        {
+          kind: "5xx",
+          statusCode: 500,
+          contentType: "application/json",
+          body: { error: "boom" },
+          source: "default",
+        },
+      ],
     },
   ],
 };
 
 function makeFakeRunner(
-  handler: (req: SubprocessRequest, callIndex: number) => Promise<SubprocessResult> | SubprocessResult,
-): { runner: SubprocessRunner; calls: SubprocessRequest[] } {
-  const calls: SubprocessRequest[] = [];
+  handler: (req: SubprocessOptions, callIndex: number) => Promise<SubprocessResult> | SubprocessResult,
+): { runner: SubprocessRunner; calls: SubprocessOptions[] } {
+  const calls: SubprocessOptions[] = [];
   const runner = {
-    async run(req: SubprocessRequest): Promise<SubprocessResult> {
+    async run(req: SubprocessOptions): Promise<SubprocessResult> {
       calls.push(req);
       return handler(req, calls.length);
     },
@@ -53,11 +80,10 @@ describe("verification/smoke-runner", () => {
     tempDirs.push(tmp);
     const { runner } = makeFakeRunner(() => ({
       exitCode: 0,
+      signal: null,
       stdout: "",
       stderr: "",
       durationMs: 1,
-      timedOut: false,
-      truncated: false,
     }));
 
     await expect(
@@ -93,20 +119,18 @@ describe("verification/smoke-runner", () => {
       if (idx === 1) {
         return {
           exitCode: 1,
+          signal: null,
           stdout: "FAILED tests/test_api.py::test_health - AssertionError\n1 failed",
           stderr: "",
           durationMs: 12,
-          timedOut: false,
-          truncated: false,
         };
       }
       return {
         exitCode: 0,
+        signal: null,
         stdout: "1 passed in 0.02s",
         stderr: "",
         durationMs: 8,
-        timedOut: false,
-        truncated: false,
       };
     });
 
@@ -141,11 +165,10 @@ describe("verification/smoke-runner", () => {
 
     const { runner, calls } = makeFakeRunner(() => ({
       exitCode: 1,
+      signal: null,
       stdout: "FAILED test_contract.py::test_orders",
       stderr: "",
       durationMs: 5,
-      timedOut: false,
-      truncated: false,
     }));
 
     try {
@@ -176,16 +199,14 @@ describe("verification/smoke-runner", () => {
     let observedUrl = "";
     const { runner } = makeFakeRunner(async (req) => {
       observedUrl = req.envOverrides?.APIFORGE_BASE_URL ?? "";
-      // Verify the managed mock server is actually reachable during the attempt
       const res = await fetch(`${observedUrl}/health`);
       expect(res.status).toBe(200);
       return {
         exitCode: 2,
+        signal: null,
         stdout: "",
         stderr: "pytest collection error",
         durationMs: 4,
-        timedOut: false,
-        truncated: false,
       };
     });
 
@@ -203,7 +224,6 @@ describe("verification/smoke-runner", () => {
     expect(report.blocked).toBe(false);
     expect(report.baseUrl).toBe(observedUrl);
     expect(report.attempts[0]!.failures).toEqual(["pytest collection error"]);
-    // Managed server should be closed in finally
     await expect(fetch(`${observedUrl}/health`)).rejects.toThrow();
   });
 });
