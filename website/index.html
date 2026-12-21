@@ -21,22 +21,61 @@
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js"></script>
   <style>
     :root {
+      color-scheme: dark;
+      scroll-padding-top: 80px;
       --bg-void: #000000;
       --bg-canvas: #060608;
-      --bg-panel: rgba(255, 255, 255, 0.025);
-      --bg-elevated: rgba(255, 255, 255, 0.045);
-      --border-subtle: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.17);
+      --bg-panel: rgba(255, 255, 255, 0.028);
+      --bg-elevated: rgba(255, 255, 255, 0.052);
+      --surface-1: #070709;
+      --surface-2: #0a0a0c;
+      --surface-3: #0e0e11;
+      --surface-code: #050507;
+      --surface-cinema: #040406;
+      --border-subtle: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --ink-white: #ffffff;
       --text-primary: #f4f4f6;
-      --text-secondary: #9ea0a6;
-      --text-muted: #686a72;
+      --ink-soft: #e4e5ea;
+      --ink-body: #d6d7dc;
+      --ink-md: #c9cbd1;
+      --text-secondary: #a1a4ad;
+      --text-muted: #848794;
+      --ink-on-accent: #09090b;
       --accent-purple: #bc9bff;
       --accent-purple-hover: #ceb4ff;
+      --accent-tint: #e4d8ff;
+      --chrome-green: #6ee7b7;
+      --chrome-mac-red: #ff5f56;
+      --chrome-mac-amber: #ffbd2e;
+      --chrome-mac-green: #27c93f;
       --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", Roboto, "Helvetica Neue", Arial, sans-serif;
       --font-mono: "JetBrains Mono", "Cascadia Mono", "Cascadia Code", "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", ui-monospace, monospace;
     }
 
     * { box-sizing: border-box; }
+
+    ::selection {
+      background: rgba(188, 155, 255, 0.28);
+      color: var(--ink-white);
+    }
+    input, textarea {
+      caret-color: var(--accent-purple);
+    }
+    :focus-visible {
+      outline: 2px solid var(--accent-purple);
+      outline-offset: 2px;
+      border-radius: 6px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
     html, body {
       margin: 0;
       padding: 0;
@@ -136,7 +175,7 @@
       letter-spacing: 0.01em;
       transition: color 0.16s ease;
     }
-    .hdr-nav-item:hover, .hdr-nav-item.active { color: #ffffff; }
+    .hdr-nav-item:hover, .hdr-nav-item.active { color: var(--ink-white); }
 
     /* Terminal OS Chromes */
     .term-chrome-bar { display: none; }
@@ -149,11 +188,11 @@
     .md-preview {
       font-size: 12.5px;
       line-height: 1.65;
-      color: #c9cbd1;
+      color: var(--ink-md);
       word-break: break-word;
     }
     .md-preview h1, .md-preview h2, .md-preview h3 {
-      color: #f4f4f6;
+      color: var(--text-primary);
       font-weight: 600;
       margin: 1rem 0 0.45rem;
       line-height: 1.35;
@@ -161,7 +200,7 @@
     }
     .md-preview h1 { font-size: 15px; margin-top: 0; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.35rem; }
     .md-preview h2 { font-size: 13.5px; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 0.25rem; }
-    .md-preview h3 { font-size: 12.5px; color: #e4e5ea; }
+    .md-preview h3 { font-size: 12.5px; color: var(--ink-soft); }
     .md-preview p { margin: 0.45rem 0; }
     .md-preview ul, .md-preview ol { margin: 0.4rem 0 0.6rem; padding-left: 1.25rem; }
     .md-preview li { margin: 0.22rem 0; }
@@ -172,12 +211,12 @@
       border: 1px solid rgba(255,255,255,0.08);
       border-radius: 4px;
       padding: 0.08rem 0.3rem;
-      color: #e4d8ff;
+      color: var(--accent-tint);
     }
     .md-preview pre {
       margin: 0.55rem 0;
       padding: 0.65rem 0.75rem;
-      background: #050507;
+      background: var(--surface-code);
       border: 1px solid var(--border-subtle);
       border-radius: 8px;
       overflow-x: auto;
@@ -186,7 +225,7 @@
       background: transparent;
       border: none;
       padding: 0;
-      color: #d6d7dc;
+      color: var(--ink-body);
       font-size: 11px;
       line-height: 1.5;
     }
@@ -206,8 +245,8 @@
       text-align: left;
       vertical-align: top;
     }
-    .md-preview th { background: rgba(255,255,255,0.04); color: #f4f4f6; font-weight: 600; }
-    .md-preview tr.md-row-active td { background: rgba(188,155,255,0.12); color: #ffffff; }
+    .md-preview th { background: rgba(255,255,255,0.04); color: var(--text-primary); font-weight: 600; }
+    .md-preview tr.md-row-active td { background: rgba(188,155,255,0.12); color: var(--ink-white); }
     .md-preview blockquote {
       margin: 0.5rem 0;
       padding: 0.25rem 0.7rem;
@@ -234,7 +273,7 @@
     body[data-os="linux"] .linux-stderr-strip { display: flex; }
 
     .term-frame {
-      background: #070709;
+      background: var(--surface-1);
       border: 1px solid var(--border-subtle);
       border-radius: 14px;
       overflow: hidden;
@@ -242,11 +281,11 @@
       transition: border-color 0.22s ease;
     }
     body[data-os="macos"] .term-frame {
-      background: #0e0e11;
+      background: var(--surface-3);
       border-color: rgba(255, 255, 255, 0.12);
     }
     body[data-os="windows"] .term-frame {
-      background: #0a0a0c;
+      background: var(--surface-2);
       border-color: rgba(255, 255, 255, 0.11);
       border-radius: 10px;
     }
@@ -262,10 +301,10 @@
       color: var(--text-secondary);
       transition: all 0.16s ease;
     }
-    .os-pill:hover { color: #ffffff; background: rgba(255, 255, 255, 0.05); }
+    .os-pill:hover { color: var(--ink-white); background: rgba(255, 255, 255, 0.05); }
     .os-pill.active {
-      background: #f4f4f6;
-      color: #09090b;
+      background: var(--text-primary);
+      color: var(--ink-on-accent);
       font-weight: 600;
     }
 
@@ -275,18 +314,18 @@
       color: var(--text-secondary);
       transition: all 0.16s ease;
     }
-    .scene-pill:hover { border-color: var(--border-strong); color: #ffffff; }
+    .scene-pill:hover { border-color: var(--border-strong); color: var(--ink-white); }
     .scene-pill.active {
       border-color: rgba(255, 255, 255, 0.72);
       background: rgba(255, 255, 255, 0.08);
-      color: #ffffff;
+      color: var(--ink-white);
     }
 
     /* Biome-style Pure-Playback 3D Cinema Player */
     .cinema-player-frame {
       position: relative;
       border: 1px solid var(--border-subtle);
-      background: #040406;
+      background: var(--surface-cinema);
       border-radius: 18px;
       overflow: hidden;
       aspect-ratio: 16 / 9;
@@ -315,11 +354,11 @@
     }
     .play-center-btn:hover {
       transform: scale(1.08);
-      background: #bc9bff;
-      border-color: #bc9bff;
-      color: #09090b;
+      background: var(--accent-purple);
+      border-color: var(--accent-purple);
+      color: var(--ink-on-accent);
     }
-    .play-center-btn:hover svg { fill: #09090b; }
+    .play-center-btn:hover svg { fill: var(--ink-on-accent); }
 
     .scene-deck-btn {
       border: 1px solid var(--border-subtle);
@@ -378,7 +417,7 @@
         </button>
 
         <a href="https://github.com/viggo-pod/api-forge/releases" target="_blank" rel="noopener noreferrer"
-           class="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-purple)] px-4 py-1.5 text-[13px] font-semibold text-[#0a0a0c] transition hover:bg-[var(--accent-purple-hover)]">
+           class="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-purple)] px-4 py-1.5 text-[13px] font-semibold text-[var(--surface-2)] transition hover:bg-[var(--accent-purple-hover)]">
           <span data-i18n="nav.download">Download</span>
           <span aria-hidden="true">↗</span>
         </a>
@@ -415,7 +454,7 @@
           <!-- 3-Tier Commercial CTA -->
           <div class="mt-10 flex flex-wrap items-center justify-center gap-3.5">
             <a href="https://github.com/viggo-pod/api-forge/releases" target="_blank" rel="noopener noreferrer"
-               class="inline-flex items-center gap-2 rounded-full bg-[var(--accent-purple)] px-7 py-3.5 text-sm font-semibold text-[#0a0a0c] transition hover:bg-[var(--accent-purple-hover)]">
+               class="inline-flex items-center gap-2 rounded-full bg-[var(--accent-purple)] px-7 py-3.5 text-sm font-semibold text-[var(--surface-2)] transition hover:bg-[var(--accent-purple-hover)]">
               <span data-i18n="hero.ctaPrimary">Download Releases</span>
               <span aria-hidden="true">↗</span>
             </a>
@@ -426,9 +465,9 @@
           </div>
 
           <!-- Single-Line Quick Start Pill -->
-          <div class="mx-auto mt-7 inline-flex max-w-full items-center gap-3 rounded-full border border-[var(--border-subtle)] bg-white/[0.025] px-4 py-2 font-mono-code text-xs text-[#d6d7dc]">
+          <div class="mx-auto mt-7 inline-flex max-w-full items-center gap-3 rounded-full border border-[var(--border-subtle)] bg-white/[0.025] px-4 py-2 font-mono-code text-xs text-[var(--ink-body)]">
             <span class="text-[var(--text-muted)]">$</span>
-            <span class="truncate">git clone https://github.com/viggo-pod/api-forge.git && cd api-forge && npm ci && npm run build</span>
+            <span class="truncate">git clone https://github.com/viggo-pod/api-forge.git &amp;&amp; cd api-forge &amp;&amp; npm ci &amp;&amp; npm run build</span>
             <button type="button" id="copyHeroCmdBtn" data-i18n="common.copy" class="shrink-0 rounded-full border border-[var(--border-subtle)] bg-black/60 px-2.5 py-0.5 text-[11px] text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-white">Copy</button>
           </div>
         </div>
@@ -450,16 +489,16 @@
           </div>
 
           <div class="term-frame flex h-[410px] flex-col">
-            <div class="term-chrome-bar chrome-linux items-center justify-between border-b border-white/[0.06] bg-white/[0.03] px-4 py-2.5 text-[11px] text-[#9ea0a6]">
-              <div class="flex items-center gap-2.5"><span class="h-2 w-2 rounded-sm bg-[#6ee7b7]"></span><span class="font-mono-code text-[#e8e8ec]">Terminator · bash — ~/workspace/api-forge</span></div>
+            <div class="term-chrome-bar chrome-linux items-center justify-between border-b border-white/[0.06] bg-white/[0.03] px-4 py-2.5 text-[11px] text-[var(--text-secondary)]">
+              <div class="flex items-center gap-2.5"><span class="h-2 w-2 rounded-sm bg-[var(--chrome-green)]"></span><span class="font-mono-code text-[var(--text-primary)]">Terminator · bash — ~/workspace/api-forge</span></div>
               <span id="heroTermStatus" class="font-mono-code text-[10px] text-[var(--text-muted)]">2.5x</span>
             </div>
-            <div class="term-chrome-bar chrome-macos items-center justify-between border-b border-white/[0.07] bg-white/[0.035] px-4 py-2.5 text-[11px] text-[#a1a1aa]">
-              <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full bg-[#ff5f56]"></span><span class="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]"></span><span class="h-2.5 w-2.5 rounded-full bg-[#27c93f]"></span><span class="ml-2 font-mono-code text-[#e8e8ec]">iTerm2 · -zsh</span></div>
+            <div class="term-chrome-bar chrome-macos items-center justify-between border-b border-white/[0.07] bg-white/[0.035] px-4 py-2.5 text-[11px] text-[var(--text-secondary)]">
+              <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full bg-[var(--chrome-mac-red)]"></span><span class="h-2.5 w-2.5 rounded-full bg-[var(--chrome-mac-amber)]"></span><span class="h-2.5 w-2.5 rounded-full bg-[var(--chrome-mac-green)]"></span><span class="ml-2 font-mono-code text-[var(--text-primary)]">iTerm2 · -zsh</span></div>
               <span class="font-mono-code text-[10px] text-[var(--text-muted)]">xterm-256color</span>
             </div>
-            <div class="term-chrome-bar chrome-windows items-center justify-between border-b border-white/[0.07] bg-white/[0.035] px-4 py-2 text-[11px] text-[#a1a1aa]">
-              <div class="flex items-center gap-2"><span class="rounded-t border border-b-0 border-white/[0.12] bg-[#0a0a0c] px-2.5 py-0.5 font-mono-code text-white">PowerShell 7.5</span><span class="font-mono-code text-[10px] text-[var(--text-muted)]">C:\Users\dev\api-forge</span></div>
+            <div class="term-chrome-bar chrome-windows items-center justify-between border-b border-white/[0.07] bg-white/[0.035] px-4 py-2 text-[11px] text-[var(--text-secondary)]">
+              <div class="flex items-center gap-2"><span class="rounded-t border border-b-0 border-white/[0.12] bg-[var(--surface-2)] px-2.5 py-0.5 font-mono-code text-white">PowerShell 7.5</span><span class="font-mono-code text-[10px] text-[var(--text-muted)]">C:\Users\dev\api-forge</span></div>
               <div class="flex items-center gap-3 font-mono-code text-xs text-[var(--text-muted)]"><span>─</span><span>□</span><span>✕</span></div>
             </div>
             <div id="heroXtermMount" class="relative min-h-0 flex-1 overflow-hidden"></div>
@@ -474,7 +513,7 @@
     </section>
 
     <!-- SCREEN 2: COMPATIBLE ECOSYSTEM TRUST STRIP -->
-    <section class="border-y border-[var(--border-subtle)] bg-[#050507] py-9">
+    <section class="border-y border-[var(--border-subtle)] bg-[var(--surface-code)] py-9">
       <div class="page-wrap px-5 sm:px-8">
         <div class="flex flex-col items-center justify-between gap-5 sm:flex-row">
           <span data-i18n="eco.label" class="font-mono-code text-[11px] uppercase tracking-[0.18em] text-[var(--text-muted)]">Built for your existing AI &amp; API stack</span>
@@ -550,7 +589,7 @@
     </section>
 
     <!-- SCREEN 4: BIOME-STYLE PURE-PLAYBACK 3D WORKFLOW CINEMA -->
-    <section id="cinema-section" class="border-y border-[var(--border-subtle)] bg-[#040406] py-28 lg:py-36">
+    <section id="cinema-section" class="border-y border-[var(--border-subtle)] bg-[var(--surface-cinema)] py-28 lg:py-36">
       <div class="page-wrap px-5 sm:px-8">
         <div class="mx-auto mb-14 max-w-2xl text-center">
           <p data-i18n="cinema.eyebrow" class="font-mono-code text-xs uppercase tracking-[0.2em] text-[var(--text-muted)]">Workflow Cinema</p>
@@ -626,7 +665,7 @@
               Install and run on macOS, Linux, or Windows with zero Docker containers, zero API keys required, and zero outbound traffic.
             </p>
           </div>
-          <div class="mt-10 border-t border-[var(--border-subtle)] pt-5 font-mono-code text-xs text-[#d6d7dc]">
+          <div class="mt-10 border-t border-[var(--border-subtle)] pt-5 font-mono-code text-xs text-[var(--ink-body)]">
             api-forge ingest ./specs/
           </div>
         </article>
@@ -639,7 +678,7 @@
               Embed structured JSON/NDJSON workflows into existing repositories for repeatable previews, OpenAPI validation, mock servers, and recall testing.
             </p>
           </div>
-          <div class="mt-10 border-t border-[var(--border-subtle)] pt-5 font-mono-code text-xs text-[#d6d7dc]">
+          <div class="mt-10 border-t border-[var(--border-subtle)] pt-5 font-mono-code text-xs text-[var(--ink-body)]">
             --json · --ndjson · exit 0..9
           </div>
         </article>
@@ -652,7 +691,7 @@
               Keep proprietary specs and source code strictly inside your perimeter with loopback-only servers, Bearer auth enforcement, and SSRF guards.
             </p>
           </div>
-          <div class="mt-10 border-t border-[var(--border-subtle)] pt-5 font-mono-code text-xs text-[#d6d7dc]">
+          <div class="mt-10 border-t border-[var(--border-subtle)] pt-5 font-mono-code text-xs text-[var(--ink-body)]">
             127.0.0.1 · --auth-token
           </div>
         </article>
@@ -718,7 +757,7 @@
           </p>
           <div class="mt-9 flex flex-wrap items-center justify-center gap-3.5">
             <a href="https://github.com/viggo-pod/api-forge/releases" target="_blank" rel="noopener noreferrer"
-               class="inline-flex items-center gap-2 rounded-full bg-[var(--accent-purple)] px-7 py-3.5 text-sm font-semibold text-[#0a0a0c] transition hover:bg-[var(--accent-purple-hover)]">
+               class="inline-flex items-center gap-2 rounded-full bg-[var(--accent-purple)] px-7 py-3.5 text-sm font-semibold text-[var(--surface-2)] transition hover:bg-[var(--accent-purple-hover)]">
               <span data-i18n="cta.download">Download on GitHub Releases</span>
               <span aria-hidden="true">↗</span>
             </a>
@@ -743,11 +782,11 @@
           </p>
           <div class="mt-6 flex items-center gap-3">
             <a href="https://github.com/viggo-pod/api-forge" target="_blank" rel="noopener noreferrer"
-               class="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-white/[0.03] px-3.5 py-1.5 text-xs text-[#d6d7dc] hover:border-[var(--border-strong)] hover:text-white">
+               class="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-white/[0.03] px-3.5 py-1.5 text-xs text-[var(--ink-body)] hover:border-[var(--border-strong)] hover:text-white">
               <span>GitHub</span><span aria-hidden="true">↗</span>
             </a>
             <a href="https://github.com/viggo-pod/api-forge/releases" target="_blank" rel="noopener noreferrer"
-               class="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-white/[0.03] px-3.5 py-1.5 text-xs text-[#d6d7dc] hover:border-[var(--border-strong)] hover:text-white">
+               class="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-white/[0.03] px-3.5 py-1.5 text-xs text-[var(--ink-body)] hover:border-[var(--border-strong)] hover:text-white">
               <span>Releases</span><span aria-hidden="true">↗</span>
             </a>
           </div>
@@ -2292,7 +2331,7 @@
           if (countEl) countEl.textContent = String(filtered.length);
           listEl.innerHTML = filtered.map((c) => {
             const on = c.id === pgActiveCmdId;
-            return '<div class="cmd-item px-3 py-2.5 ' + (on ? "active" : "") + '"><button type="button" data-cmd-id="' + c.id + '" class="flex w-full items-center justify-between gap-2 text-left"><div class="min-w-0"><div class="truncate font-mono-code text-[11.5px] font-semibold text-white">api-forge ' + escapeHtml(c.cmd) + '</div><div class="mt-0.5 truncate text-[10.5px] text-[#8d8f97]">' + escapeHtml(c.summary) + '</div></div><span class="shrink-0 font-mono-code text-[10px] text-[var(--text-muted)]">›</span></button></div>';
+            return '<div class="cmd-item px-3 py-2.5 ' + (on ? "active" : "") + '"><button type="button" data-cmd-id="' + c.id + '" class="flex w-full items-center justify-between gap-2 text-left"><div class="min-w-0"><div class="truncate font-mono-code text-[11.5px] font-semibold text-white">api-forge ' + escapeHtml(c.cmd) + '</div><div class="mt-0.5 truncate text-[10.5px] text-[var(--text-muted)]">' + escapeHtml(c.summary) + '</div></div><span class="shrink-0 font-mono-code text-[10px] text-[var(--text-muted)]">›</span></button></div>';
           }).join("");
           const activeCmd = CLI_COMMANDS.find((x) => x.id === pgActiveCmdId) || CLI_COMMANDS[0];
           renderFlagsPane(activeCmd);
@@ -2325,11 +2364,11 @@
           renderRepoDocs(CLI_COMMANDS.find((x) => x.id === pgActiveCmdId));
         }));
         if (searchEl) searchEl.addEventListener("input", renderList);
-        document.querySelectorAll("[data-pg-os]").forEach((b) => b.addEventListener("click", () => { const os = b.getAttribute("data-pg-os"); document.querySelectorAll("[data-pg-os]").forEach((x) => x.classList.toggle("active", x.getAttribute("data-pg-os") === os)); if (pgCtrl) pgCtrl.setOs(os); }));
-        document.querySelectorAll("[data-pg-scene]").forEach((b) => b.addEventListener("click", () => { const sc = b.getAttribute("data-pg-scene"); document.querySelectorAll("[data-pg-scene]").forEach((x) => x.classList.toggle("active", x.getAttribute("data-pg-scene") === sc)); if (pgCtrl) pgCtrl.runScenario(sc, CLI_COMMANDS.find((x) => x.id === pgActiveCmdId)); }));
+        document.querySelectorAll("[data-pg-os]").forEach((b) => b.addEventListener("click", () => { const os = b.getAttribute("data-pg-os"); document.querySelectorAll("[data-pg-os]").forEach((x) => { const on = x.getAttribute("data-pg-os") === os; x.classList.toggle("active", on); x.setAttribute("aria-pressed", String(on)); }); if (pgCtrl) pgCtrl.setOs(os); }));
+        document.querySelectorAll("[data-pg-scene]").forEach((b) => b.addEventListener("click", () => { const sc = b.getAttribute("data-pg-scene"); document.querySelectorAll("[data-pg-scene]").forEach((x) => { const on = x.getAttribute("data-pg-scene") === sc; x.classList.toggle("active", on); x.setAttribute("aria-pressed", String(on)); }); if (pgCtrl) pgCtrl.runScenario(sc, CLI_COMMANDS.find((x) => x.id === pgActiveCmdId)); }));
         document.querySelectorAll("[data-fmt-btn]").forEach((b) => b.addEventListener("click", () => { if (!pgCtrl) return; pgCtrl.format = b.getAttribute("data-value"); document.querySelectorAll("[data-fmt-btn]").forEach((x) => { const on = x.getAttribute("data-value") === pgCtrl.format; x.className = "rounded border px-2 py-0.5 font-mono-code text-[10px] " + (on ? "border-[var(--border-strong)] bg-white/[0.08] text-white" : "border-[var(--border-subtle)] bg-black/40 text-[var(--text-secondary)]"); }); pgCtrl.runCommandObj(CLI_COMMANDS.find((x) => x.id === pgActiveCmdId) || CLI_COMMANDS[0], pgActiveFlag); }));
-        if (dryBtn) dryBtn.addEventListener("click", () => { if (!pgCtrl) return; pgCtrl.dryRun = !pgCtrl.dryRun; dryBtn.className = "rounded border px-2 py-0.5 font-mono-code text-[10px] " + (pgCtrl.dryRun ? "border-white bg-white text-black font-semibold" : "border-[var(--border-subtle)] bg-black/40 text-[var(--text-secondary)] hover:text-white"); pgCtrl.runCommandObj(CLI_COMMANDS.find((x) => x.id === pgActiveCmdId) || CLI_COMMANDS[0], pgActiveFlag); });
-        if (wdBtn) wdBtn.addEventListener("click", () => { if (!pgCtrl) return; pgCtrl.workdir = !pgCtrl.workdir; wdBtn.className = "rounded border px-2 py-0.5 font-mono-code text-[10px] " + (pgCtrl.workdir ? "border-white bg-white text-black font-semibold" : "border-[var(--border-subtle)] bg-black/40 text-[var(--text-secondary)] hover:text-white"); pgCtrl.runCommandObj(CLI_COMMANDS.find((x) => x.id === pgActiveCmdId) || CLI_COMMANDS[0], pgActiveFlag); });
+        if (dryBtn) dryBtn.addEventListener("click", () => { if (!pgCtrl) return; pgCtrl.dryRun = !pgCtrl.dryRun; dryBtn.setAttribute("aria-pressed", String(pgCtrl.dryRun)); dryBtn.className = "rounded border px-2 py-0.5 font-mono-code text-[10px] " + (pgCtrl.dryRun ? "border-white bg-white text-black font-semibold" : "border-[var(--border-subtle)] bg-black/40 text-[var(--text-secondary)] hover:text-white"); pgCtrl.runCommandObj(CLI_COMMANDS.find((x) => x.id === pgActiveCmdId) || CLI_COMMANDS[0], pgActiveFlag); });
+        if (wdBtn) wdBtn.addEventListener("click", () => { if (!pgCtrl) return; pgCtrl.workdir = !pgCtrl.workdir; wdBtn.setAttribute("aria-pressed", String(pgCtrl.workdir)); wdBtn.className = "rounded border px-2 py-0.5 font-mono-code text-[10px] " + (pgCtrl.workdir ? "border-white bg-white text-black font-semibold" : "border-[var(--border-subtle)] bg-black/40 text-[var(--text-secondary)] hover:text-white"); pgCtrl.runCommandObj(CLI_COMMANDS.find((x) => x.id === pgActiveCmdId) || CLI_COMMANDS[0], pgActiveFlag); });
         const form = document.getElementById("pgManualForm"), inp = document.getElementById("pgManualInput");
         if (form && inp) form.addEventListener("submit", (e) => { e.preventDefault(); const raw = inp.value.trim(); if (!raw || !pgCtrl) return; inp.value = ""; const cleaned = raw.replace(/^api-forge\s+/, ""); const matched = CLI_COMMANDS.find((c) => cleaned === c.cmd || cleaned.startsWith(c.cmd + " ")); if (matched) selectAndRun(matched, cleaned.slice(matched.cmd.length).trim()); else pgCtrl.runAnimated(raw, [{ label: "Parsing...", delay: 120 }], [A.amber + "Unknown command: " + raw + A.reset], 2, raw); });
         renderList();
@@ -2342,12 +2381,12 @@
         if (copyBtn) copyBtn.addEventListener("click", () => copyText("git clone https://github.com/viggo-pod/api-forge.git && cd api-forge && npm ci && npm run build"));
         heroCtrl = createTerminalController({ mountId: "heroXtermMount", statusId: "heroTermStatus" });
         if (heroCtrl) {
-          document.querySelectorAll("[data-hero-os]").forEach((b) => b.addEventListener("click", () => { const os = b.getAttribute("data-hero-os"); document.querySelectorAll("[data-hero-os]").forEach((x) => x.classList.toggle("active", x.getAttribute("data-hero-os") === os)); heroCtrl.setOs(os); }));
-          document.querySelectorAll("[data-hero-scene]").forEach((b) => b.addEventListener("click", () => { const sc = b.getAttribute("data-hero-scene"); document.querySelectorAll("[data-hero-scene]").forEach((x) => x.classList.toggle("active", x.getAttribute("data-hero-scene") === sc)); heroCtrl.runScenario(sc, CLI_COMMANDS[3] || CLI_COMMANDS[0]); }));
+          document.querySelectorAll("[data-hero-os]").forEach((b) => b.addEventListener("click", () => { const os = b.getAttribute("data-hero-os"); document.querySelectorAll("[data-hero-os]").forEach((x) => { const on = x.getAttribute("data-hero-os") === os; x.classList.toggle("active", on); x.setAttribute("aria-pressed", String(on)); }); heroCtrl.setOs(os); }));
+          document.querySelectorAll("[data-hero-scene]").forEach((b) => b.addEventListener("click", () => { const sc = b.getAttribute("data-hero-scene"); document.querySelectorAll("[data-hero-scene]").forEach((x) => { const on = x.getAttribute("data-hero-scene") === sc; x.classList.toggle("active", on); x.setAttribute("aria-pressed", String(on)); }); heroCtrl.runScenario(sc, CLI_COMMANDS[3] || CLI_COMMANDS[0]); }));
           setTimeout(() => heroCtrl.runScenario("cli", CLI_COMMANDS[3] || CLI_COMMANDS[0]), 220);
         }
         initPurePlayback3DCinema();
-        if (window.gsap) {
+        if (window.gsap && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
           if (window.ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
           gsap.from(".hero-reveal", { y: 18, opacity: 0, duration: 0.7, stagger: 0.08, ease: "power2.out", clearProps: "transform,opacity" });
           if (window.ScrollTrigger) {
