@@ -64,7 +64,7 @@ export function buildSkillsBatchManifest(params: {
   const targetClients =
     params.clients && params.clients.length > 0
       ? [...new Set(params.clients)]
-      : ["claude-code", "codex", "cursor"];
+      : ["claude", "codex", "cursor"];
   return {
     schemaVersion: "1.0",
     format: "apiforge-skills-batch",

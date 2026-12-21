@@ -1,5 +1,6 @@
 import { WireError } from "../../core/exit-codes.js";
-import { isLoopbackHost, readResponseTextBounded } from "../../core/network-guard.js";
+import { assertLoopbackHttpUrl } from "../../core/http-server-guard.js";
+import { readResponseTextBounded } from "../../core/network-guard.js";
 import type {
   EmbeddingBatchRequest,
   EmbeddingBatchResult,
@@ -12,38 +13,7 @@ const MAX_EMBEDDING_RESPONSE_BYTES = 16 * 1024 * 1024;
  * 校验本地自托管嵌入端点仅指向本机 loopback，严禁数据外泄至公网非本地接口
  */
 export function assertLoopbackEmbeddingUrl(rawUrl: string): URL {
-  let parsed: URL;
-  try {
-    parsed = new URL(rawUrl);
-  } catch {
-    throw new WireError(
-      "INVALID_ARGUMENT",
-      `Invalid local embedding baseUrl '${rawUrl}'`,
-    );
-  }
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    throw new WireError(
-      "PERMISSION_DENIED",
-      `Unsupported embedding URL protocol '${parsed.protocol}'. Only http/https loopback allowed`,
-    );
-  }
-  if (parsed.username || parsed.password) {
-    throw new WireError(
-      "PERMISSION_DENIED",
-      "Embedding URL must not embed credentials",
-    );
-  }
-  const hostname = parsed.hostname.toLowerCase();
-  if (!isLoopbackHost(hostname)) {
-    throw new WireError(
-      "PERMISSION_DENIED",
-      `Refusing non-loopback embedding host '${hostname}' in personal offline mode`,
-      {
-        hint: "Personal mode only permits self-hosted loopback endpoints (127.0.0.1, localhost, ::1)",
-      },
-    );
-  }
-  return parsed;
+  return assertLoopbackHttpUrl(rawUrl, { label: "Local embedding" });
 }
 
 export interface LoopbackEmbeddingOptions {
