@@ -492,7 +492,7 @@
                 <span data-i18n="pg.docsTitle" class="text-[11px] font-semibold uppercase tracking-wider text-white">Repo Docs</span>
                 <span id="pgDocsStatus" class="rounded border border-[var(--border-subtle)] px-1.5 py-0.5 font-mono-code text-[10px] text-[var(--text-muted)]">loading…</span>
               </div>
-              <a href="https://github.com/viggo-pod/api-forge/blob/master/README.md" target="_blank" rel="noopener noreferrer"
+              <a id="pgDocsRepoLink" href="https://github.com/viggo-pod/api-forge/blob/master/README.md" target="_blank" rel="noopener noreferrer"
                  class="mt-0.5 block truncate font-mono-code text-[10px] text-[var(--text-secondary)] hover:text-white">viggo-pod/api-forge/README.md ↗</a>
             </div>
             <div class="inline-flex shrink-0 items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-black/40 p-0.5">
@@ -1885,11 +1885,23 @@
         loadScene(0); requestAnimationFrame(loop);
       }
 
-      const REPO_README_RAW_URL = "https://raw.githubusercontent.com/viggo-pod/api-forge/master/README.md";
-      const REPO_README_BLOB_URL = "https://github.com/viggo-pod/api-forge/blob/master/README.md";
-      let cachedRepoReadmeMd = null;
+      const REPO_README_URLS = {
+        en: {
+          raw: "https://raw.githubusercontent.com/viggo-pod/api-forge/master/README.md",
+          blob: "https://github.com/viggo-pod/api-forge/blob/master/README.md",
+          label: "viggo-pod/api-forge/README.md ↗"
+        },
+        zh: {
+          raw: "https://raw.githubusercontent.com/viggo-pod/api-forge/master/README.zh-CN.md",
+          blob: "https://github.com/viggo-pod/api-forge/blob/master/README.zh-CN.md",
+          label: "viggo-pod/api-forge/README.zh-CN.md ↗"
+        }
+      };
+      const REPO_README_RAW_URL = REPO_README_URLS.en.raw;
+      const repoReadmeCache = { en: null, zh: null };
+      const repoReadmePromises = { en: null, zh: null };
       let repoDocsMode = "section";
-      let repoDocsFetchPromise = null;
+      let lastRenderedDocsCmd = null;
 
       function renderMarkdownSafe(md) {
         if (!md) return "";
@@ -1958,9 +1970,9 @@
       function extractMatchedReadmeSection(fullMd, cmdName) {
         if (!fullMd) return "";
         const needle = (cmdName || "").toLowerCase();
-        const headingTarget = (needle === "mcp") ? "自身 MCP Server" : "CLI 命令总览";
+        const targets = (needle === "mcp") ? ["mcp server", "自身 mcp server"] : ["cli reference", "cli 命令总览"];
         const sections = fullMd.split(/\n(?=##\s+)/);
-        const match = sections.find((sec) => sec.toLowerCase().includes(headingTarget.toLowerCase())) || sections[0] || fullMd;
+        const match = sections.find((sec) => { const low = sec.toLowerCase(); return targets.some((t) => low.includes(t)); }) || sections[0] || fullMd;
         const lines = match.split("\n").map((l) => {
           if (needle && /^\s*\|/.test(l) && l.toLowerCase().includes("`" + needle) ) {
             return l + "<!--ACTIVE_ROW-->";
@@ -1974,39 +1986,49 @@
       }
 
       function renderRepoDocs(cmdObj) {
+        if (cmdObj) lastRenderedDocsCmd = cmdObj;
+        const activeCmd = cmdObj || lastRenderedDocsCmd;
+        const langKey = (currentLang === "zh") ? "zh" : "en";
+        const cfg = REPO_README_URLS[langKey];
+        const linkEl = document.getElementById("pgDocsRepoLink");
+        if (linkEl) { linkEl.href = cfg.blob; linkEl.textContent = cfg.label; }
         const pane = document.getElementById("pgDocsPane");
         const badge = document.getElementById("pgDocsStatus");
         if (!pane) return;
-        if (cachedRepoReadmeMd === null) {
-          return;
-        }
-        if (cachedRepoReadmeMd === false) {
+        const cached = repoReadmeCache[langKey];
+        if (cached === null) { return; }
+        if (cached === false) {
           if (badge) badge.textContent = "offline";
-          pane.innerHTML = '<div class="space-y-3 text-xs text-[var(--text-secondary)]"><p>Unable to fetch live Markdown from GitHub right now (network/CORS restricted in this preview).</p><p><a href="' + REPO_README_BLOB_URL + '" target="_blank" rel="noopener noreferrer" class="underline">Open README.md on GitHub ↗</a></p><button type="button" id="pgDocsRetryBtn" class="rounded border border-[var(--border-subtle)] bg-white/[0.04] px-2.5 py-1 font-mono-code text-[11px] text-white hover:border-[var(--border-strong)]">Retry fetch</button></div>';
+          pane.innerHTML = '<div class="space-y-3 text-xs text-[var(--text-secondary)]"><p>' + (langKey === "zh" ? "当前环境无法直连 GitHub 拉取实时 Markdown（可能受网络或预览沙箱限制）。" : "Unable to fetch live Markdown from GitHub right now (network/CORS restricted in this preview).") + '</p><p><a href="' + cfg.blob + '" target="_blank" rel="noopener noreferrer" class="underline">' + cfg.label + '</a></p><button type="button" id="pgDocsRetryBtn" class="rounded border border-[var(--border-subtle)] bg-white/[0.04] px-2.5 py-1 font-mono-code text-[11px] text-white hover:border-[var(--border-strong)]">' + (langKey === "zh" ? "重试拉取" : "Retry fetch") + '</button></div>';
           const retryBtn = document.getElementById("pgDocsRetryBtn");
-          if (retryBtn) retryBtn.addEventListener("click", () => { cachedRepoReadmeMd = null; repoDocsFetchPromise = null; ensureRepoReadme(cmdObj); });
+          if (retryBtn) retryBtn.addEventListener("click", () => { repoReadmeCache[langKey] = null; repoReadmePromises[langKey] = null; ensureRepoReadme(activeCmd); });
           return;
         }
-        if (badge) badge.textContent = "live · master";
+        if (badge) badge.textContent = "live · " + (langKey === "zh" ? "zh-CN" : "en");
         const mdToShow = repoDocsMode === "full"
-          ? cachedRepoReadmeMd
-          : extractMatchedReadmeSection(cachedRepoReadmeMd, cmdObj ? cmdObj.cmd : "");
+          ? cached
+          : extractMatchedReadmeSection(cached, activeCmd ? activeCmd.cmd : "");
         pane.innerHTML = renderMarkdownSafe(mdToShow);
         const activeRow = pane.querySelector(".md-row-active");
         if (activeRow) activeRow.scrollIntoView({ block: "center", behavior: "smooth" });
       }
 
       function ensureRepoReadme(cmdObj) {
-        if (cachedRepoReadmeMd) { renderRepoDocs(cmdObj); return; }
+        if (cmdObj) lastRenderedDocsCmd = cmdObj;
+        const langKey = (currentLang === "zh") ? "zh" : "en";
+        const cfg = REPO_README_URLS[langKey];
+        const linkEl = document.getElementById("pgDocsRepoLink");
+        if (linkEl) { linkEl.href = cfg.blob; linkEl.textContent = cfg.label; }
+        if (repoReadmeCache[langKey]) { renderRepoDocs(lastRenderedDocsCmd); return; }
         const badge = document.getElementById("pgDocsStatus");
         if (badge) badge.textContent = "fetching…";
-        if (!repoDocsFetchPromise) {
-          repoDocsFetchPromise = fetch(REPO_README_RAW_URL, { cache: "no-store" })
+        if (!repoReadmePromises[langKey]) {
+          repoReadmePromises[langKey] = fetch(cfg.raw, { cache: "no-store" })
             .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
-            .then((text) => { cachedRepoReadmeMd = text; })
-            .catch(() => { cachedRepoReadmeMd = false; });
+            .then((text) => { repoReadmeCache[langKey] = text; })
+            .catch(() => { repoReadmeCache[langKey] = false; });
         }
-        repoDocsFetchPromise.then(() => renderRepoDocs(cmdObj));
+        repoReadmePromises[langKey].then(() => renderRepoDocs(lastRenderedDocsCmd));
       }
 
       let pgCtrl = null;
@@ -2134,8 +2156,8 @@
       }
 
       const langToggleBtn = document.getElementById("langToggleBtn");
-      if (langToggleBtn) langToggleBtn.addEventListener("click", () => applyLanguage(currentLang === "en" ? "zh" : "en"));
-      document.querySelectorAll("[data-set-lang]").forEach((b) => b.addEventListener("click", () => applyLanguage(b.getAttribute("data-set-lang"))));
+      if (langToggleBtn) langToggleBtn.addEventListener("click", () => { applyLanguage(currentLang === "en" ? "zh" : "en"); if (typeof ensureRepoReadme === "function" && document.getElementById("pgDocsPane")) ensureRepoReadme(); });
+      document.querySelectorAll("[data-set-lang]").forEach((b) => b.addEventListener("click", () => { applyLanguage(b.getAttribute("data-set-lang")); if (typeof ensureRepoReadme === "function" && document.getElementById("pgDocsPane")) ensureRepoReadme(); }));
       if (PAGE_MODE === "spa") document.querySelectorAll("[data-spa-nav]").forEach((b) => b.addEventListener("click", () => spaNavigate(b.getAttribute("data-spa-nav"))));
 
       applyLanguage(currentLang);
