@@ -11,6 +11,24 @@ function compilePathRegex(template: string): RegExp {
   return new RegExp(`^${escaped}$`);
 }
 
+function isParamSegment(seg: string): boolean {
+  return (seg.startsWith("{") && seg.endsWith("}")) || seg.startsWith(":");
+}
+
+/**
+ * 计算路径模板的静态段特异性：静态段越多、总段数越多越优先，避免 `/users/{id}` 抢先匹配 `/users/me`
+ */
+function routeSpecificity(template: string): { staticCount: number; segmentCount: number } {
+  const segments = template.split("/").filter(Boolean);
+  let staticCount = 0;
+  for (const seg of segments) {
+    if (!isParamSegment(seg)) {
+      staticCount += 1;
+    }
+  }
+  return { staticCount, segmentCount: segments.length };
+}
+
 export interface LocalMockServerOptions {
   readonly bundle: MockBundle;
   readonly port?: number;
@@ -34,12 +52,28 @@ export async function startLocalMockServer(
     throw new WireError("INVALID_ARGUMENT", `Invalid --port '${port}'`);
   }
 
-  const compiled: Array<{ endpoint: EndpointMockSet; regex: RegExp }> = options.bundle.endpoints.map(
-    (endpoint) => ({
-      endpoint,
-      regex: compilePathRegex(endpoint.path),
-    }),
-  );
+  const compiled: Array<{
+    endpoint: EndpointMockSet;
+    regex: RegExp;
+    staticCount: number;
+    segmentCount: number;
+    index: number;
+  }> = options.bundle.endpoints
+    .map((endpoint, index) => {
+      const spec = routeSpecificity(endpoint.path);
+      return {
+        endpoint,
+        regex: compilePathRegex(endpoint.path),
+        staticCount: spec.staticCount,
+        segmentCount: spec.segmentCount,
+        index,
+      };
+    })
+    .sort((a, b) => {
+      if (b.staticCount !== a.staticCount) return b.staticCount - a.staticCount;
+      if (b.segmentCount !== a.segmentCount) return b.segmentCount - a.segmentCount;
+      return a.index - b.index;
+    });
 
   const server = http.createServer((req, res) => {
     const method = (req.method ?? "GET").toUpperCase();
@@ -120,6 +154,13 @@ export async function startLocalMockServer(
       } else if (preferCode >= 400) {
         scenario = matched.endpoint.scenarios.find((s) => s.kind === "4xx") ?? scenario;
       }
+    }
+
+    const noBodyStatus = scenario.statusCode === 204 || scenario.statusCode === 304;
+    if (noBodyStatus) {
+      res.writeHead(scenario.statusCode);
+      res.end();
+      return;
     }
 
     res.writeHead(scenario.statusCode, { "Content-Type": `${scenario.contentType}; charset=utf-8` });

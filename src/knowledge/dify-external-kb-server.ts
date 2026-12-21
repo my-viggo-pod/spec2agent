@@ -13,7 +13,22 @@ import { runKbQuery, WeightedRrfRetrievalStrategy } from "./retrieval/index.js";
 import type { EmbeddingStrategy, RagEngineDriver } from "./types.js";
 
 export const DEFAULT_DIFY_KB_PORT = 3810;
+const DEFAULT_RRF_K = 60;
 const MAX_BODY_BYTES = 1024 * 1024; // 1 MiB
+
+/**
+ * 将 RRF 原始分数（上限约 1 / (k + 1) ≈ 0.01639）归一化到 Dify 期望的 [0, 1] 区间，
+ * 避免 Dify 默认 score_threshold=0.5 过滤掉全部高相关命中；已处于 (1/(k+1), 1] 区间的分数保持不变。
+ */
+export function normalizeDifyScore(rawScore: number, rrfK = DEFAULT_RRF_K): number {
+  if (!Number.isFinite(rawScore) || rawScore <= 0) return 0;
+  if (rawScore >= 1) return 1;
+  const rrfCeiling = 1 / (rrfK + 1);
+  if (rawScore <= rrfCeiling + 1e-6) {
+    return Math.min(1, Number((rawScore * (rrfK + 1)).toFixed(6)));
+  }
+  return Number(rawScore.toFixed(6));
+}
 
 export interface DifyExternalKbServerOptions {
   readonly driver: RagEngineDriver;
@@ -212,10 +227,14 @@ export async function startDifyExternalKbServer(
         });
 
         const records = result.hits
-          .filter((hit) => hit.score >= scoreThreshold)
           .map((hit) => ({
+            hit,
+            score: normalizeDifyScore(hit.score),
+          }))
+          .filter(({ score }) => score >= scoreThreshold)
+          .map(({ hit, score }) => ({
             content: hit.text,
-            score: hit.score,
+            score,
             title: `${hit.citation.source}#${hit.citation.ref}`,
             metadata: {
               domain: knowledgeId,
@@ -229,6 +248,13 @@ export async function startDifyExternalKbServer(
 
         sendJson(res, 200, { records });
       } catch (err) {
+        if (err instanceof WireError && err.code === "KB_UNAVAILABLE") {
+          sendJson(res, 404, {
+            error_code: 2002,
+            error_msg: `Knowledge base '${knowledgeId}' not found`,
+          });
+          return;
+        }
         const isClientErr =
           err instanceof WireError &&
           (err.code === "INVALID_ARGUMENT" || err.code === "INVALID_INPUT");

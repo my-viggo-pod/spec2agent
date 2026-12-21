@@ -28,7 +28,7 @@ function catalogDescription(mcpToolName: string): string {
 }
 
 /**
- * ApiForge 自身 MCP Server 完整 11 工具注册表（严格 1:1 映射 CLI 命令，与 CORE_CLI_TOOL_CATALOG 共享单一真值）
+ * ApiForge 自身 MCP Server 完整 13 工具注册表（严格 1:1 映射 CLI 命令，与 CORE_CLI_TOOL_CATALOG 共享单一真值）
  */
 export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
   {
@@ -175,6 +175,8 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
         topK: { type: "integer" },
         driver: { type: "string", enum: ["auto", "weknora-lite", "local-sqlite"] },
         db: { type: "string" },
+        embedding: { type: "string" },
+        embeddingUrl: { type: "string" },
         embeddingEngine: { type: "string", enum: ["auto", "noop", "loopback", "local-onnx"] },
         retrieval: { type: "string", enum: ["rrf", "planned", "bm25-memory"] },
       },
@@ -189,6 +191,8 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
       pushOpt(argv, "--top-k", a.topK);
       pushOpt(argv, "--driver", a.driver);
       pushOpt(argv, "--db", a.db);
+      pushOpt(argv, "--embedding", a.embedding);
+      pushOpt(argv, "--embedding-url", a.embeddingUrl);
       pushOpt(argv, "--embedding-engine", a.embeddingEngine);
       pushOpt(argv, "--retrieval", a.retrieval);
       return argv;
@@ -352,7 +356,10 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
         template: { type: "string", enum: ["anthropic", "enterprise"] },
         clients: {
           type: "array",
-          items: { type: "string", enum: ["claude", "vscode", "cursor", "codex", "dify", "all"] },
+          items: {
+            type: "string",
+            enum: ["claude", "vscode", "cursor", "codex", "dify", "github", "all"],
+          },
         },
         mcpGenerator: { type: "string", enum: ["builtin", "openapi-mcp-generator"] },
         skill: { type: "boolean" },
@@ -372,6 +379,45 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
       pushOpt(argv, "--mcp-generator", a.mcpGenerator);
       pushBool(argv, "--skill", a.skill);
       pushBool(argv, "--mcp", a.mcp);
+      return argv;
+    },
+  },
+  {
+    name: "apiforge_lint",
+    cliCommand: "lint",
+    description: catalogDescription("apiforge_lint"),
+    inputSchema: {
+      type: "object",
+      required: ["input"],
+      properties: {
+        input: { type: "string", description: "Path to OpenAPI / ApiSpecIR file inside workdir" },
+        engine: { type: "string", enum: ["auto", "redocly", "builtin"], description: "Lint engine selection" },
+        strict: { type: "boolean", description: "Treat lint warnings as gate-blocking errors" },
+        timeoutMs: { type: "integer", description: "Optional lint subprocess timeout in milliseconds" },
+      },
+    },
+    toArgv: (a) => {
+      const argv = ["lint"];
+      pushOpt(argv, "--input", a.input);
+      pushOpt(argv, "--engine", a.engine);
+      pushBool(argv, "--strict", a.strict);
+      pushOpt(argv, "--timeout-ms", a.timeoutMs);
+      return argv;
+    },
+  },
+  {
+    name: "apiforge_doctor",
+    cliCommand: "doctor",
+    description: catalogDescription("apiforge_doctor"),
+    inputSchema: {
+      type: "object",
+      properties: {
+        strict: { type: "boolean", description: "Fail with non-zero exit code if any required or optional check is unhealthy" },
+      },
+    },
+    toArgv: (a) => {
+      const argv = ["doctor"];
+      pushBool(argv, "--strict", a.strict);
       return argv;
     },
   },

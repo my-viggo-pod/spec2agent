@@ -85,9 +85,28 @@ def http_call(base_url):
     return _call
 
 
+def _normalize_openapi_schema(node):
+    if isinstance(node, list):
+        return [_normalize_openapi_schema(item) for item in node]
+    if not isinstance(node, dict):
+        return node
+    out = {k: _normalize_openapi_schema(v) for k, v in node.items() if k != "nullable"}
+    if node.get("nullable") is True:
+        t = out.get("type")
+        if isinstance(t, str):
+            out["type"] = [t, "null"] if t != "null" else "null"
+        elif isinstance(t, list) and "null" not in t:
+            out["type"] = [*t, "null"]
+        elif "anyOf" in out and isinstance(out["anyOf"], list):
+            out["anyOf"] = [*out["anyOf"], {"type": "null"}]
+        elif "oneOf" in out and isinstance(out["oneOf"], list):
+            out["oneOf"] = [*out["oneOf"], {"type": "null"}]
+    return out
+
+
 def assert_schema(instance, schema):
     if schema:
-        jsonschema.validate(instance=instance, schema=schema)
+        jsonschema.validate(instance=instance, schema=_normalize_openapi_schema(schema))
 `;
 }
 
@@ -103,6 +122,10 @@ function renderTagTestFile(tag: string, endpoints: readonly EndpointMockSet[]): 
   for (const ep of endpoints) {
     const id = pyIdent(ep.operationId);
     const relPath = materializePath(ep);
+    const hasLimitQuery = ep.parameters.some((p) => p.in === "query" && p.name === "limit");
+    const boundaryRelPath = hasLimitQuery
+      ? `${relPath}${relPath.includes("?") ? "&" : "?"}limit=0`
+      : relPath;
     const okScenario = ep.scenarios[0]!;
     const okSchema = okScenario.responseSchema ?? {};
     const bodyExpr =
@@ -134,7 +157,7 @@ function renderTagTestFile(tag: string, endpoints: readonly EndpointMockSet[]): 
     // 3. 边界条件 (Boundary)
     lines.push(
       `def test_${id}_boundary(http_call):`,
-      `    boundary_path = ${JSON.stringify(relPath + (relPath.includes("?") ? "&limit=0" : "?limit=0"))}`,
+      `    boundary_path = ${JSON.stringify(boundaryRelPath)}`,
       `    status, _ = http_call(${JSON.stringify(ep.method)}, boundary_path, body=${bodyExpr})`,
       `    assert status in (200, 201, 204, 400, 422), f"unexpected boundary status {status}"`,
       "",

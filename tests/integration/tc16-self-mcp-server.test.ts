@@ -242,7 +242,7 @@ describe("TC-16 ApiForge Self MCP Server & CLI-MCP Tool Parity", () => {
       await client.connect(httpTransport);
       try {
         const list = await client.listTools();
-        expect(list.tools).toHaveLength(11);
+        expect(list.tools).toHaveLength(13);
         const call = await client.callTool({
           name: "apiforge_preview",
           arguments: { input: "api.json", output: "http-prev" },
