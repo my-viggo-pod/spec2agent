@@ -23,6 +23,32 @@ export interface OpenApiMcpGenResult {
   readonly generatedFiles: readonly string[];
   readonly durationMs: number;
 }
+
+function assertSafeArgValue(raw: string, label: string): string {
+  const value = raw.trim();
+  if (!value || value.includes("\0") || /[\r\n]/.test(value)) {
+    throw new WireError("INVALID_ARGUMENT", `${label} must be a non-empty single-line value without null bytes`);
+  }
+  if (value.startsWith("-")) {
+    throw new WireError("INVALID_ARGUMENT", `${label} must not start with '-' (got '${value}')`);
+  }
+  return value;
+}
+
+function assertSafeBaseUrl(raw: string): string {
+  const value = assertSafeArgValue(raw, "baseUrl");
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    throw new WireError("INVALID_ARGUMENT", `baseUrl must be a valid http/https URL (got '${value}')`);
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new WireError("INVALID_ARGUMENT", `baseUrl only supports http/https scheme (got '${parsed.protocol}')`);
+  }
+  return value;
+}
+
 function resolveBinaryOnPath(binary: string): string | null {
   if (binary.includes(path.sep)) {
     return fsSync.existsSync(binary) ? binary : null;
@@ -48,6 +74,8 @@ export async function runOpenApiMcpGenerator(
 ): Promise<OpenApiMcpGenResult> {
   const safeInput = assertWithinWorkdir(req.workdir, req.inputPath);
   const safeOutput = assertWithinWorkdir(req.workdir, req.outputDir);
+  const safeServerName = assertSafeArgValue(req.serverName, "serverName");
+  const safeBaseUrl = req.baseUrl !== undefined ? assertSafeBaseUrl(req.baseUrl) : undefined;
   const binName = req.command?.trim() || process.env.APIFORGE_OPENAPI_MCP_GEN_BIN?.trim() || "openapi-mcp-generator";
   const resolvedBin = resolveBinaryOnPath(binName);
   if (!resolvedBin) {
@@ -66,11 +94,11 @@ export async function runOpenApiMcpGenerator(
     "--output",
     safeOutput,
     "--server-name",
-    req.serverName,
+    safeServerName,
     "--transport",
     transport,
     "--force",
-    ...(req.baseUrl ? ["--base-url", req.baseUrl] : []),
+    ...(safeBaseUrl ? ["--base-url", safeBaseUrl] : []),
   ];
 
   const res = await runner.run({
@@ -91,7 +119,7 @@ export async function runOpenApiMcpGenerator(
   return {
     generator: "openapi-mcp-generator",
     outputDir: safeOutput,
-    serverName: req.serverName,
+    serverName: safeServerName,
     transport,
     generatedFiles: entries.sort(),
     durationMs: res.durationMs,

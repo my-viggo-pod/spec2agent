@@ -1,5 +1,6 @@
 import { WireError } from "../core/exit-codes.js";
 import { computeContentHash } from "../ir/hash.js";
+import { resolveGroupForEndpoint } from "./endpoint-group.js";
 import {
   DEFAULT_PREVIEW_BASE_URL,
   type EndpointMockSet,
@@ -31,28 +32,6 @@ export function resolveLocalizedText(
   const en = enMatch?.[1]?.trim();
   if (!zh && !en) return raw.trim();
   return lang === "zh" ? (zh || en || raw.trim()) : (en || zh || raw.trim());
-}
-
-function resolveGroupForEndpoint(
-  ep: EndpointMockSet,
-  category?: PreviewCategoryMap,
-): { slug: string; title: string } {
-  if (category?.mapping) {
-    const mapped = category.mapping[ep.operationId] ?? category.mapping[ep.tag];
-    if (mapped) {
-      const title = category.groups?.[mapped]?.title ?? mapped;
-      return { slug: mapped, title };
-    }
-  }
-  if (category?.groups) {
-    for (const [slug, cfg] of Object.entries(category.groups)) {
-      if (cfg.items?.includes(ep.operationId) || cfg.items?.includes(ep.tag)) {
-        return { slug, title: cfg.title ?? slug };
-      }
-    }
-  }
-  const slug = ep.tag.toLowerCase().replace(/[^a-z0-9_-]+/g, "-") || "default";
-  return { slug, title: ep.tag || "default" };
 }
 
 /**

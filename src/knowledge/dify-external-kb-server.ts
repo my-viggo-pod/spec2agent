@@ -1,7 +1,14 @@
-import { timingSafeEqual } from "node:crypto";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import { WireError } from "../core/exit-codes.js";
+import { WireError, redactSecrets } from "../core/exit-codes.js";
+import {
+  DEFAULT_HTTP_RATE_LIMIT_PER_MINUTE,
+  assertSafeBindHost,
+  createIpRateLimiter,
+  isAllowedLoopbackHeader,
+  verifyBearerToken,
+} from "../core/http-server-guard.js";
+import { isLoopbackHost } from "../core/network-guard.js";
 import { runKbQuery, WeightedRrfRetrievalStrategy } from "./retrieval/index.js";
 import type { EmbeddingStrategy, RagEngineDriver } from "./types.js";
 
@@ -14,6 +21,8 @@ export interface DifyExternalKbServerOptions {
   readonly authToken: string;
   readonly host?: string;
   readonly port?: number;
+  readonly allowNonLoopback?: boolean;
+  readonly rateLimitPerMinute?: number;
 }
 
 export interface DifyExternalKbServerHandle {
@@ -32,30 +41,31 @@ interface DifyRetrievalRequest {
   };
 }
 
-function verifyBearerToken(headerValue: string | undefined, expectedToken: string): boolean {
-  if (!headerValue) return false;
-  const match = /^Bearer\s+(.+)$/i.exec(headerValue.trim());
-  if (!match?.[1]) return false;
-  const provided = Buffer.from(match[1], "utf8");
-  const expected = Buffer.from(expectedToken, "utf8");
-  if (provided.length !== expected.length) return false;
-  return timingSafeEqual(provided, expected);
+class BodyLimitError extends Error {
+  public readonly statusCode = 413;
+  public constructor(message: string) {
+    super(message);
+  }
 }
 
 function readJsonBody(req: http.IncomingMessage): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let total = 0;
+    let rejected = false;
     req.on("data", (chunk: Buffer) => {
+      if (rejected) return;
       total += chunk.length;
       if (total > MAX_BODY_BYTES) {
-        reject(new Error("Request body exceeds 1 MiB limit"));
-        req.destroy();
+        rejected = true;
+        reject(new BodyLimitError("Request body exceeds 1 MiB limit"));
+        req.resume();
         return;
       }
       chunks.push(chunk);
     });
     req.on("end", () => {
+      if (rejected) return;
       try {
         const text = Buffer.concat(chunks).toString("utf8");
         resolve(text.length > 0 ? JSON.parse(text) : {});
@@ -63,7 +73,12 @@ function readJsonBody(req: http.IncomingMessage): Promise<unknown> {
         reject(err instanceof Error ? err : new Error(String(err)));
       }
     });
-    req.on("error", reject);
+    req.on("error", (err) => {
+      if (!rejected) {
+        rejected = true;
+        reject(err);
+      }
+    });
   });
 }
 
@@ -75,8 +90,12 @@ function sendJson(res: http.ServerResponse, status: number, payload: unknown): v
   res.end(JSON.stringify(payload));
 }
 
+function formatHostForUrl(host: string): string {
+  return host.includes(":") && !host.startsWith("[") ? `[${host}]` : host;
+}
+
 /**
- * 启动兼容 Dify External Knowledge Base 协议的本地环回检索服务（POST /retrieval + Bearer 鉴权 + 单域隔离）
+ * 启动兼容 Dify External Knowledge Base 协议的本地环回检索服务（POST /retrieval + 常量时间 Bearer 鉴权 + 限流 + DNS Rebinding 防护 + 单域隔离）
  */
 export async function startDifyExternalKbServer(
   options: DifyExternalKbServerOptions,
@@ -88,12 +107,31 @@ export async function startDifyExternalKbServer(
       "Dify External KB server requires --auth-token or APIFORGE_DIFY_KB_TOKEN",
     );
   }
-  const host = options.host ?? "127.0.0.1";
+  const host = assertSafeBindHost(
+    options.host ?? "127.0.0.1",
+    options.allowNonLoopback === true,
+    "Dify External KB server",
+  );
+  const enforceLoopbackHeaders = isLoopbackHost(host);
   const requestedPort = options.port ?? DEFAULT_DIFY_KB_PORT;
+  const rateLimiter = createIpRateLimiter(
+    options.rateLimitPerMinute ?? DEFAULT_HTTP_RATE_LIMIT_PER_MINUTE,
+  );
 
   const server = http.createServer(async (req, res) => {
     const method = (req.method ?? "GET").toUpperCase();
     const pathname = (req.url ?? "/").split("?")[0] ?? "/";
+
+    if (
+      enforceLoopbackHeaders &&
+      (!isAllowedLoopbackHeader(req.headers.host) || !isAllowedLoopbackHeader(req.headers.origin))
+    ) {
+      sendJson(res, 403, {
+        error_code: 1003,
+        error_msg: "Forbidden: non-loopback Host or Origin header",
+      });
+      return;
+    }
 
     if (method === "GET" && pathname === "/health") {
       sendJson(res, 200, {
@@ -105,6 +143,15 @@ export async function startDifyExternalKbServer(
     }
 
     if (method === "POST" && pathname === "/retrieval") {
+      const clientIp = req.socket.remoteAddress ?? "unknown";
+      if (!rateLimiter.allow(clientIp)) {
+        sendJson(res, 429, {
+          error_code: 1004,
+          error_msg: "Rate limit exceeded",
+        });
+        return;
+      }
+
       if (!verifyBearerToken(req.headers.authorization, token)) {
         sendJson(res, 401, {
           error_code: 1002,
@@ -121,9 +168,16 @@ export async function startDifyExternalKbServer(
         }
         body = parsed as DifyRetrievalRequest;
       } catch (err) {
+        if (err instanceof BodyLimitError) {
+          sendJson(res, 413, {
+            error_code: 1001,
+            error_msg: err.message,
+          });
+          return;
+        }
         sendJson(res, 400, {
           error_code: 1001,
-          error_msg: `Invalid request JSON: ${err instanceof Error ? err.message : String(err)}`,
+          error_msg: `Invalid request JSON: ${redactSecrets(err instanceof Error ? err.message : String(err))}`,
         });
         return;
       }
@@ -180,7 +234,9 @@ export async function startDifyExternalKbServer(
           (err.code === "INVALID_ARGUMENT" || err.code === "INVALID_INPUT");
         sendJson(res, isClientErr ? 400 : 500, {
           error_code: isClientErr ? 1001 : 2001,
-          error_msg: err instanceof Error ? err.message : String(err),
+          error_msg: isClientErr
+            ? redactSecrets(err.message)
+            : "Internal retrieval error",
         });
       }
       return;
@@ -203,7 +259,7 @@ export async function startDifyExternalKbServer(
   const addr = server.address() as AddressInfo;
   const boundPort = addr.port;
   return {
-    url: `http://${host}:${boundPort}`,
+    url: `http://${formatHostForUrl(host)}:${boundPort}`,
     host,
     port: boundPort,
     close: () =>

@@ -2,6 +2,7 @@ import fsSync from "node:fs";
 import path from "node:path";
 import { WireError } from "../core/exit-codes.js";
 import { resolvePackageRoot } from "../core/package-root.js";
+import { assertWithinWorkdir } from "../core/workdir-guard.js";
 import type { ApiSpecIR } from "../ir/api-spec-ir.js";
 import { SubprocessRunner } from "../runtime/subprocess-runner.js";
 import { loadApiSpecFile } from "./schema-resolver.js";
@@ -49,6 +50,31 @@ const HTTP_METHODS = [
   "options",
   "trace",
 ] as const;
+
+function assertSafeCliArg(rawValue: string, label: string): string {
+  const value = rawValue.trim();
+  if (!value || value.includes("\0") || /[\r\n]/.test(value)) {
+    throw new WireError("INVALID_ARGUMENT", `${label} must be a non-empty single-line value without null bytes`);
+  }
+  if (value.startsWith("-")) {
+    throw new WireError("INVALID_ARGUMENT", `${label} must not start with '-' (got '${value}')`);
+  }
+  return value;
+}
+
+function assertSafeHttpBaseUrl(rawUrl: string, label: string): string {
+  const value = assertSafeCliArg(rawUrl, label);
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    throw new WireError("INVALID_ARGUMENT", `${label} must be a valid http/https URL (got '${value}')`);
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new WireError("INVALID_ARGUMENT", `${label} only supports http/https scheme (got '${parsed.protocol}')`);
+  }
+  return value;
+}
 
 export function findUpstreamBinary(
   candidates: readonly string[],
@@ -141,7 +167,8 @@ export async function runRedoclyLint(options: {
   readonly strict?: boolean;
   readonly timeoutMs?: number;
 }): Promise<LintResult> {
-  const spec = await loadApiSpecFile(options.inputPath);
+  const safeInput = assertWithinWorkdir(options.workdir, options.inputPath);
+  const spec = await loadApiSpecFile(safeInput);
 
   if (options.engine === "builtin") {
     return runBuiltinOpenApiLint(spec);
@@ -167,7 +194,7 @@ export async function runRedoclyLint(options: {
   const runner = new SubprocessRunner();
   const res = await runner.run({
     command: redoclyBin,
-    args: ["lint", options.inputPath, "--format=json"],
+    args: ["lint", safeInput, "--format=json"],
     workdir: options.workdir,
     timeoutMs: options.timeoutMs ?? 60_000,
   });
@@ -209,6 +236,8 @@ export async function runPrismMock(options: {
   readonly port?: number;
   readonly timeoutMs?: number;
 }): Promise<PrismMockRunResult> {
+  const safeInput = assertWithinWorkdir(options.workdir, options.inputPath);
+  const host = assertSafeCliArg(options.host ?? "127.0.0.1", "host");
   const prismBin = findUpstreamBinary(["prism"], "APIFORGE_PRISM_BIN", options.workdir);
   if (!prismBin) {
     throw new WireError(
@@ -219,9 +248,8 @@ export async function runPrismMock(options: {
       },
     );
   }
-  const host = options.host ?? "127.0.0.1";
   const port = options.port ?? DEFAULT_PREVIEW_SERVE_PORT;
-  const args = ["mock", "-h", host, "-p", String(port), options.inputPath];
+  const args = ["mock", "-h", host, "-p", String(port), safeInput];
   const runner = new SubprocessRunner();
   const res = await runner.run({
     command: prismBin,
@@ -248,6 +276,8 @@ export async function runSchemathesisEval(options: {
   readonly workdir: string;
   readonly timeoutMs?: number;
 }): Promise<SchemathesisEvalResult> {
+  const safeInput = assertWithinWorkdir(options.workdir, options.inputPath);
+  const safeBaseUrl = assertSafeHttpBaseUrl(options.baseUrl, "baseUrl");
   const stBin = findUpstreamBinary(
     ["schemathesis", "st"],
     "APIFORGE_SCHEMATHESIS_BIN",
@@ -265,13 +295,13 @@ export async function runSchemathesisEval(options: {
   const runner = new SubprocessRunner();
   const res = await runner.run({
     command: stBin,
-    args: ["run", options.inputPath, "--url", options.baseUrl],
+    args: ["run", safeInput, "--url", safeBaseUrl],
     workdir: options.workdir,
     timeoutMs: options.timeoutMs ?? 120_000,
   });
   return {
     engine: "schemathesis",
-    baseUrl: options.baseUrl,
+    baseUrl: safeBaseUrl,
     passed: res.exitCode === 0,
     exitCode: res.exitCode,
     durationMs: res.durationMs,

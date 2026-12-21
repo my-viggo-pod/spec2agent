@@ -33,12 +33,12 @@ ApiForge（API 熔炉）是一个以 TypeScript / Node.js 为控制面的离线�
 | `src/dispatcher/` | 统一 `CommandDispatcher` 与可观测性 / 执行钩子编排 |
 | `src/seams/` | 扩展点与插件治理接缝（默认关闭的插件门控与 `ExecutionHook`） |
 | `src/runtime/` | `SubprocessRunner` 窄 IO 进程隔离与本地 Worker 启动管理 |
-| `src/ingestion/` | 文档解析（`doc-parser/`）、代码智能读取（`code-intel/`）与多源连接器（`connectors/`） |
+| `src/ingestion/` | 文档解析（`doc-parser/`）、代码智能读取（`code-intel/`）与多源连接器（`doc-parser/plugins/connectors/`） |
 | `src/knowledge/` | 自适应/模块切分、嵌入策略工厂、SQLite FTS5 / WeKnora-lite 驱动、召回评测与 9 引擎输出 |
 | `src/assets/` | Skill/MCP 封装（`packager/`）、多客户端清单与 CLI 内置 Skill 目录 |
 | `src/verification/` | 离线 `preview.html` 生成、确定性 Mock Server 与 `pytest` 契约测试生成器 |
 | `src/llm/` | BYOK `bridge-llm: 1.0` 可选增强内核（无 Key 时静默跳过） |
-| `src/mcp/` | ApiForge 自身 MCP Server（`stdio` / `http` / `sse`）与 8 个内置工具绑定 |
+| `src/mcp/` | ApiForge 自身 MCP Server（`stdio` / `http` / `sse`）与 11 个内置工具绑定 |
 
 ## 安装与构建
 
@@ -78,7 +78,7 @@ bash scripts/verify-release-pack.sh  # 离线解包与 bin/api-forge 端到端�
 | `api-forge kb sync` | 按内容哈希对目标目录执行增量同步（`--domain`, `--target`, `--since`, `--driver`, `--db`） |
 | `api-forge kb query` | 单域隔离加权 RRF / 规划检索 / 内存 BM25 检索，返回强制非空 `citations`（`--q`, `--domain`, `--chunk-types`, `--top-k`, `--driver`, `--db`, `--embedding`, `--embedding-url`, `--embedding-engine`, `--retrieval`） |
 | `api-forge kb recall-test` | 基于 QA JSONL 执行只读召回指标评测与可选级联归因（`--domain`, `--dataset`, `--top-k`, `--driver`, `--db`, `--chunker`, `--embedding`, `--embedding-url`, `--embedding-engine`, `--with-attribution`） |
-| `api-forge kb serve-dify` | 启动兼容 Dify External Knowledge Base 的 `POST /retrieval` 环回检索服务（`--host` 默认 `127.0.0.1`, `--port` 默认 `3810`, `--auth-token`, `--driver`, `--db`） |
+| `api-forge kb serve-dify` | 启动兼容 Dify External Knowledge Base 的 `POST /retrieval` 环回检索服务（`--host` 默认 `127.0.0.1`, `--port` 默认 `3810`, `--auth-token`, `--allow-non-loopback`, `--driver`, `--db`, `--embedding`, `--embedding-url`, `--embedding-engine`） |
 | `api-forge package` | 将目标 OpenAPI 3.0.3 离线封装为 `SKILL.md`、`mcp-server.json`、`skills-batch.json` 与多 AI 客户端导入配置（`--input`/`-i`, `--output`/`-o` 默认 `./assets`, `--name`, `--base-url`, `--template anthropic\|enterprise`, `--clients claude,vscode,cursor,codex,dify\|all`, `--mcp-generator builtin\|openapi-mcp-generator`, `--skill`, `--mcp`） |
 | `api-forge preview` | 生成自包含零 CDN 离线融合 `preview.html`（Scalar + Markmap 三视图或 `basic`），可选 `--serve` 启动本地服务（`--input`, `--output`, `--category`, `--lang zh\|en` 默认 `zh`, `--renderer scalar\|basic` 默认 `scalar`, `--mindmap`, `--port` 默认 `4000`, `--serve`） |
 | `api-forge lint` | 委托 `@redocly/cli` 校验 OpenAPI 规范，缺省时自动降级离线内置校验（`--input`, `--engine auto\|redocly\|builtin`, `--strict`, `--timeout-ms`） |
@@ -108,6 +108,7 @@ bash scripts/verify-release-pack.sh  # 离线解包与 bin/api-forge 端到端�
 | `APIFORGE_CBM_BIN` | 指定 `codebase-memory-mcp` 可执行文件路径 |
 | `APIFORGE_PYTHON_BIN` / `APIFORGE_GO_AST_BIN` / `APIFORGE_GO_BIN` | 覆盖 Python 解释器或 Go AST Worker 路径 |
 | `APIFORGE_MARKITDOWN_PYTHON` / `APIFORGE_OCR_CMD` / `APIFORGE_ANYDOC_CMD` / `APIFORGE_DETECT_PDF_BIN` / `APIFORGE_PDF2MD_BIN` | 覆盖对应文档解析 Worker 路径 |
+| `APIFORGE_OPENAPI_MCP_GEN_BIN` / `APIFORGE_REDOCLY_BIN` / `APIFORGE_PRISM_BIN` / `APIFORGE_SCHEMATHESIS_BIN` | 覆盖 Wave 3 上游 CLI 二进制路径（`openapi-mcp-generator` / `@redocly/cli` / `@stoplight/prism-cli` / `schemathesis`） |
 | `APIFORGE_ALLOW_LOOPBACK_FETCH` | 设为 `1` 时允许 `parse --url` 与 URL/RSS 连接器抓取本地环回 HTTP（默认出于 SSRF 防护禁止） |
 | `APIFORGE_ALLOW_LOOPBACK_PUSH` / `APIFORGE_TARGET_TOKEN` | 设为 `1` 时允许 Dify/RAGFlow 输出插件推送至本地环回 HTTP（默认禁止）；`APIFORGE_TARGET_TOKEN` 为 `--target-token` 环境变量回退 |
 | `APIFORGE_DEFAULT_BASE_URL` / `APIFORGE_TARGET_BASE_URL` | `package` 默认目标 API Base URL 及实时契约/插件目标服务 Base URL 覆盖 |
@@ -124,4 +125,6 @@ openspec list
 openspec validate --all --strict
 ```
 
-全量研发路线图（核心主线 Wave 0–2 与可选扩展清单 `roadmap/optional-waves/`）见 `../api-forge-spec/roadmap/ROADMAP.md`。
+GitHub Actions 已内置 `.github/workflows/publish-fusion-docs.yml`（`workflow_dispatch`），可一键构建零 CDN 离线融合 API 文档并发布至 GitHub Pages。
+
+全量研发路线图（核心主线 Wave 0–3 与可选扩展清单 `roadmap/optional-waves/`）见 `../api-forge-spec/roadmap/ROADMAP.md`。
