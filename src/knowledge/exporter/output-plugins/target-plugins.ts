@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import { escapeHtml } from "../../../core/format-guards.js";
 import path from "node:path";
 import { WireError, redactSecrets } from "../../../core/exit-codes.js";
 import {
@@ -179,14 +180,7 @@ async function pushJsonToPlatform(params: {
   };
 }
 
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
+
 
 function assertOfflineSafePreviewHtml(html: string): string {
   if (/<script\b/i.test(html) || /\son[a-z]+\s*=/i.test(html) || /javascript:/i.test(html)) {

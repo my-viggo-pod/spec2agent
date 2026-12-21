@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import { isRecord } from "../../../core/format-guards.js";
 import path from "node:path";
 import YAML from "yaml";
 import { WireError } from "../../../core/exit-codes.js";
@@ -11,9 +12,7 @@ import {
 } from "../markdown-structurer.js";
 import type { ParseRequest, ParserStrategy, ParserStrategyOutput } from "../types.js";
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+
 
 function renderOpenApiAsMarkdown(spec: ApiSpecIR): string {
   const lines: string[] = [
