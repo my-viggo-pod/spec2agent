@@ -71,7 +71,8 @@ export class ZipRecursiveParserStrategy implements ParserStrategy {
       for (const rel of entries) {
         try {
           const out = await req.nested(path.join(destDir, rel));
-          parts.push(`## ${rel}`, "", out.markdown.trim(), "");
+          const displayRel = rel.replace(/\\/g, "/");
+          parts.push(`## ${displayRel}`, "", out.markdown.trim(), "");
         } catch (err) {
           if (err instanceof WireError && err.code === "UNSUPPORTED_FORMAT") {
             skipped.push(rel);

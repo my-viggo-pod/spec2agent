@@ -264,7 +264,7 @@ describe("F-21 P1 Worker & Parser Edge Cases", () => {
       expect(out.markdown).toContain("Video Transcript");
     });
 
-    it("strips OPENAI_API_KEY in real subprocess execution via SubprocessRunner allowlist", async () => {
+    it.skipIf(process.platform === "win32")("strips OPENAI_API_KEY in real subprocess execution via SubprocessRunner allowlist", async () => {
       const prevOpenAi = process.env.OPENAI_API_KEY;
       const prevPython = process.env.APIFORGE_MARKITDOWN_PYTHON;
       const fakePython = path.join(tmpDir, "echo-env.sh");

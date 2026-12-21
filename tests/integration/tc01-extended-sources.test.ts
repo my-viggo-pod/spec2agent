@@ -1,3 +1,4 @@
+import { resolvePythonBin } from "../../src/runtime/platform.js";
 import fsSync from "node:fs";
 import fs from "node:fs/promises";
 import http from "node:http";
@@ -64,7 +65,7 @@ function makeMinimalWav(): Buffer {
 
 function python3HasMarkitdown(): boolean {
   try {
-    return spawnSync("python3", ["-c", "import markitdown"]).status === 0;
+    return spawnSync(resolvePythonBin().command, [...resolvePythonBin().args, "-c", "import markitdown"]).status === 0;
   } catch {
     return false;
   }
@@ -99,7 +100,7 @@ describe("TC-01 extended formats 8-15 (self-contained offline)", () => {
     expect(html.json.data.engineId).toBe("markitdown");
     expect(html.json.data.markdown).toContain("Payments API");
     const prov = html.json.data.document.provenance;
-    expect(prov.snapshotPath).toMatch(/\.api-forge\/snapshots\/.+\.html$/);
+    expect(prov.snapshotPath).toMatch(/\.api-forge[\\/]snapshots[\\/].+\.html$/);
     expect(fsSync.existsSync(prov.snapshotPath)).toBe(true);
     expect(prov.sourceUri).toMatch(/^file:\/\//);
 
@@ -208,7 +209,7 @@ with zipfile.ZipFile("many.zip","w") as z:
 with open("corrupt.zip", "wb") as f:
     f.write(b"not-a-valid-zip-header")
 `;
-    const prep = spawnSync("python3", ["-c", script], { cwd: d });
+    const prep = spawnSync(resolvePythonBin().command, [...resolvePythonBin().args, "-c", script], { cwd: d });
     expect(prep.status).toBe(0);
 
     const ok = await runCapture(["parse", "--workdir", d, "--input", "ok.zip", "--emit", "markdown", "--json"]);
@@ -321,13 +322,13 @@ with open("corrupt.zip", "wb") as f:
   it("missing MarkItDown runtime gives actionable PARSE_FAILED", async () => {
     const d = await mkTempDir();
     await fs.writeFile(path.join(d, "page.html"), "<html><body><h1>Hi</h1></body></html>", "utf8");
-    process.env.APIFORGE_MARKITDOWN_PYTHON = "python3";
+    process.env.APIFORGE_MARKITDOWN_PYTHON = resolvePythonBin().command;
     try {
       const r = await runCapture(["parse", "--workdir", d, "--input", "page.html", "--json"]);
       if (!python3HasMarkitdown()) {
         expect(r.code).toBe(3);
         expect(r.json.error.code).toBe("PARSE_FAILED");
-        expect(r.json.error.hint).toContain("setup-markitdown-venv.sh");
+        expect(r.json.error.hint).toContain("setup-markitdown-venv");
       }
     } finally {
       delete process.env.APIFORGE_MARKITDOWN_PYTHON;

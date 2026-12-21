@@ -17,6 +17,7 @@
     "bin/api-forge",
     "dist",
     "scripts/*.sh",
+    "scripts/*.mjs",
     "src/ingestion/code-intel/workers/*.py",
     "src/ingestion/code-intel/workers/*.go",
     "src/ingestion/doc-parser/workers/*.py",
@@ -34,7 +35,9 @@
     "typecheck:strict": "tsc -p tsconfig.json --noEmit --noUnusedLocals --noUnusedParameters",
     "test": "vitest run",
     "check": "npm run typecheck && npm run typecheck:strict && npm run build && npm test",
-    "pack:check": "npm pack --dry-run"
+    "pack:check": "npm pack --dry-run",
+    "pack:verify": "node scripts/verify-release-pack.mjs",
+    "workers:setup": "node scripts/setup-workers.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.107",

@@ -179,29 +179,38 @@ describe("C17 Upstream Verification Adapters (Redocly / Prism / Schemathesis) & 
     const specFile = path.join(tmp, "openapi.json");
     await fs.writeFile(specFile, JSON.stringify(SAMPLE_SPEC), "utf8");
 
-    const redoclyJsonShim = path.join(tmp, "redocly-json.sh");
-    await fs.writeFile(
-      redoclyJsonShim,
+    const writeShim = async (name: string, shBody: string, jsBody: string): Promise<string> => {
+      if (process.platform === "win32") {
+        const jsPath = path.join(tmp, `${name}.mjs`);
+        const cmdPath = path.join(tmp, `${name}.cmd`);
+        await fs.writeFile(jsPath, jsBody, "utf8");
+        await fs.writeFile(cmdPath, `@echo off\r\n"%~dp0\\${name}.mjs" %*\r\n`, "utf8");
+        return cmdPath;
+      }
+      const shPath = path.join(tmp, `${name}.sh`);
+      await fs.writeFile(shPath, shBody, { mode: 0o755 });
+      return shPath;
+    };
+
+    const redoclyJsonShim = await writeShim(
+      "redocly-json",
       '#!/bin/sh\nprintf \'{"problems":[{"severity":"error","ruleId":"no-unused","message":"unused schema"},{"severity":"warn","ruleId":"info-license","message":"missing license"}]}\'\nexit 1\n',
-      { mode: 0o755 },
+      'process.stdout.write(JSON.stringify({ problems: [{ severity: "error", ruleId: "no-unused", message: "unused schema" }, { severity: "warn", ruleId: "info-license", message: "missing license" }] })); process.exit(1);\n',
     );
-    const redoclyStderrShim = path.join(tmp, "redocly-stderr.sh");
-    await fs.writeFile(
-      redoclyStderrShim,
+    const redoclyStderrShim = await writeShim(
+      "redocly-stderr",
       "#!/bin/sh\necho 'fatal parser failure' >&2\nexit 2\n",
-      { mode: 0o755 },
+      'process.stderr.write("fatal parser failure\\n"); process.exit(2);\n',
     );
-    const prismShim = path.join(tmp, "prism-shim.sh");
-    await fs.writeFile(
-      prismShim,
+    const prismShim = await writeShim(
+      "prism-shim",
       '#!/bin/sh\necho "prism-args:$*"\nexit 0\n',
-      { mode: 0o755 },
+      'process.stdout.write(`prism-args:${process.argv.slice(2).join(" ")}\\n`); process.exit(0);\n',
     );
-    const stShim = path.join(tmp, "st-shim.sh");
-    await fs.writeFile(
-      stShim,
+    const stShim = await writeShim(
+      "st-shim",
       '#!/bin/sh\necho "st-args:$*"\nexit 0\n',
-      { mode: 0o755 },
+      'process.stdout.write(`st-args:${process.argv.slice(2).join(" ")}\\n`); process.exit(0);\n',
     );
 
     const prevRedocly = process.env.APIFORGE_REDOCLY_BIN;
@@ -236,7 +245,8 @@ describe("C17 Upstream Verification Adapters (Redocly / Prism / Schemathesis) & 
         port: 4123,
       });
       expect(prismRes.exitCode).toBe(0);
-      expect(prismRes.args).toEqual(["mock", "-h", "127.0.0.1", "-p", "4123", specFile]);
+      expect(prismRes.args.slice(0, 5)).toEqual(["mock", "-h", "127.0.0.1", "-p", "4123"]);
+      expect(await fs.realpath(prismRes.args[5]!)).toBe(await fs.realpath(specFile));
       expect(prismRes.stdout).toContain("prism-args:mock -h 127.0.0.1 -p 4123");
 
       process.env.APIFORGE_SCHEMATHESIS_BIN = stShim;

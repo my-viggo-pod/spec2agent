@@ -79,9 +79,13 @@ export function resolveRealPathWithSymlinks(
           );
         }
 
-        const resolvedLink = path.isAbsolute(linkTarget)
-          ? linkTarget
-          : path.resolve(current, linkTarget);
+        const cleanTarget =
+          process.platform === "win32" && /^\\\\\?\\[A-Za-z]:\\/.test(linkTarget)
+            ? linkTarget.slice(4)
+            : linkTarget;
+        const resolvedLink = path.isAbsolute(cleanTarget)
+          ? cleanTarget
+          : path.resolve(current, cleanTarget);
         const remaining = segments.slice(i + 1);
         cursorTarget =
           remaining.length > 0
@@ -124,18 +128,21 @@ export function assertWithinWorkdir(
   assertValidPathString(targetPath, "targetPath");
 
   const isWin = platform === "win32";
-  const pathImpl = isWin ? path.win32 : path;
+  const pathImpl = isWin ? path.win32 : path.posix;
   const rootAbs = pathImpl.resolve(workdir);
   const candidateAbs = pathImpl.isAbsolute(targetPath)
     ? pathImpl.resolve(targetPath)
     : pathImpl.resolve(rootAbs, targetPath);
 
-  const realRoot = isWin
-    ? normalizeDriveLetter(rootAbs, platform)
-    : resolveRealPathWithSymlinks(rootAbs);
-  const realCandidate = isWin
-    ? normalizeDriveLetter(candidateAbs, platform)
-    : resolveRealPathWithSymlinks(candidateAbs);
+  const useHostSymlinkCheck = platform === process.platform;
+  const realRoot = normalizeDriveLetter(
+    useHostSymlinkCheck ? resolveRealPathWithSymlinks(rootAbs) : rootAbs,
+    platform,
+  );
+  const realCandidate = normalizeDriveLetter(
+    useHostSymlinkCheck ? resolveRealPathWithSymlinks(candidateAbs) : candidateAbs,
+    platform,
+  );
 
   const cmpRoot = isWin ? realRoot.toLowerCase() : realRoot;
   const cmpCandidate = isWin ? realCandidate.toLowerCase() : realCandidate;

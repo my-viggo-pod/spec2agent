@@ -97,7 +97,7 @@ describe("CommandDispatcher & global flags", () => {
       const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), "apiforge-out-"));
       try {
         const linkPath = path.join(tmpRoot, "symlink-out");
-        fs.symlinkSync(outsideDir, linkPath);
+        fs.symlinkSync(outsideDir, linkPath, process.platform === "win32" ? "junction" : "dir");
         expect(() =>
           assertWithinWorkdir(tmpRoot, path.join(linkPath, "secret.txt")),
         ).toThrowError(/escapes configured --workdir boundary/);
@@ -178,7 +178,7 @@ describe("CommandDispatcher & global flags", () => {
     const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "apiforge-dangling-"));
     try {
       const danglingLink = path.join(tmpRoot, "dangling-out");
-      fs.symlinkSync("/tmp/nonexistent-outside-target-12345.json", danglingLink);
+      fs.symlinkSync(path.join(os.tmpdir(), "nonexistent-outside-target-12345.json"), danglingLink);
       expect(() => assertWithinWorkdir(tmpRoot, "dangling-out")).toThrowError(
         /escapes configured --workdir/,
       );

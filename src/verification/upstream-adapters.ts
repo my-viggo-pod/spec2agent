@@ -3,7 +3,7 @@ import { WireError } from "../core/exit-codes.js";
 import { resolvePackageRoot } from "../core/package-root.js";
 import { assertWithinWorkdir } from "../core/workdir-guard.js";
 import type { ApiSpecIR } from "../ir/api-spec-ir.js";
-import { resolveToolBinary } from "../runtime/platform.js";
+import { resolveToolBinary, resolveToolCommand, type ResolvedCommand } from "../runtime/platform.js";
 import { SubprocessRunner } from "../runtime/subprocess-runner.js";
 import { loadApiSpecFile } from "./schema-resolver.js";
 import { DEFAULT_PREVIEW_SERVE_PORT } from "./types.js";
@@ -74,6 +74,20 @@ function assertSafeHttpBaseUrl(rawUrl: string, label: string): string {
     throw new WireError("INVALID_ARGUMENT", `${label} only supports http/https scheme (got '${parsed.protocol}')`);
   }
   return value;
+}
+
+function findUpstreamCommand(
+  candidates: readonly string[],
+  envOverrideKey: string,
+  workdir: string,
+): ResolvedCommand | undefined {
+  return resolveToolCommand(candidates, {
+    envOverrideKey,
+    extraDirs: [
+      path.join(workdir, "node_modules", ".bin"),
+      path.join(resolvePackageRoot(), "node_modules", ".bin"),
+    ],
+  });
 }
 
 export function findUpstreamBinary(
@@ -155,8 +169,8 @@ export async function runRedoclyLint(options: {
     return runBuiltinOpenApiLint(spec);
   }
 
-  const redoclyBin = findUpstreamBinary(["redocly"], "APIFORGE_REDOCLY_BIN", options.workdir);
-  if (!redoclyBin) {
+  const redoclyCmd = findUpstreamCommand(["redocly"], "APIFORGE_REDOCLY_BIN", options.workdir);
+  if (!redoclyCmd) {
     if (options.engine === "redocly" || options.strict) {
       throw new WireError(
         "DEPENDENCY_MISSING",
@@ -174,8 +188,8 @@ export async function runRedoclyLint(options: {
 
   const runner = new SubprocessRunner();
   const res = await runner.run({
-    command: redoclyBin,
-    args: ["lint", safeInput, "--format=json"],
+    command: redoclyCmd.command,
+    args: [...redoclyCmd.args, "lint", safeInput, "--format=json"],
     workdir: options.workdir,
     timeoutMs: options.timeoutMs ?? 60_000,
   });
@@ -219,8 +233,8 @@ export async function runPrismMock(options: {
 }): Promise<PrismMockRunResult> {
   const safeInput = assertWithinWorkdir(options.workdir, options.inputPath);
   const host = assertSafeCliArg(options.host ?? "127.0.0.1", "host");
-  const prismBin = findUpstreamBinary(["prism"], "APIFORGE_PRISM_BIN", options.workdir);
-  if (!prismBin) {
+  const prismCmd = findUpstreamCommand(["prism"], "APIFORGE_PRISM_BIN", options.workdir);
+  if (!prismCmd) {
     throw new WireError(
       "DEPENDENCY_MISSING",
       "Upstream '@stoplight/prism-cli' binary ('prism') was not found",
@@ -233,14 +247,14 @@ export async function runPrismMock(options: {
   const args = ["mock", "-h", host, "-p", String(port), safeInput];
   const runner = new SubprocessRunner();
   const res = await runner.run({
-    command: prismBin,
-    args,
+    command: prismCmd.command,
+    args: [...prismCmd.args, ...args],
     workdir: options.workdir,
     timeoutMs: options.timeoutMs ?? 60_000,
   });
   return {
     engine: "prism",
-    command: prismBin,
+    command: prismCmd.command,
     args,
     exitCode: res.exitCode,
     stdout: res.stdout,
@@ -259,12 +273,12 @@ export async function runSchemathesisEval(options: {
 }): Promise<SchemathesisEvalResult> {
   const safeInput = assertWithinWorkdir(options.workdir, options.inputPath);
   const safeBaseUrl = assertSafeHttpBaseUrl(options.baseUrl, "baseUrl");
-  const stBin = findUpstreamBinary(
+  const stCmd = findUpstreamCommand(
     ["schemathesis", "st"],
     "APIFORGE_SCHEMATHESIS_BIN",
     options.workdir,
   );
-  if (!stBin) {
+  if (!stCmd) {
     throw new WireError(
       "DEPENDENCY_MISSING",
       "Upstream 'schemathesis' binary was not found",
@@ -275,8 +289,8 @@ export async function runSchemathesisEval(options: {
   }
   const runner = new SubprocessRunner();
   const res = await runner.run({
-    command: stBin,
-    args: ["run", safeInput, "--url", safeBaseUrl],
+    command: stCmd.command,
+    args: [...stCmd.args, "run", safeInput, "--url", safeBaseUrl],
     workdir: options.workdir,
     timeoutMs: options.timeoutMs ?? 120_000,
   });
