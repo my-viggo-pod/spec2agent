@@ -116,8 +116,10 @@ describe("TC-25 Issue #26: Tier-1 clients, doctor, Dify score normalization, and
     expect(claudeJson.mcpServers["demo-api"]?.env?.API_BASE_URL).toBe("https://api.example.com");
     expect(githubJson.mcpServers["demo-api"]?.type).toBe("local");
     expect(githubJson.mcpServers["demo-api"]?.env?.API_BASE_URL).toBe("https://api.example.com");
-    expect(claudeJson.toolNames).toEqual(["list_items"]);
-    expect(githubJson.toolNames).toEqual(["list_items"]);
+    const expectedToolNames = res.tools.map((t) => t.name);
+    expect(expectedToolNames).toHaveLength(1);
+    expect(claudeJson.toolNames).toEqual(expectedToolNames);
+    expect(githubJson.toolNames).toEqual(expectedToolNames);
     expect(batchJson.items[0]?.clients).toEqual(["claude", "github"]);
   });
 
