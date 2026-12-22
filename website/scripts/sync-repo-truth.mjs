@@ -30,6 +30,7 @@ const CAPTURED_OUT = path.join(DATA_DIR, "captured-cli-outputs.json");
 const HERO_OUT = path.join(DATA_DIR, "hero-outputs.json");
 const IR_OUT = path.join(DATA_DIR, "ir-outputs.json");
 const TRUTH_OUT = path.join(DATA_DIR, "site-truth.json");
+const COMMAND_DOCS_OUT = path.join(DATA_DIR, "command-docs.json");
 
 function readUtf8(relPath) {
   return fs.readFileSync(path.join(REPO_ROOT, relPath), "utf8");
@@ -147,18 +148,29 @@ if (fs.existsSync(DIST_ENTRY) && fs.existsSync(BIN_PATH) && fs.existsSync(FIXTUR
 
   const capture = (displayArgs, baseArgs) => {
     const wdArgs = [...baseArgs, "--workdir", "."];
+    const dryArgs = baseArgs.includes("--dry-run") ? wdArgs : [...wdArgs, "--dry-run"];
     const textRes = runCliRaw(wdArgs);
     const jsonRes = runCliRaw([...wdArgs, "--json"]);
     const ndjsonRes = runCliRaw([...wdArgs, "--ndjson"]);
+    const dryTextRes = runCliRaw(dryArgs);
+    const dryJsonRes = runCliRaw([...dryArgs, "--json"]);
+    const dryNdjsonRes = runCliRaw([...dryArgs, "--ndjson"]);
     const textBody = textRes.stdout || textRes.stderr || "";
     const jsonBody = jsonRes.stdout || jsonRes.stderr || "{}";
     const ndjsonBody = ndjsonRes.stdout || ndjsonRes.stderr || "";
+    const dryTextBody = dryTextRes.stdout || dryTextRes.stderr || "";
+    const dryJsonBody = dryJsonRes.stdout || dryJsonRes.stderr || "{}";
+    const dryNdjsonBody = dryNdjsonRes.stdout || dryNdjsonRes.stderr || "";
     return {
       args: displayArgs,
       exitCode: textRes.exitCode,
       textLines: textBody ? textBody.split(/\r?\n/) : [],
       jsonText: jsonBody,
       ndjsonLines: ndjsonBody ? ndjsonBody.split(/\r?\n/).filter(Boolean) : [],
+      dryRunExitCode: dryTextRes.exitCode,
+      dryRunTextLines: dryTextBody ? dryTextBody.split(/\r?\n/) : [],
+      dryRunJsonText: dryJsonBody,
+      dryRunNdjsonLines: dryNdjsonBody ? dryNdjsonBody.split(/\r?\n/).filter(Boolean) : [],
     };
   };
 
@@ -328,6 +340,53 @@ const implementedCommandCount = describeCommands.filter((c) => c.status === "imp
 const exitCodeCount = describeExitCodes.length || 10;
 const exitCodeMax = exitCodeCount - 1;
 
+// 8b. Build dedicated per-command README entries (command-docs.json) from real describe --json
+const ZH_COMMAND_SUMMARY = {
+  parse: "解析 OpenAPI、PDF、Office、Markdown、HTML、ZIP 与远程 URL，输出结构化 DocumentIR、Markdown 或 ApiSpecIR。",
+  "read-code": "通过 AST 与调用图融合分析 TypeScript / JavaScript / Python / Go 仓库，提取接口路由、Schema 与调用链。",
+  "export-rag": "离线切分接口规范与技术文档，导出 ChromaDB 与 JSONL 格式的 RAG 语料包。",
+  ingest: "幂等索引接口规范与文档至域隔离的本地 SQLite + FTS5 知识库。",
+  "kb sync": "基于内容哈希与游标将单域知识库增量同步至目标目录。",
+  "kb query": "执行加权 RRF、规划检索或内存 BM25 检索，返回强制附带出处引用的结果。",
+  "kb recall-test": "基于 QA JSONL 数据集执行只读召回评测（HitRate、MRR、NDCG@10）与归因分析。",
+  "kb serve-dify": "在 127.0.0.1 环回地址启动兼容 Dify External Knowledge Base 的 POST /retrieval 服务。",
+  package: "离线封装 SKILL.md、mcp-server.json 及 Claude Code / VS Code / Cursor / Codex / Dify / GitHub 配置。",
+  preview: "构建单文件、零 CDN 依赖的离线交互文档 preview.html（Scalar UI + SVG 调用链与漂移视图）。",
+  lint: "使用 @redocly/cli 或内置离线规则校验 OpenAPI 规范。",
+  "gen-mock": "生成确定性 200 / 4xx / 5xx Mock 响应包与本地模拟服务。",
+  "gen-eval": "基于接口规范自动生成 Python pytest 契约测试套件与烟雾测试脚手架。",
+  mcp: "启动内置 13 工具 MCP SDK v2 服务端（支持 stdio / http / sse 传输）。",
+  describe: "输出全部已注册 CLI 命令、参数 Schema、退出码与内置 MCP 工具的 JSON 清单。",
+  doctor: "诊断 Node.js 运行时、可选本地 Worker、外部工具链与环境变量就绪状态。",
+  "exit-codes": "列出标准 CLI 退出码（0–9）、错误码别名、可重试性与风险等级。",
+  publish: "预留占位命令（Optional Wave O1/O2）。未传 --dry-run 时返回退出码 9（NOT_IMPLEMENTED）。",
+};
+
+const commandDocs = {};
+for (const cmd of describeCommands) {
+  const cap = capturedOutputs[cmd.name] || {};
+  commandDocs[cmd.name] = {
+    name: cmd.name,
+    status: cmd.status || "implemented",
+    mutatingOrIo: Boolean(cmd.mutatingOrIo),
+    wave: cmd.wave || null,
+    summaryEn: cmd.description,
+    summaryZh: ZH_COMMAND_SUMMARY[cmd.name] || cmd.description,
+    exampleArgs: cap.args || "",
+    exitCode: typeof cap.exitCode === "number" ? cap.exitCode : 0,
+    globalFlags: ["--json", "--ndjson", "--format text|json|ndjson", "--dry-run", "--workdir <dir>"],
+    flags: (cmd.flags || []).map((f) => ({
+      name: f.name,
+      type: f.type,
+      required: Boolean(f.required),
+      default: f.default !== undefined ? f.default : null,
+      enum: f.enum || null,
+      description: f.description,
+    })),
+  };
+}
+fs.writeFileSync(COMMAND_DOCS_OUT, JSON.stringify(commandDocs, null, 2) + "\n", "utf8");
+
 // 9. Build canonical site-truth.json
 const siteTruth = {
   version,
@@ -435,7 +494,7 @@ const llmsTxt = `# spec2agent
 > Local-first CLI compiler for API intelligence. Turn OpenAPI specs, technical documents, and multi-language source code into a searchable SQLite FTS5 knowledge base, zero-CDN offline interactive docs, mocks, pytest suites, and MCP v2 / SKILL.md agent tools — with zero cloud dependency and zero Docker.
 
 - Repository: https://github.com/my-viggo-pod/spec2agent
-- Roadmap: https://github.com/my-viggo-pod/spec2agent/blob/master/ROADMAP.md
+- Roadmap: https://github.com/my-viggo-pod/spec2agent/blob/main/ROADMAP.md
 - Releases: https://github.com/my-viggo-pod/spec2agent/releases
 - Interactive CLI Playground: https://my-viggo-pod.github.io/spec2agent/playground.html
 - Version: v${version}

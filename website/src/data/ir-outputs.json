@@ -11,7 +11,7 @@
           "sourcePath": "./payments-openapi.yaml",
           "contentHash": "sha256:59e3a9845d49bd00a2115b94cd22fa862f44e0aa2433a4ecba2bc88e9dee4e6c",
           "producer": "spec2agent/native-config",
-          "producedAt": "2026-12-22T20:44:14.351Z",
+          "producedAt": "2026-12-22T22:23:00.702Z",
           "pageOrLineRef": "L1-L123"
         }
       },
@@ -133,7 +133,7 @@
         "sourcePath": "./payments-openapi.yaml",
         "contentHash": "sha256:59e3a9845d49bd00a2115b94cd22fa862f44e0aa2433a4ecba2bc88e9dee4e6c",
         "producer": "spec2agent/native-config",
-        "producedAt": "2026-12-22T20:44:14.351Z",
+        "producedAt": "2026-12-22T22:23:00.702Z",
         "pageOrLineRef": "L1-L123"
       }
     }
@@ -187,11 +187,11 @@
         }
       ],
       "provenance": {
-        "artifactId": "cg-4cd71754517e",
+        "artifactId": "cg-02aadc5b1a87",
         "sourcePath": ".",
-        "contentHash": "sha256:4cd71754517e66efd3b51536744f84665c446191968908703951c7580d042c5e",
+        "contentHash": "sha256:02aadc5b1a87f7c3007a1a5ac5b013a5e3e92ddb2836656578d29d53f4f1fcab",
         "producer": "spec2agent/cbm-graph-client",
-        "producedAt": "2026-12-22T20:44:20.609Z",
+        "producedAt": "2026-12-22T22:23:08.533Z",
         "pageOrLineRef": "project:spec2agent-fixture-work"
       }
     }
@@ -204,7 +204,7 @@
         "sourcePath": "./payments-openapi.yaml",
         "contentHash": "sha256:59e3a9845d49bd00a2115b94cd22fa862f44e0aa2433a4ecba2bc88e9dee4e6c",
         "producer": "spec2agent/native-config",
-        "producedAt": "2026-12-22T20:44:14.351Z",
+        "producedAt": "2026-12-22T22:23:00.702Z",
         "pageOrLineRef": "L1-L123"
       },
       "exportRagDiagnostics": {

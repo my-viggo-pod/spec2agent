@@ -64,7 +64,7 @@ function renderSimpleMarkdown(md, activeCmd) {
 
     if (/^\|/.test(line.trim())) {
       closeList();
-      const cells = line.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+      const cells = line.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map((c) => c.replace(/\\\|/g, "|").trim());
       if (cells.every((c) => /^:?-+:?$/.test(c))) continue;
       if (!inTable) {
         html += "<table><thead><tr>" + cells.map((c) => `<th>${inline(c)}</th>`).join("") + "</tr></thead><tbody>";
@@ -103,6 +103,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Dynamically import the code-split 132KB real CLI outputs chunk
   const capturedModule = await import("../data/captured-cli-outputs.json");
   const CAPTURED = capturedModule.default || capturedModule;
+  const cmdDocsModule = await import("../data/command-docs.json");
+  const COMMAND_DOCS = cmdDocsModule.default || cmdDocsModule;
   window.REAL_CAPTURED_OUTPUTS = CAPTURED;
 
   const pgTerm = createTerminalController("pgXtermMount", {
@@ -129,18 +131,85 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function getReadmeUrl(lang) {
     return lang === "zh"
-      ? "https://raw.githubusercontent.com/my-viggo-pod/spec2agent/master/README.zh-CN.md"
-      : "https://raw.githubusercontent.com/my-viggo-pod/spec2agent/master/README.md";
+      ? "https://raw.githubusercontent.com/my-viggo-pod/spec2agent/main/README.zh-CN.md"
+      : "https://raw.githubusercontent.com/my-viggo-pod/spec2agent/main/README.md";
+  }
+
+  function getReadmeBlobUrl(lang) {
+    return lang === "zh"
+      ? "https://github.com/my-viggo-pod/spec2agent/blob/main/README.zh-CN.md"
+      : "https://github.com/my-viggo-pod/spec2agent/blob/main/README.md";
+  }
+
+  function renderCommandReadme(cmdId, lang) {
+    const doc = COMMAND_DOCS[cmdId];
+    const item = COMMAND_CATALOG.find((c) => c.id === cmdId) || COMMAND_CATALOG[0];
+    if (!doc) {
+      return `<h2><code>spec2agent ${escapeHtml(item.cmd)}</code></h2><p>${escapeHtml(getCmdDesc(item))}</p>`;
+    }
+    const isZh = lang === "zh";
+    const isReserved = doc.status === "reserved";
+    const statusBadge = isReserved
+      ? `<span class="ml-2 inline-block rounded border border-amber-400/40 bg-amber-400/10 px-1.5 py-0.5 align-middle font-mono-code text-[10px] font-normal text-amber-300">${isZh ? "预留 · exit 9" : "reserved · exit 9"}</span>`
+      : `<span class="ml-2 inline-block rounded border border-emerald-400/30 bg-emerald-400/10 px-1.5 py-0.5 align-middle font-mono-code text-[10px] font-normal text-emerald-300">${isZh ? "已实现" : "implemented"}</span>`;
+
+    const summary = isZh ? (doc.summaryZh || getCmdDesc(item)) : (doc.summaryEn || getCmdDesc(item));
+    const example = `spec2agent ${doc.name}${doc.exampleArgs ? " " + doc.exampleArgs : ""}`;
+    const flags = Array.isArray(doc.flags) ? doc.flags : [];
+
+    const flagsHtml = flags.length
+      ? `<ul class="mt-2 space-y-2">` +
+        flags.map((f) => {
+          const meta = [f.type];
+          if (f.required) meta.push(isZh ? "必填" : "required");
+          if (f.default !== null && f.default !== undefined && f.default !== "") {
+            meta.push(`${isZh ? "默认" : "default"}: ${f.default}`);
+          }
+          const enumHtml = Array.isArray(f.enum) && f.enum.length
+            ? `<div class="mt-0.5 font-mono-code text-[10px] text-[var(--text-muted)]">${escapeHtml(f.enum.join(" | "))}</div>`
+            : "";
+          return `<li class="rounded-lg border border-[var(--border-subtle)] bg-white/[0.02] px-2.5 py-2">
+            <div class="flex flex-wrap items-baseline justify-between gap-1.5">
+              <code>${escapeHtml(f.name)}</code>
+              <span class="font-mono-code text-[10px] text-[var(--text-muted)]">${escapeHtml(meta.join(" · "))}</span>
+            </div>
+            <div class="mt-1 text-[11px] leading-relaxed text-[var(--text-secondary)]">${escapeHtml(f.description || "")}</div>
+            ${enumHtml}
+          </li>`;
+        }).join("") +
+        `</ul>`
+      : `<p class="text-[11px] text-[var(--text-muted)]">${isZh ? "该命令无专属参数。" : "This command has no command-specific flags."}</p>`;
+
+    const globalNote = isReserved
+      ? (isZh
+          ? "仅 <code>--dry-run</code> 返回 <code>exit 0</code>（预览预留元数据）；直接运行返回 <code>NOT_IMPLEMENTED (exit 9)</code>。"
+          : "Only <code>--dry-run</code> exits <code>0</code> (inspects reserved metadata); running without it returns <code>NOT_IMPLEMENTED (exit 9)</code>.")
+      : (isZh
+          ? "支持全部全局参数：<code>--json</code>、<code>--ndjson</code>、<code>--format text|json|ndjson</code>、<code>--dry-run</code>、<code>--workdir &lt;dir&gt;</code>。"
+          : "Supports all global flags: <code>--json</code>, <code>--ndjson</code>, <code>--format text|json|ndjson</code>, <code>--dry-run</code>, <code>--workdir &lt;dir&gt;</code>.");
+
+    return `
+      <h2><code>spec2agent ${escapeHtml(doc.name)}</code>${statusBadge}</h2>
+      <p>${escapeHtml(summary)}</p>
+      <h3>${isZh ? "示例" : "Usage"}</h3>
+      <pre><code>${escapeHtml(example)}</code></pre>
+      <h3>${isZh ? `命令参数 (${flags.length})` : `Command Flags (${flags.length})`}</h3>
+      ${flagsHtml}
+      <h3>${isZh ? "全局参数与退出码" : "Global Flags & Exit Code"}</h3>
+      <p>${globalNote}</p>
+      <p class="mt-3 text-[11px] text-[var(--text-muted)]"><a href="${getReadmeBlobUrl(lang)}" target="_blank" rel="noopener noreferrer">${isZh ? "在 GitHub 查看完整中文 README ↗" : "Open full README on GitHub ↗"}</a></p>
+    `;
   }
 
   async function renderDocs() {
     if (!docsBodyEl) return;
     const lang = getLang();
     const url = getReadmeUrl(lang);
-    if (docsSourceEl) {
-      docsSourceEl.href = lang === "zh"
-        ? "https://github.com/my-viggo-pod/spec2agent/blob/master/README.zh-CN.md"
-        : "https://github.com/my-viggo-pod/spec2agent/blob/master/README.md";
+    if (docsSourceEl) docsSourceEl.href = getReadmeBlobUrl(lang);
+
+    if (docsMode === "section") {
+      docsBodyEl.innerHTML = renderCommandReadme(activeCmdId, lang);
+      return;
     }
 
     if (!readmeCache[lang]) {
@@ -153,24 +222,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const md = readmeCache[lang];
     if (!md) {
-      const item = COMMAND_CATALOG.find((c) => c.id === activeCmdId) || COMMAND_CATALOG[0];
-      const cap = CAPTURED[activeCmdId] || {};
-      docsBodyEl.innerHTML = `
-        <h2><code>spec2agent ${escapeHtml(item.cmd)}</code></h2>
-        <p>${escapeHtml(getCmdDesc(item))}</p>
-        <pre><code>spec2agent ${escapeHtml(item.cmd)} ${escapeHtml(cap.args || "")}</code></pre>
-        <p class="text-[var(--text-muted)]"><a href="${lang === "zh" ? "https://github.com/my-viggo-pod/spec2agent/blob/master/README.zh-CN.md" : "https://github.com/my-viggo-pod/spec2agent/blob/master/README.md"}" target="_blank" rel="noopener noreferrer">${lang === "zh" ? "在 GitHub 查看完整中文文档 ↗" : "Open full README on GitHub ↗"}</a></p>
-      `;
+      docsBodyEl.innerHTML = renderCommandReadme(activeCmdId, lang);
       return;
     }
-
-    let slice = md;
-    if (docsMode === "section") {
-      const sections = md.split(/\n(?=##\s+)/);
-      const matched = sections.find((s) => s.toLowerCase().includes("`" + activeCmdId.toLowerCase() + "`")) || sections.find((s) => /commands|命令/i.test(s)) || sections[0];
-      slice = matched || md;
-    }
-    docsBodyEl.innerHTML = renderSimpleMarkdown(slice, activeCmdId);
+    docsBodyEl.innerHTML = renderSimpleMarkdown(md, activeCmdId);
   }
 
   function buildFullCmd(cmdId) {
@@ -205,16 +260,20 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (activeTitleEl) activeTitleEl.textContent = "spec2agent " + item.cmd;
     if (activeDescEl) activeDescEl.textContent = getCmdDesc(item);
     if (activeArgsEl) activeArgsEl.textContent = cap.args || (getLang() === "zh" ? "（无需必填参数）" : "(no required flags)");
-    if (activeExitEl) activeExitEl.textContent = "exit " + (pgTerm.dryRun ? 0 : (cap.exitCode ?? 0));
+    if (activeExitEl) activeExitEl.textContent = "exit " + (pgTerm.dryRun ? (cap.dryRunExitCode ?? 0) : (cap.exitCode ?? 0));
 
     const fullCmd = buildFullCmd(item.id);
     let outLines = [];
+    const exitCodeToShow = pgTerm.dryRun ? (cap.dryRunExitCode ?? 0) : (cap.exitCode ?? 0);
     if (pgTerm.dryRun) {
-      outLines = [
-        ANSI.amber + "[DRY-RUN] Validated plan (0 files written)" + ANSI.reset,
-        ANSI.dim + "  argv: " + fullCmd + ANSI.reset,
-        ANSI.green + "  ✓ sandbox check passed · exit 0" + ANSI.reset
-      ];
+      if (pgTerm.format === "json") {
+        const pretty = cap.dryRunJsonText || "{}";
+        outLines = [ANSI.cyan + pretty.slice(0, 900) + (pretty.length > 900 ? "…" : "") + ANSI.reset];
+      } else if (pgTerm.format === "ndjson") {
+        outLines = (cap.dryRunNdjsonLines || []).slice(0, 8).map((l) => ANSI.purple + l.slice(0, 140) + (l.length > 140 ? "…" : "") + ANSI.reset);
+      } else {
+        outLines = (cap.dryRunTextLines || []).map((l) => ANSI.amber + l + ANSI.reset);
+      }
     } else if (pgTerm.format === "json") {
       const pretty = cap.jsonText || "{}";
       outLines = [ANSI.cyan + pretty.slice(0, 900) + (pretty.length > 900 ? "…" : "") + ANSI.reset];
@@ -225,7 +284,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     if (pgTerm) {
-      pgTerm.runAnimated(fullCmd, ["validate_args", "execute(" + item.id + ")"], outLines, pgTerm.dryRun ? 0 : (cap.exitCode ?? 0));
+      pgTerm.runAnimated(fullCmd, ["validate_args", "execute(" + item.id + ")"], outLines, exitCodeToShow);
     }
     renderDocs();
   }
