@@ -1,5 +1,7 @@
 {
   "version": "0.1.0",
+  "license": "MIT",
+  "releaseTag": "v0.1.0",
   "nodeEngine": ">=22.13.0",
   "nodeMinShort": "22.13",
   "capturedFromRealBin": true,

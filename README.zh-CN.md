@@ -175,3 +175,7 @@ npm run pack:verify       # 校验发布 tarball 与解包后的 CLI 可执行�
 - **静态落地页与 CLI 终端**：见 [`website/`](./website/)，内置基于真实 `bin/spec2agent` 捕获的输出（`website/scripts/sync-repo-truth.mjs`）与 Playwright E2E 测试（`website/e2e/website.spec.mjs`）。
 - **离线融合文档发布**：通过 `.github/workflows/publish-fusion-docs.yml`（`workflow_dispatch`）一键构建零 CDN API 文档并发布至 GitHub Pages。
 - **OpenSpec 校验**：通过 `openspec doctor && openspec validate --all --strict` 校验关联规格。
+
+## 许可证
+
+[MIT](./LICENSE)

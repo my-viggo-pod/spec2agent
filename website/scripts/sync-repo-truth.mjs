@@ -47,6 +47,7 @@ function safeJsonParse(raw, fallback = null) {
 // 1. Scan package.json
 const rootPkg = safeJsonParse(readUtf8("package.json"), {});
 const version = rootPkg.version || "0.1.0";
+const license = rootPkg.license || "MIT";
 const nodeEngineRaw = rootPkg.engines?.node || ">=22.13.0";
 const nodeMinShort = nodeEngineRaw.replace(/^>=/, "").replace(/\.0$/, "");
 
@@ -330,6 +331,8 @@ const exitCodeMax = exitCodeCount - 1;
 // 9. Build canonical site-truth.json
 const siteTruth = {
   version,
+  license,
+  releaseTag: `v${version}`,
   nodeEngine: nodeEngineRaw,
   nodeMinShort,
   capturedFromRealBin,
@@ -412,6 +415,7 @@ function syncHtmlFile(relFile) {
   if (!fs.existsSync(fullPath)) return;
   let html = fs.readFileSync(fullPath, "utf8");
   html = html.replace(/"softwareVersion":\s*"[^"]+"/, `"softwareVersion": "${version}"`);
+  html = html.replace(/"license":\s*"[^"]+"/, `"license": "https://opensource.org/licenses/${license}"`);
   html = html.replace(/"softwareRequirements":\s*"Node\.js >= [^"]+"/, `"softwareRequirements": "Node.js >= ${nodeMinShort}"`);
   html = html.replace(
     /content="Spec2Agent local compiler for API intelligence:[^"]*"/,
@@ -435,6 +439,7 @@ const llmsTxt = `# spec2agent
 - Releases: https://github.com/my-viggo-pod/spec2agent/releases
 - Interactive CLI Playground: https://my-viggo-pod.github.io/spec2agent/playground.html
 - Version: v${version}
+- License: ${license}
 - Runtime: Node.js >= ${nodeMinShort} (native SQLite + FTS5), Linux / macOS / Windows
 
 ## Quick Start

@@ -175,3 +175,7 @@ See `.env.example` for a complete template.
 - **Public Website & CLI Playground**: Vite + TailwindCSS source-of-truth site in [`website/`](./website/) with real `bin/spec2agent` captured outputs (`website/scripts/sync-repo-truth.mjs`) and Playwright E2E tests (`website/e2e/website.spec.mjs`).
 - **Offline Fusion Docs CI**: Trigger `.github/workflows/publish-fusion-docs.yml` (`workflow_dispatch`) to build and publish zero-CDN API docs to GitHub Pages.
 - **OpenSpec**: Validate linked specs with `openspec doctor && openspec validate --all --strict`.
+
+## License
+
+[MIT](./LICENSE)

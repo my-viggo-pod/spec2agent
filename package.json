@@ -1,6 +1,7 @@
 {
   "name": "spec2agent",
   "version": "0.1.0",
+  "license": "MIT",
   "type": "module",
   "private": true,
   "description": "Spec2Agent Control Plane CLI and canonical pipeline foundation",
@@ -21,7 +22,9 @@
     "src/ingestion/code-intel/workers/*.py",
     "src/ingestion/code-intel/workers/*.go",
     "src/ingestion/doc-parser/workers/*.py",
-    "README.md"
+    "README.md",
+    "LICENSE",
+    "ROADMAP.md"
   ],
   "engines": {
     "node": ">=22.13.0"

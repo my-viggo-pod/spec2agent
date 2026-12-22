@@ -13,7 +13,7 @@ export const I18N = {
     "pg.noRequiredFlags": "(no required flags)",
     "pg.openReadmeGh": "Open full README on GitHub ↗",
     "footer.releasesPill": "Releases",
-    "footer.copyright": "© 2026 spec2agent · Open-Source Local-First Toolchain · Node.js >= {nodeMinShort}",
+    "footer.copyright": "© 2026 spec2agent · v{version} · {license} License · Node.js >= {nodeMinShort}",
     "nav.overview": "Overview",
     "nav.playground": "Playground",
     "nav.docs": "Docs",
@@ -111,7 +111,7 @@ export const I18N = {
     "pg.noRequiredFlags": "（无需必填参数）",
     "pg.openReadmeGh": "在 GitHub 查看完整中文文档 ↗",
     "footer.releasesPill": "版本发布",
-    "footer.copyright": "© 2026 spec2agent · 开源本地优先工具链 · Node.js >= {nodeMinShort}",
+    "footer.copyright": "© 2026 spec2agent · v{version} · {license} 开源协议 · Node.js >= {nodeMinShort}",
     "nav.overview": "首页",
     "nav.playground": "CLI 终端",
     "nav.docs": "文档",
@@ -230,6 +230,7 @@ function interpolateTruth(text) {
   const c = SITE_TRUTH.counts || {};
   return text
     .replaceAll("{version}", String(SITE_TRUTH.version || "0.1.0"))
+    .replaceAll("{license}", String(SITE_TRUTH.license || "MIT"))
     .replaceAll("{nodeMinShort}", String(SITE_TRUTH.nodeMinShort || "22.13"))
     .replaceAll("{cliCommands}", String(c.cliCommands ?? 18))
     .replaceAll("{implementedCommands}", String(c.implementedCommands ?? 17))

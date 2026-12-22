@@ -17,14 +17,13 @@ This roadmap reflects the current state of the `spec2agent` repository (`v0.1.0`
   Self-contained zero-CDN `preview.html` (Scalar UI + interactive SVG call graph and drift view), OpenAPI linting (`@redocly/cli` or offline builtin), deterministic `200`/`4xx`/`5xx` mock generation/server, and Python `pytest` / `schemathesis` contract test scaffolding.
 - **6 Tier-1 AI Client Manifests**:
   `SKILL.md` (`anthropic` / `enterprise`), `mcp-server.json`, `skills-batch.json`, and configs for **Claude Code, VS Code, Cursor, Codex, Dify, and GitHub**.
+- **MIT Licensed & Tagged Release (`v0.1.0`)**: Published under [MIT License](./LICENSE) with signed tarball, `cli-manifest.json`, and `SHA256SUMS.txt` via `.github/workflows/release.yml`.
 - **Source-of-Truth Website Build** (`website/scripts/sync-repo-truth.mjs`):
   Vite + TailwindCSS pipeline that scans repository source files and runs real `bin/spec2agent` fixtures during build to generate `site-truth.json`, `captured-cli-outputs.json`, `hero-outputs.json`, `ir-outputs.json`, and `public/llms.txt`.
 
 ## Planned
 
 - **Release & Distribution (`v0.1.0`)**:
-  - Add open-source `LICENSE` file and include it in `package.json` `files`.
-  - Cut Git tag `v0.1.0` to trigger `.github/workflows/release.yml` (tarball, `cli-manifest.json`, `SHA256SUMS.txt`, and GitHub Release).
   - Decide whether to publish publicly to npm (currently `package.json` has `"private": true`).
 - **`spec2agent publish` Command (Optional Wave O1/O2)**:
   - Currently registered as a reserved stub returning `NOT_IMPLEMENTED` (exit code `9`, `src/dispatcher/stub-commands.ts`).
