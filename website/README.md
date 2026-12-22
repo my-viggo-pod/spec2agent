@@ -1,7 +1,22 @@
-# spec2agent Public Static Website
+# Spec2Agent Website & Interactive CLI Playground
 
-Zero-build static site ready for Vercel, Cloudflare Pages, Netlify, or GitHub Pages.
+Vite + TailwindCSS landing page and 18-command interactive CLI playground for **Spec2Agent**.
 
-- `index.html` — Commercial product landing page (EN default + ZH toggle, pure-playback 3D workflow cinema)
-- `playground.html` — Interactive 16-command multi-OS CLI playground (real bin/spec2agent captured outputs)
-- `favicon.svg` — Vector brand icon
+## Build & Sync Source of Truth
+
+```bash
+# From repo root: build the CLI first so sync:truth can execute real bin/spec2agent fixtures
+npm run build
+
+# Sync repo metrics/formats/CLI captures and build website/dist/
+npm --prefix website run build
+```
+
+`website/scripts/sync-repo-truth.mjs` runs automatically during `npm --prefix website run build` to derive `src/data/site-truth.json`, `src/data/captured-cli-outputs.json`, `src/data/hero-outputs.json`, `src/data/ir-outputs.json`, and `public/llms.txt` directly from repository source files and live CLI execution.
+
+## Local Preview & E2E
+
+```bash
+npm --prefix website run dev
+npm --prefix website run test:e2e
+```
