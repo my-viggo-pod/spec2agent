@@ -30,7 +30,6 @@ export const I18N = {
     "hero.subtitle": "Turn OpenAPI specs, technical docs, and source code into a searchable local knowledge base, offline interactive docs, mocks, and AI agent tools — zero cloud, zero Docker.",
     "hero.ctaDownload": "Download Release",
     "hero.ctaDocs": "Read Documentation ↗",
-    "hero.demoNote": "Interactive terminal preview",
     "hero.tryPlayground": "Open CLI Playground →",
     "common.copy": "Copy",
     "common.copied": "Copied",
@@ -68,8 +67,6 @@ export const I18N = {
     "trust.t4": "Open Standards First",
     "trust.h4": "OpenAPI 3.0.3 · JSON Schema · MCP v2 · pytest",
     "trust.d4": "Zero proprietary lock-in: every output uses open formats including OpenAPI 3.0.3, JSON Schema, MCP v2 manifests, Markdown, and portable pytest suites.",
-    
-    "inputs.eyebrow": "INPUT REGISTRY",
     "inputs.title": "Supported input formats, in one list.",
     "inputs.lead": "Every format parsed locally by parse and read-code into canonical IR—no cloud upload required.",
     "inputs.cta": "Try parse in Playground",
@@ -162,7 +159,6 @@ export const I18N = {
     "hero.subtitle": "将 OpenAPI 规范、技术文档与源码仓库本地转化为可检索知识库、离线交互文档、Mock 服务与 AI Agent 工具 —— 零云端依赖，零 Docker。",
     "hero.ctaDownload": "下载 Releases",
     "hero.ctaDocs": "查看完整文档 ↗",
-    "hero.demoNote": "交互式终端预览",
     "hero.tryPlayground": "打开 CLI 终端 →",
     "common.copy": "复制",
     "common.copied": "已复制",
@@ -200,8 +196,6 @@ export const I18N = {
     "trust.t4": "全面拥抱开放标准",
     "trust.h4": "OpenAPI 3.0.3 · JSON Schema · MCP v2 · pytest",
     "trust.d4": "拒绝私有锁定：所有产物均遵循 OpenAPI 3.0.3、JSON Schema、MCP v2 协议、Markdown 与可移植 pytest 用例标准。",
-    
-    "inputs.eyebrow": "输入格式清单",
     "inputs.title": "支持解析的全部输入类型。",
     "inputs.lead": "以下格式均由 parse 与 read-code 在本地解析为规范 IR，全程无需上传云端。",
     "inputs.cta": "在工作台体验 parse",
