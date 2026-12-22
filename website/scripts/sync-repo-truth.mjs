@@ -424,6 +424,36 @@ function syncHtmlFile(relFile) {
 syncHtmlFile("index.html");
 syncHtmlFile("playground.html");
 
+
+// 11. Auto-generate website/public/llms.txt from repository truth
+const llmsTxt = `# spec2agent
+
+> Local-first CLI compiler for API intelligence. Turn OpenAPI specs, technical documents, and multi-language source code into a searchable SQLite FTS5 knowledge base, zero-CDN offline interactive docs, mocks, pytest suites, and MCP v2 / SKILL.md agent tools — with zero cloud dependency and zero Docker.
+
+- Repository: https://github.com/my-viggo-pod/spec2agent
+- Roadmap: https://github.com/my-viggo-pod/spec2agent/blob/master/ROADMAP.md
+- Releases: https://github.com/my-viggo-pod/spec2agent/releases
+- Interactive CLI Playground: https://my-viggo-pod.github.io/spec2agent/playground.html
+- Version: v${version}
+- Runtime: Node.js >= ${nodeMinShort} (native SQLite + FTS5), Linux / macOS / Windows
+
+## Quick Start
+
+\`\`\`bash
+git clone https://github.com/my-viggo-pod/spec2agent.git && cd spec2agent && npm ci && npm run build
+\`\`\`
+
+## Core Capabilities (${cliCommandCount} CLI Commands · ${implementedCommandCount} Implemented)
+
+- \`parse\`: Parse ${allExtensions.length} registered file extensions (OpenAPI, Swagger, PDF, Office/OpenDocument, Markdown, HTML, XML, CSV, Jupyter, ZIP, images/audio metadata) and URLs into DocumentIR / Markdown / ApiSpecIR.
+- \`read-code\`: Extract routes, schemas, call graphs, and mindmaps from ${codeLanguages.join(", ")} repositories.
+- \`ingest\`, \`kb query\`, \`kb sync\`, \`export-rag\`, \`kb serve-dify\`: Domain-isolated local SQLite + FTS5 knowledge base with hybrid search, mandatory citations, incremental sync, ChromaDB/JSONL export, and Dify External Knowledge API.
+- \`package\`, \`mcp\`: Compile OpenAPI into Anthropic \`SKILL.md\`, \`mcp-server.json\`, and configs for ${tier1Clients.join(", ")}, or run Spec2Agent's built-in ${mcpTools.length}-tool MCP v2 server (\`stdio\` / \`http\` / \`sse\`).
+- \`preview\`: Generate a single zero-CDN offline \`preview.html\` (Scalar UI + SVG call-graph and doc-vs-code drift view).
+- \`lint\`, \`gen-mock\`, \`gen-eval\`, \`kb recall-test\`, \`doctor\`: Offline OpenAPI validation, deterministic 200/4xx/5xx mock servers, pytest contract suites, and knowledge base recall benchmarking.
+`;
+fs.writeFileSync(path.join(WEBSITE_ROOT, "public", "llms.txt"), llmsTxt, "utf8");
+
 console.log(
   `[sync-repo-truth] v${version} | Node ${nodeEngineRaw} | CLI=${cliCommandCount} (impl=${implementedCommandCount}) | MCP=${mcpTools.length} | Exts=${allExtensions.length} | Clients=${tier1Clients.length} | realBinCapture=${capturedFromRealBin}`
 );

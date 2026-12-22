@@ -5,12 +5,12 @@ on:
     branches: [main, master]
     paths:
       - "website/**"
-      - "scripts/capture-website-outputs.mjs"
+      - "website/scripts/sync-repo-truth.mjs"
       - ".github/workflows/website-e2e.yml"
   pull_request:
     paths:
       - "website/**"
-      - "scripts/capture-website-outputs.mjs"
+      - "website/scripts/sync-repo-truth.mjs"
       - ".github/workflows/website-e2e.yml"
   workflow_dispatch:
 
@@ -36,9 +36,6 @@ jobs:
         run: |
           npm ci
           npm run build
-
-      - name: Smoke-verify real bin/spec2agent output capture script
-        run: node --no-warnings scripts/capture-website-outputs.mjs
 
       - name: Install & build Vite + Tailwind CLI website
         run: |
