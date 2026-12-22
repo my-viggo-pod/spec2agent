@@ -345,6 +345,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   activeCmdId = initialMatch ? initialMatch.id : "parse";
 
   if (pgTerm) pgTerm.setOs("linux");
+  window.__APIFORGE_SELECT_CMD__ = (cmdId) => {
+    const match = COMMAND_CATALOG.find((c) => c.id === cmdId);
+    runCommand(match ? match.id : activeCmdId, { syncUrl: false });
+  };
   renderCmdList();
   runCommand(activeCmdId, { syncUrl: false });
 });

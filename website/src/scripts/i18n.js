@@ -362,7 +362,10 @@ function initHeaderDropdowns() {
   });
 }
 
+let i18nInitialized = false;
 export function initI18n() {
+  if (i18nInitialized) return;
+  i18nInitialized = true;
   const initial = detectInitialLang();
   applyLanguage(initial, { syncUrl: false });
   initHeaderDropdowns();
