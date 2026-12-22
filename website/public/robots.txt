@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://my-viggo-pod.github.io/api-forge/sitemap.xml

@@ -1,0 +1,122 @@
+openapi: 3.0.3
+info:
+  title: Payments API
+  version: 2.1.0
+  description: Demo OpenAPI 3.0.3 specification for ApiForge landing page live CLI captures.
+servers:
+  - url: https://api.example.com/v2
+paths:
+  /v2/payments:
+    post:
+      operationId: createPayment
+      summary: Create a payment intent
+      tags: [payments]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: UUID v4 idempotency key preventing duplicate charges (TTL 24h).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, currency]
+              properties:
+                amount:
+                  type: integer
+                  example: 4999
+                currency:
+                  type: string
+                  example: USD
+      responses:
+        "200":
+          description: Payment intent created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    example: pay_01JXYZ
+                  status:
+                    type: string
+                    example: succeeded
+        "422":
+          description: Validation error
+  /v2/refunds:
+    post:
+      operationId: createRefund
+      summary: Issue a refund for a settled payment
+      tags: [billing]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: UUID v4 idempotency key for safe refund retries (TTL 24h).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [paymentId, amount]
+              properties:
+                paymentId:
+                  type: string
+                  example: pay_01JXYZ
+                amount:
+                  type: integer
+                  example: 4999
+                reason:
+                  type: string
+                  example: customer_request
+      responses:
+        "200":
+          description: Refund accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  refundId:
+                    type: string
+                    example: ref_01JXYZ
+                  status:
+                    type: string
+                    example: pending
+        "404":
+          description: Payment not found
+        "500":
+          description: Upstream settlement failure
+  /v2/payments/{paymentId}:
+    get:
+      operationId: getPayment
+      summary: Retrieve payment status by ID
+      tags: [payments]
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Payment details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  status:
+                    type: string

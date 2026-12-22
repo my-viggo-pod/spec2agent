@@ -1,0 +1,23 @@
+# api-forge
+
+> Local-first CLI compiler for API intelligence. Turn OpenAPI specs, technical documents, and multi-language source code into a searchable SQLite FTS5 knowledge base, zero-CDN offline interactive docs, mocks, pytest suites, and MCP v2 / SKILL.md agent tools — with zero cloud dependency and zero Docker.
+
+- Repository: https://github.com/my-viggo-pod/api-forge
+- Releases: https://github.com/my-viggo-pod/api-forge/releases
+- Interactive CLI Playground: https://my-viggo-pod.github.io/api-forge/playground.html
+- Runtime: Node.js >= 22.13 (native SQLite + FTS5), Linux / macOS / Windows
+
+## Quick Start
+
+```bash
+git clone https://github.com/my-viggo-pod/api-forge.git && cd api-forge && npm ci && npm run build
+```
+
+## Core Capabilities (16 CLI Commands)
+
+- `parse`: Parse OpenAPI, Swagger, PDF, Office (14 formats), Markdown, HTML, ZIP, and URLs into Document IR / Markdown / OpenAPI.
+- `read-code`: Extract routes, schemas, call graphs, and mindmaps from TypeScript, JavaScript, Python, and Go repositories.
+- `ingest`, `kb query`, `kb sync`, `export-rag`, `kb serve-dify`: Domain-isolated local SQLite + FTS5 knowledge base with hybrid search, mandatory citations, incremental sync, ChromaDB/JSONL export, and Dify External Knowledge API.
+- `package`, `mcp`: Compile OpenAPI into Anthropic `SKILL.md`, `mcp-server.json`, and configs for Claude Code, Cursor, Codex, and Dify, or run ApiForge's built-in 11-tool MCP v2 server (`stdio` / `http` / `sse`).
+- `preview`: Generate a single zero-CDN offline `preview.html` (Scalar UI + SVG call-graph and doc-vs-code drift view).
+- `lint`, `gen-mock`, `gen-eval`, `kb recall-test`: Offline OpenAPI validation, deterministic 200/4xx/5xx mock servers, pytest contract suites, and knowledge base recall benchmarking.

@@ -1,0 +1,3 @@
+{"question": "refund Idempotency-Key", "expected": {"evidence": ["refund"]}}
+{"question": "create payment intent currency", "expected": {"evidence": ["payments"]}}
+{"question": "retrieve payment status by ID", "expected": {"evidence": ["paymentId"]}}
