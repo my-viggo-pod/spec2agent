@@ -75,7 +75,7 @@ describe("CLI introspection `describe` command (Issue #21 Slice 3)", () => {
     expect(manifest.exitCodes.map((e) => e.code)).toEqual(registryCodes.map((e) => e.code));
 
     // 11 Self-MCP tools parity
-    expect(manifest.mcpTools).toHaveLength(11);
+    expect(manifest.mcpTools).toHaveLength(13);
     expect(manifest.mcpTools.map((t) => t.name).sort()).toEqual(
       SELF_MCP_TOOLS.map((t) => t.name).sort(),
     );

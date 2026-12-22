@@ -1,6 +1,13 @@
 import type { ApiSpecIR } from "../../ir/api-spec-ir.js";
 
-export const SUPPORTED_AI_CLIENTS = ["claude", "vscode", "cursor", "codex", "dify"] as const;
+export const SUPPORTED_AI_CLIENTS = [
+  "claude",
+  "vscode",
+  "cursor",
+  "codex",
+  "dify",
+  "github",
+] as const;
 export type AiClientTarget = (typeof SUPPORTED_AI_CLIENTS)[number];
 
 export type McpGeneratorKind = "builtin" | "openapi-mcp-generator";

@@ -44,7 +44,7 @@ function parsePackageArgs(argv: readonly string[]): PackageCliArgs {
       ],
       bool: ["--skill", "--mcp"],
       aliases: { "-i": "--input", "-o": "--output" },
-      hint: "Usage: api-forge package --input <openapi.json> [--name <slug>] [--base-url <url>] [--template anthropic|enterprise] [--clients claude,vscode,cursor,codex,dify|all] [--mcp-generator builtin|openapi-mcp-generator] [--skill] [--mcp] [--output <dir>]",
+      hint: "Usage: api-forge package --input <openapi.json> [--name <slug>] [--base-url <url>] [--template anthropic|enterprise] [--clients claude,vscode,cursor,codex,dify,github|all] [--mcp-generator builtin|openapi-mcp-generator] [--skill] [--mcp] [--output <dir>]",
     },
     "package",
   );

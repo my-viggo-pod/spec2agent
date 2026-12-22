@@ -1,4 +1,5 @@
 import { WireError } from "../core/exit-codes.js";
+import { escapeHtml } from "../core/format-guards.js";
 import { computeContentHash } from "../ir/hash.js";
 import { resolveGroupForEndpoint } from "./endpoint-group.js";
 import {
@@ -9,14 +10,7 @@ import {
   type PreviewCategoryMap,
 } from "./types.js";
 
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
+
 
 /**
  * 解析 @zh / @en 多语言描述：按 lang 优先匹配，缺失时自动回退另一语种或原文

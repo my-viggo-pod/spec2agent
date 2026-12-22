@@ -3,7 +3,8 @@ import { randomBytes } from "node:crypto";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { WireError } from "../../core/exit-codes.js";
-import { isLoopbackHost, readResponseTextBounded } from "../../core/network-guard.js";
+import { assertLoopbackHttpUrl as assertLoopbackUrl } from "../../core/http-server-guard.js";
+import { readResponseTextBounded } from "../../core/network-guard.js";
 import { assertWithinWorkdir } from "../../core/workdir-guard.js";
 import { computeContentHash } from "../../ir/hash.js";
 import { buildSanitizedEnv, terminateProcessTree } from "../../runtime/subprocess-runner.js";
@@ -34,23 +35,7 @@ export interface WeKnoraLiteDriverOptions {
 }
 
 function assertLoopbackHttpUrl(rawUrl: string): URL {
-  let parsed: URL;
-  try {
-    parsed = new URL(rawUrl);
-  } catch {
-    throw new WireError("INVALID_ARGUMENT", `Invalid WeKnora-lite URL '${rawUrl}'`);
-  }
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    throw new WireError("PERMISSION_DENIED", "Only http/https supported for WeKnora-lite");
-  }
-  const host = parsed.hostname.toLowerCase();
-  if (!isLoopbackHost(host)) {
-    throw new WireError(
-      "PERMISSION_DENIED",
-      `WeKnoraLiteDriver personal mode restricts host to loopback (got '${host}')`,
-    );
-  }
-  return parsed;
+  return assertLoopbackUrl(rawUrl, { label: "WeKnora-lite" });
 }
 
 /**

@@ -319,9 +319,10 @@ export class PdfInspectorParserStrategy implements ParserStrategy {
       const ocrEntry = ocrResultsByPage.get(p);
       const nativeText = pageTexts.get(p) ?? "";
       const encodingDamaged = pagesDamagedSet.has(p);
-      const ocrApplied = ocrEntry !== undefined;
-      const pageText = ocrApplied ? ocrEntry.text : nativeText;
-      const confidence = ocrApplied ? ocrEntry.confidence : defaultConfidence;
+      const ocrHasText = ocrEntry !== undefined && ocrEntry.text.trim().length > 0;
+      const ocrApplied = ocrHasText;
+      const pageText = ocrHasText ? ocrEntry.text : nativeText;
+      const confidence = ocrHasText ? ocrEntry.confidence : defaultConfidence;
 
       pages.push({
         pageNumber: p,

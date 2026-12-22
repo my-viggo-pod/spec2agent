@@ -31,11 +31,23 @@ const OFFICE_FORMATS: readonly DocumentFormat[] = [
 
 const OFFICE_FORMAT_SET = new Set<string>(OFFICE_FORMATS);
 
-function resolveAnydocWorkerPath(): string {
-  const candidate = path.join(
+function getAnydocWorkerCandidatePath(): string {
+  return path.join(
     resolvePackageRoot(),
     "dist/ingestion/doc-parser/workers/anydoc-worker.js",
   );
+}
+
+function hasAnydocBackend(): boolean {
+  const customCmd = process.env.APIFORGE_ANYDOC_CMD?.trim();
+  if (customCmd && customCmd.length > 0) {
+    return true;
+  }
+  return fs.existsSync(getAnydocWorkerCandidatePath());
+}
+
+function resolveAnydocWorkerPath(): string {
+  const candidate = getAnydocWorkerCandidatePath();
   if (fs.existsSync(candidate)) {
     return candidate;
   }
@@ -62,7 +74,14 @@ export class AnydocOfficeParserStrategy implements ParserStrategy {
   }
 
   public canHandle(_inputPath: string, detectedFormat: DocumentFormat): boolean {
-    return OFFICE_FORMAT_SET.has(detectedFormat);
+    if (!OFFICE_FORMAT_SET.has(detectedFormat)) {
+      return false;
+    }
+    // 未编译 anydoc worker 且未显式配置 APIFORGE_ANYDOC_CMD 时，将 csv 交由内置 NativeCsvBuiltinParserStrategy 降级处理
+    if (detectedFormat === "csv" && !hasAnydocBackend()) {
+      return false;
+    }
+    return true;
   }
 
   public async parse(req: ParseRequest): Promise<ParserStrategyOutput> {

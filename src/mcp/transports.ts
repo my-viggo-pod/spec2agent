@@ -1,11 +1,16 @@
-import http, { type IncomingMessage, type ServerResponse } from "node:http";
+import http, { type ServerResponse } from "node:http";
 import { toNodeHandler } from "@modelcontextprotocol/node";
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { SSEServerTransport } from "@modelcontextprotocol/server-legacy/sse";
 import { WireError, redactSecrets } from "../core/exit-codes.js";
 import {
+  DEFAULT_HTTP_RATE_LIMIT_PER_MINUTE,
+  HttpBodyError,
+  createIpRateLimiter,
+  formatHostForUrl,
   isAllowedLoopbackHeader,
+  readJsonBody,
   verifyBearerToken,
 } from "../core/http-server-guard.js";
 import { isLoopbackHost } from "../core/network-guard.js";
@@ -16,21 +21,9 @@ export type SelfMcpTransportMode = "stdio" | "http" | "sse";
 export const DEFAULT_MCP_HOST = "127.0.0.1";
 export const DEFAULT_MCP_PORT = 3800;
 const MAX_SSE_SESSIONS = 64;
-const DEFAULT_RATE_LIMIT_PER_MINUTE = 120;
+const MAX_MCP_BODY_BYTES = 2 * 1024 * 1024;
 
 export { verifyBearerToken };
-
-class HttpRequestError extends Error {
-  public readonly statusCode: number;
-  public constructor(statusCode: number, message: string) {
-    super(message);
-    this.statusCode = statusCode;
-  }
-}
-
-function formatHostForUrl(host: string): string {
-  return host.includes(":") && !host.startsWith("[") ? `[${host}]` : host;
-}
 
 function sendUnauthorized(res: ServerResponse): void {
   res.writeHead(401, {
@@ -49,25 +42,7 @@ function sendUnauthorized(res: ServerResponse): void {
   );
 }
 
-async function readJsonBody(req: IncomingMessage): Promise<unknown> {
-  const chunks: Buffer[] = [];
-  let total = 0;
-  for await (const chunk of req) {
-    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-    total += buf.length;
-    if (total > 2 * 1024 * 1024) {
-      throw new HttpRequestError(413, "Request body exceeds 2 MiB limit");
-    }
-    chunks.push(buf);
-  }
-  const text = Buffer.concat(chunks).toString("utf8").trim();
-  if (text.length === 0) return undefined;
-  try {
-    return JSON.parse(text);
-  } catch {
-    throw new HttpRequestError(400, "Invalid JSON request body");
-  }
-}
+
 
 export interface RunningMcpHttpServer {
   readonly transport: "http" | "sse";
@@ -141,8 +116,9 @@ export async function startSelfMcpHttpServer(
   const sseSessions = new Map<string, { transport: SSEServerTransport; close: () => Promise<void> }>();
   const urlHost = formatHostForUrl(host);
   const enforceLoopbackHeaders = isLoopbackHost(host);
-  const rateLimit = options.rateLimitPerMinute ?? DEFAULT_RATE_LIMIT_PER_MINUTE;
-  const rateWindows = new Map<string, { count: number; resetAt: number }>();
+  const rateLimiter = createIpRateLimiter(
+    options.rateLimitPerMinute ?? DEFAULT_HTTP_RATE_LIMIT_PER_MINUTE,
+  );
 
   const server = http.createServer(async (req, res) => {
     try {
@@ -160,21 +136,13 @@ export async function startSelfMcpHttpServer(
       }
 
       const clientKey = req.socket.remoteAddress ?? "unknown";
-      const now = Date.now();
-      const bucket = rateWindows.get(clientKey);
-      if (!bucket || now >= bucket.resetAt) {
-        rateWindows.set(clientKey, { count: 1, resetAt: now + 60_000 });
-      } else {
-        bucket.count += 1;
-        if (bucket.count > rateLimit) {
-          const retryAfter = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
-          res.writeHead(429, {
-            "Content-Type": "application/json; charset=utf-8",
-            "Retry-After": String(retryAfter),
-          });
-          res.end(JSON.stringify({ ok: false, error: { code: "RATE_LIMITED", message: "Too many requests" } }));
-          return;
-        }
+      if (!rateLimiter.allow(clientKey)) {
+        res.writeHead(429, {
+          "Content-Type": "application/json; charset=utf-8",
+          "Retry-After": "60",
+        });
+        res.end(JSON.stringify({ ok: false, error: { code: "RATE_LIMITED", message: "Too many requests" } }));
+        return;
       }
 
       if (!verifyBearerToken(req.headers.authorization, authToken)) {
@@ -237,7 +205,7 @@ export async function startSelfMcpHttpServer(
           res.end(JSON.stringify({ error: "Unknown SSE sessionId" }));
           return;
         }
-        const body = await readJsonBody(req);
+        const body = await readJsonBody(req, { maxBytes: MAX_MCP_BODY_BYTES, emptyValue: undefined });
         await entry.transport.handlePostMessage(req, res, body);
         return;
       }
@@ -246,7 +214,7 @@ export async function startSelfMcpHttpServer(
       res.end(JSON.stringify({ error: "Not Found" }));
     } catch (err) {
       if (!res.headersSent) {
-        const statusCode = err instanceof HttpRequestError ? err.statusCode : 500;
+        const statusCode = err instanceof HttpBodyError ? err.statusCode : 500;
         const rawMsg = err instanceof Error ? err.message : String(err);
         res.writeHead(statusCode, { "Content-Type": "application/json" });
         res.end(

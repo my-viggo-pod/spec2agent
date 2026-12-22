@@ -1,3 +1,4 @@
+import { isRecord } from "../../core/format-guards.js";
 import type {
   ApiSpecIR,
   ApiSpecOperation,
@@ -17,9 +18,7 @@ const HTTP_METHODS = [
   "trace",
 ] as const;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+
 
 /**
  * 解析本地 JSON Pointer (`#/components/...`)，含循环引用与最大深度守卫

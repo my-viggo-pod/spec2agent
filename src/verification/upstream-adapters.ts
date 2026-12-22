@@ -76,6 +76,13 @@ function assertSafeHttpBaseUrl(rawUrl: string, label: string): string {
   return value;
 }
 
+function buildUpstreamExtraDirs(workdir: string): string[] {
+  return [
+    path.join(workdir, "node_modules", ".bin"),
+    path.join(resolvePackageRoot(), "node_modules", ".bin"),
+  ];
+}
+
 function findUpstreamCommand(
   candidates: readonly string[],
   envOverrideKey: string,
@@ -83,10 +90,7 @@ function findUpstreamCommand(
 ): ResolvedCommand | undefined {
   return resolveToolCommand(candidates, {
     envOverrideKey,
-    extraDirs: [
-      path.join(workdir, "node_modules", ".bin"),
-      path.join(resolvePackageRoot(), "node_modules", ".bin"),
-    ],
+    extraDirs: buildUpstreamExtraDirs(workdir),
   });
 }
 
@@ -97,10 +101,7 @@ export function findUpstreamBinary(
 ): string | undefined {
   return resolveToolBinary(candidates, {
     envOverrideKey,
-    extraDirs: [
-      path.join(workdir, "node_modules", ".bin"),
-      path.join(resolvePackageRoot(), "node_modules", ".bin"),
-    ],
+    extraDirs: buildUpstreamExtraDirs(workdir),
   });
 }
 

@@ -177,6 +177,293 @@ export interface CbmQueryOptions {
  * - 查询 HANDLES / HTTP_CALLS / IMPLEMENTS 与 trace_path(direction="both", depth=3)
  * - MCP 二进制不可达或故障时降级为 degraded: "no_call_graph"，绝不阻断 AST 产出
  */
+type TimeoutRunner = <T>(promise: Promise<T>, label: string) => Promise<T>;
+
+interface CbmGraphBuilder {
+  readonly nodeMap: Map<string, CallGraphNode>;
+  readonly edges: CallGraphEdge[];
+  ensureNode(
+    id: string,
+    qualifiedName: string,
+    kind?: string,
+    file?: string,
+    line?: number,
+    signature?: string,
+  ): void;
+}
+
+function createTimeoutRunner(callTimeoutMs: number): TimeoutRunner {
+  return async <T>(promise: Promise<T>, label: string): Promise<T> => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([
+        promise,
+        new Promise<never>((_resolve, reject) => {
+          timer = setTimeout(
+            () => reject(new Error(`${label} timed out after ${callTimeoutMs}ms`)),
+            callTimeoutMs,
+          );
+          timer.unref?.();
+        }),
+      ]);
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
+    }
+  };
+}
+
+function createGraphBuilder(symbols: readonly AstSymbol[]): CbmGraphBuilder {
+  const nodeMap = new Map<string, CallGraphNode>();
+  const edges: CallGraphEdge[] = [];
+  const ensureNode: CbmGraphBuilder["ensureNode"] = (
+    id,
+    qualifiedName,
+    kind = "function",
+    file = "unknown",
+    line = 1,
+    signature = qualifiedName,
+  ) => {
+    if (!nodeMap.has(id)) {
+      nodeMap.set(id, {
+        id,
+        qualifiedName,
+        kind,
+        file,
+        line: Math.max(1, line),
+        signature,
+      });
+    }
+  };
+  for (const sym of symbols) {
+    ensureNode(sym.qualifiedName, sym.qualifiedName, sym.kind, sym.relativeFile, sym.line, sym.signature);
+  }
+  return { nodeMap, edges, ensureNode };
+}
+
+async function resolveOrIndexCbmProject(
+  client: Client,
+  withTimeout: TimeoutRunner,
+  safeRoot: string,
+): Promise<string> {
+  const projectsRes = await withTimeout(
+    client.callTool({ name: "list_projects", arguments: {} }),
+    "list_projects",
+  );
+  const projectRows = parseCbmRows(extractToolText(projectsRes));
+  const resolvedRoot = fs.realpathSync(safeRoot);
+  const existing = projectRows.find((r) => {
+    const rp = r.root_path || r.rootPath || "";
+    try {
+      return fs.realpathSync(rp) === resolvedRoot;
+    } catch {
+      return rp === safeRoot || rp === resolvedRoot;
+    }
+  })?.name;
+  if (existing) return existing;
+
+  // 唯一写入例外：未建索引时调用一次 index_repository
+  await withTimeout(
+    client.callTool({ name: "index_repository", arguments: { repo_path: resolvedRoot } }),
+    "index_repository",
+  );
+  const afterProjects = await withTimeout(
+    client.callTool({ name: "list_projects", arguments: {} }),
+    "list_projects",
+  );
+  const afterRows = parseCbmRows(extractToolText(afterProjects));
+  return (
+    afterRows.find((r) => (r.root_path || r.rootPath) === resolvedRoot)?.name ??
+    resolvedRoot.replace(/^\//, "").replace(/[^a-zA-Z0-9]+/g, "-")
+  );
+}
+
+async function collectHandlesBindings(
+  client: Client,
+  withTimeout: TimeoutRunner,
+  projectName: string,
+  graph: CbmGraphBuilder,
+): Promise<GraphRouteBinding[]> {
+  const routeBindings: GraphRouteBinding[] = [];
+  const handlesRes = await withTimeout(
+    client.callTool({
+      name: "query_graph",
+      arguments: {
+        project: projectName,
+        query:
+          "MATCH (r)-[e:HANDLES]->(h) RETURN r.name, r.method, r.path, h.name, h.qualified_name, h.file_path, h.start_line LIMIT 200",
+      },
+    }),
+    "query_graph(HANDLES)",
+  );
+  for (const row of parseCbmRows(extractToolText(handlesRes))) {
+    const urlPath = row["r.path"] || row.path || row["r.name"] || "/";
+    const handlerName = row["h.name"] || row.handlerName || "";
+    const handlerQn = row["h.qualified_name"] || row.handlerQualifiedName || handlerName;
+    const routeId = `route:${urlPath}`;
+    if (handlerQn) {
+      const startLine = parsePositiveLine(row["h.start_line"], 1);
+      graph.ensureNode(routeId, urlPath, "route", row["h.file_path"] || "routes", startLine, urlPath);
+      graph.ensureNode(handlerQn, handlerQn, "function", row["h.file_path"] || "unknown", startLine, handlerName || handlerQn);
+      graph.edges.push({ from: routeId, to: handlerQn, type: "HANDLES" });
+    }
+    routeBindings.push({
+      method: normalizeHttpMethod(row["r.method"] || row.method),
+      path: urlPath.startsWith("/") ? urlPath : `/${urlPath}`,
+      ...(handlerName ? { handlerName } : {}),
+      ...(handlerQn ? { handlerQualifiedName: handlerQn } : {}),
+      ...(row["h.file_path"] ? { filePath: row["h.file_path"] } : {}),
+      ...(row["h.start_line"] ? { line: parsePositiveLine(row["h.start_line"], 1) } : {}),
+    });
+  }
+  return routeBindings;
+}
+
+async function collectHttpCallsEdges(
+  client: Client,
+  withTimeout: TimeoutRunner,
+  projectName: string,
+  graph: CbmGraphBuilder,
+): Promise<void> {
+  const httpCallsRes = await withTimeout(
+    client.callTool({
+      name: "query_graph",
+      arguments: {
+        project: projectName,
+        query:
+          "MATCH (a)-[e:HTTP_CALLS]->(b) RETURN a.qualified_name, a.name, b.qualified_name, b.name, e.method, e.url LIMIT 200",
+      },
+    }),
+    "query_graph(HTTP_CALLS)",
+  );
+  for (const row of parseCbmRows(extractToolText(httpCallsRes))) {
+    const fromQn = row["a.qualified_name"] || row["a.name"] || "";
+    const toQn = row["b.qualified_name"] || row["b.name"] || row["e.url"] || "";
+    if (fromQn && toQn) {
+      graph.ensureNode(fromQn, fromQn);
+      graph.ensureNode(toQn, toQn, "endpoint");
+      graph.edges.push({ from: fromQn, to: toQn, type: "HTTP_CALLS" });
+    }
+  }
+}
+
+async function collectImplementsRelations(
+  client: Client,
+  withTimeout: TimeoutRunner,
+  projectName: string,
+  graph: CbmGraphBuilder,
+): Promise<Array<{ interfaceName: string; implementationName: string }>> {
+  const implementsRelations: Array<{ interfaceName: string; implementationName: string }> = [];
+  const implRes = await withTimeout(
+    client.callTool({
+      name: "query_graph",
+      arguments: {
+        project: projectName,
+        query:
+          "MATCH (c)-[:IMPLEMENTS]->(i) RETURN c.qualified_name, c.name, i.qualified_name, i.name LIMIT 200",
+      },
+    }),
+    "query_graph(IMPLEMENTS)",
+  );
+  for (const row of parseCbmRows(extractToolText(implRes))) {
+    const implQn = row["c.qualified_name"] || row["c.name"] || "";
+    const ifaceQn = row["i.qualified_name"] || row["i.name"] || "";
+    if (implQn && ifaceQn) {
+      graph.ensureNode(implQn, implQn, "class");
+      graph.ensureNode(ifaceQn, ifaceQn, "interface");
+      graph.edges.push({ from: implQn, to: ifaceQn, type: "IMPLEMENTS" });
+      implementsRelations.push({ interfaceName: ifaceQn, implementationName: implQn });
+    }
+  }
+  return implementsRelations;
+}
+
+async function traceSymbolCallPaths(
+  client: Client,
+  withTimeout: TimeoutRunner,
+  projectName: string,
+  symbols: readonly AstSymbol[],
+  routeBindings: readonly GraphRouteBinding[],
+  graph: CbmGraphBuilder,
+): Promise<{
+  callersByTarget: Map<string, string[]>;
+  calleesByTarget: Map<string, string[]>;
+}> {
+  const targetNames = new Set<string>();
+  for (const rb of routeBindings) {
+    if (rb.handlerName) targetNames.add(rb.handlerName);
+  }
+  for (const sym of symbols.slice(0, 12)) {
+    if (sym.kind === "function" || sym.kind === "method") {
+      targetNames.add(sym.name);
+    }
+  }
+
+  const callersByTarget = new Map<string, string[]>();
+  const calleesByTarget = new Map<string, string[]>();
+  for (const fnName of [...targetNames].slice(0, 15)) {
+    const traceRes = await withTimeout(
+      client.callTool({
+        name: "trace_path",
+        arguments: {
+          project: projectName,
+          function_name: fnName,
+          direction: "both",
+          depth: 3,
+        },
+      }),
+      `trace_path(${fnName})`,
+    );
+    const { callers, callees } = parseTracePathOutput(extractToolText(traceRes));
+    callersByTarget.set(fnName, callers);
+    calleesByTarget.set(fnName, callees);
+
+    graph.ensureNode(fnName, fnName);
+    for (const caller of callers) {
+      graph.ensureNode(caller, caller);
+      graph.edges.push({ from: caller, to: fnName, type: "CALLS" });
+    }
+    for (const callee of callees) {
+      graph.ensureNode(callee, callee);
+      graph.edges.push({ from: fnName, to: callee, type: "CALLS" });
+    }
+  }
+  return { callersByTarget, calleesByTarget };
+}
+
+function enrichRouteBindings(
+  routeBindings: readonly GraphRouteBinding[],
+  callersByTarget: ReadonlyMap<string, string[]>,
+  calleesByTarget: ReadonlyMap<string, string[]>,
+): GraphRouteBinding[] {
+  return routeBindings.map((rb) => {
+    const key = rb.handlerName ?? rb.handlerQualifiedName ?? "";
+    const callers = key ? callersByTarget.get(key) : undefined;
+    const callees = key ? calleesByTarget.get(key) : undefined;
+    return {
+      ...rb,
+      ...(callers && callers.length > 0 ? { callers } : {}),
+      ...(callees && callees.length > 0 ? { callees } : {}),
+    };
+  });
+}
+
+function buildCallGraphIr(safeRoot: string, projectName: string, graph: CbmGraphBuilder) {
+  const nodes = [...graph.nodeMap.values()];
+  const contentHash = computeContentHash({ nodes, edges: graph.edges });
+  return validateCallGraphIR({
+    nodes,
+    edges: graph.edges,
+    provenance: {
+      artifactId: `cg-${contentHash.slice("sha256:".length, "sha256:".length + 12)}`,
+      sourcePath: safeRoot,
+      contentHash,
+      producer: "api-forge/cbm-graph-client",
+      producedAt: new Date().toISOString(),
+      pageOrLineRef: `project:${projectName}`,
+    },
+  });
+}
+
 export async function queryCbmGraphEnrichment(
   opts: CbmQueryOptions,
 ): Promise<GraphEnrichmentResult> {
@@ -206,276 +493,27 @@ export async function queryCbmGraphEnrichment(
     { name: "api-forge-code-intel", version: "0.1.0" },
     { capabilities: {} },
   );
-
-  const callTimeoutMs = opts.timeoutMs ?? 15_000;
-  const withTimeout = async <T>(promise: Promise<T>, label: string): Promise<T> => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    try {
-      return await Promise.race([
-        promise,
-        new Promise<never>((_resolve, reject) => {
-          timer = setTimeout(
-            () => reject(new Error(`${label} timed out after ${callTimeoutMs}ms`)),
-            callTimeoutMs,
-          );
-          timer.unref?.();
-        }),
-      ]);
-    } finally {
-      if (timer !== undefined) clearTimeout(timer);
-    }
-  };
+  const withTimeout = createTimeoutRunner(opts.timeoutMs ?? 15_000);
 
   try {
     await withTimeout(client.connect(transport), "MCP connect");
-
-    // 1. 只读检查是否已有索引
-    const projectsRes = await withTimeout(
-      client.callTool({ name: "list_projects", arguments: {} }),
-      "list_projects",
+    const projectName = await resolveOrIndexCbmProject(client, withTimeout, safeRoot);
+    const graph = createGraphBuilder(opts.symbols);
+    const routeBindings = await collectHandlesBindings(client, withTimeout, projectName, graph);
+    await collectHttpCallsEdges(client, withTimeout, projectName, graph);
+    const implementsRelations = await collectImplementsRelations(client, withTimeout, projectName, graph);
+    const { callersByTarget, calleesByTarget } = await traceSymbolCallPaths(
+      client,
+      withTimeout,
+      projectName,
+      opts.symbols,
+      routeBindings,
+      graph,
     );
-    const projectRows = parseCbmRows(extractToolText(projectsRes));
-    const resolvedRoot = fs.realpathSync(safeRoot);
-    let projectName = projectRows.find((r) => {
-      const rp = r.root_path || r.rootPath || "";
-      try {
-        return fs.realpathSync(rp) === resolvedRoot;
-      } catch {
-        return rp === safeRoot || rp === resolvedRoot;
-      }
-    })?.name;
-
-    if (!projectName) {
-      // 唯一写入例外：未建索引时调用一次 index_repository
-      const idxRes = await withTimeout(
-        client.callTool({
-          name: "index_repository",
-          arguments: { repo_path: resolvedRoot },
-        }),
-        "index_repository",
-      );
-      const afterProjects = await withTimeout(
-        client.callTool({ name: "list_projects", arguments: {} }),
-        "list_projects",
-      );
-      const afterRows = parseCbmRows(extractToolText(afterProjects));
-      projectName =
-        afterRows.find((r) => (r.root_path || r.rootPath) === resolvedRoot)?.name ??
-        resolvedRoot
-          .replace(/^\//, "")
-          .replace(/[^a-zA-Z0-9]+/g, "-");
-      void idxRes;
-    }
-
-    const nodeMap = new Map<string, CallGraphNode>();
-    const edges: CallGraphEdge[] = [];
-
-    const ensureNode = (
-      id: string,
-      qualifiedName: string,
-      kind = "function",
-      file = "unknown",
-      line = 1,
-      signature = qualifiedName,
-    ) => {
-      if (!nodeMap.has(id)) {
-        nodeMap.set(id, {
-          id,
-          qualifiedName,
-          kind,
-          file,
-          line: Math.max(1, line),
-          signature,
-        });
-      }
-    };
-
-    for (const sym of opts.symbols) {
-      ensureNode(
-        sym.qualifiedName,
-        sym.qualifiedName,
-        sym.kind,
-        sym.relativeFile,
-        sym.line,
-        sym.signature,
-      );
-    }
-
-    // 2. 查询 HANDLES 边（Route -> Handler）
-    const routeBindings: GraphRouteBinding[] = [];
-    const handlesRes = await withTimeout(
-      client.callTool({
-        name: "query_graph",
-        arguments: {
-          project: projectName,
-          query:
-            "MATCH (r)-[e:HANDLES]->(h) RETURN r.name, r.method, r.path, h.name, h.qualified_name, h.file_path, h.start_line LIMIT 200",
-        },
-      }),
-      "query_graph(HANDLES)",
-    );
-    for (const row of parseCbmRows(extractToolText(handlesRes))) {
-      const urlPath = row["r.path"] || row.path || row["r.name"] || "/";
-      const handlerName = row["h.name"] || row.handlerName || "";
-      const handlerQn = row["h.qualified_name"] || row.handlerQualifiedName || handlerName;
-      const routeId = `route:${urlPath}`;
-      if (handlerQn) {
-        const startLine = parsePositiveLine(row["h.start_line"], 1);
-        ensureNode(
-          routeId,
-          urlPath,
-          "route",
-          row["h.file_path"] || "routes",
-          startLine,
-          urlPath,
-        );
-        ensureNode(
-          handlerQn,
-          handlerQn,
-          "function",
-          row["h.file_path"] || "unknown",
-          startLine,
-          handlerName || handlerQn,
-        );
-        edges.push({ from: routeId, to: handlerQn, type: "HANDLES" });
-      }
-      routeBindings.push({
-        method: normalizeHttpMethod(row["r.method"] || row.method),
-        path: urlPath.startsWith("/") ? urlPath : `/${urlPath}`,
-        ...(handlerName ? { handlerName } : {}),
-        ...(handlerQn ? { handlerQualifiedName: handlerQn } : {}),
-        ...(row["h.file_path"] ? { filePath: row["h.file_path"] } : {}),
-        ...(row["h.start_line"] ? { line: parsePositiveLine(row["h.start_line"], 1) } : {}),
-      });
-    }
-
-    // 3. 查询 HTTP_CALLS 边
-    const httpCallsRes = await withTimeout(
-      client.callTool({
-        name: "query_graph",
-        arguments: {
-          project: projectName,
-          query:
-            "MATCH (a)-[e:HTTP_CALLS]->(b) RETURN a.qualified_name, a.name, b.qualified_name, b.name, e.method, e.url LIMIT 200",
-        },
-      }),
-      "query_graph(HTTP_CALLS)",
-    );
-    for (const row of parseCbmRows(extractToolText(httpCallsRes))) {
-      const fromQn = row["a.qualified_name"] || row["a.name"] || "";
-      const toQn = row["b.qualified_name"] || row["b.name"] || row["e.url"] || "";
-      if (fromQn && toQn) {
-        ensureNode(fromQn, fromQn);
-        ensureNode(toQn, toQn, "endpoint");
-        edges.push({ from: fromQn, to: toQn, type: "HTTP_CALLS" });
-      }
-    }
-
-    // 4. 查询 IMPLEMENTS 边
-    const implementsRelations: Array<{
-      interfaceName: string;
-      implementationName: string;
-    }> = [];
-    const implRes = await withTimeout(
-      client.callTool({
-        name: "query_graph",
-        arguments: {
-          project: projectName,
-          query:
-            "MATCH (c)-[:IMPLEMENTS]->(i) RETURN c.qualified_name, c.name, i.qualified_name, i.name LIMIT 200",
-        },
-      }),
-      "query_graph(IMPLEMENTS)",
-    );
-    for (const row of parseCbmRows(extractToolText(implRes))) {
-      const implQn = row["c.qualified_name"] || row["c.name"] || "";
-      const ifaceQn = row["i.qualified_name"] || row["i.name"] || "";
-      if (implQn && ifaceQn) {
-        ensureNode(implQn, implQn, "class");
-        ensureNode(ifaceQn, ifaceQn, "interface");
-        edges.push({ from: implQn, to: ifaceQn, type: "IMPLEMENTS" });
-        implementsRelations.push({
-          interfaceName: ifaceQn,
-          implementationName: implQn,
-        });
-      }
-    }
-
-    // 5. 按 graph.trace_depth = 3 (direction=both) 为关键符号补齐 callers / callees
-    const targetNames = new Set<string>();
-    for (const rb of routeBindings) {
-      if (rb.handlerName) targetNames.add(rb.handlerName);
-    }
-    for (const sym of opts.symbols.slice(0, 12)) {
-      if (sym.kind === "function" || sym.kind === "method") {
-        targetNames.add(sym.name);
-      }
-    }
-
-    const callersByTarget = new Map<string, string[]>();
-    const calleesByTarget = new Map<string, string[]>();
-
-    for (const fnName of [...targetNames].slice(0, 15)) {
-      const traceRes = await withTimeout(
-        client.callTool({
-          name: "trace_path",
-          arguments: {
-            project: projectName,
-            function_name: fnName,
-            direction: "both",
-            depth: 3,
-          },
-        }),
-        `trace_path(${fnName})`,
-      );
-      const { callers, callees } = parseTracePathOutput(extractToolText(traceRes));
-      callersByTarget.set(fnName, callers);
-      calleesByTarget.set(fnName, callees);
-
-      ensureNode(fnName, fnName);
-      for (const caller of callers) {
-        ensureNode(caller, caller);
-        edges.push({ from: caller, to: fnName, type: "CALLS" });
-      }
-      for (const callee of callees) {
-        ensureNode(callee, callee);
-        edges.push({ from: fnName, to: callee, type: "CALLS" });
-      }
-    }
-
-    const enrichedBindings = routeBindings.map((rb) => {
-      const key = rb.handlerName ?? rb.handlerQualifiedName ?? "";
-      return {
-        ...rb,
-        ...(key && callersByTarget.get(key)?.length
-          ? { callers: callersByTarget.get(key) }
-          : {}),
-        ...(key && calleesByTarget.get(key)?.length
-          ? { callees: calleesByTarget.get(key) }
-          : {}),
-      };
-    });
-
-    const contentHash = computeContentHash({
-      nodes: [...nodeMap.values()],
-      edges,
-    });
-    const callGraph = validateCallGraphIR({
-      nodes: [...nodeMap.values()],
-      edges,
-      provenance: {
-        artifactId: `cg-${contentHash.slice("sha256:".length, "sha256:".length + 12)}`,
-        sourcePath: safeRoot,
-        contentHash,
-        producer: "api-forge/cbm-graph-client",
-        producedAt: new Date().toISOString(),
-        pageOrLineRef: `project:${projectName}`,
-      },
-    });
 
     return {
-      callGraph,
-      routeBindings: enrichedBindings,
+      callGraph: buildCallGraphIr(safeRoot, projectName, graph),
+      routeBindings: enrichRouteBindings(routeBindings, callersByTarget, calleesByTarget),
       implementsRelations,
       degraded: null,
     };

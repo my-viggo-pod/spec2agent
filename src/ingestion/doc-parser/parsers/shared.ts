@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import { validateDocumentIR, type DocumentFormat, type DocumentIR } from "../../../ir/document-ir.js";
-import { extractMarkdownSections } from "../markdown-structurer.js";
+import { extractEndpointCandidates, extractMarkdownSections } from "../markdown-structurer.js";
 
 export async function sha256OfFile(filePath: string): Promise<string> {
   const buf = await fs.readFile(filePath);
@@ -9,7 +9,7 @@ export async function sha256OfFile(filePath: string): Promise<string> {
 }
 
 /**
- * 由 Markdown 文本构建合法 DocumentIR（非 PDF，无页级字段）
+ * 由 Markdown 文本构建合法 DocumentIR（非 PDF，无页级字段），默认同步提取端点候选以支持 --emit openapi
  */
 export function buildDocumentFromMarkdown(opts: {
   readonly inputPath: string;
@@ -20,9 +20,14 @@ export function buildDocumentFromMarkdown(opts: {
   readonly classification?: DocumentIR["classification"];
   readonly sourceUri?: string;
   readonly snapshotPath?: string;
+  readonly extractEndpoints?: boolean;
 }): DocumentIR {
   const docId = `doc-${opts.contentHash.slice("sha256:".length, "sha256:".length + 12)}`;
   const sections = extractMarkdownSections(opts.markdown, "ext");
+  const endpoints =
+    opts.extractEndpoints === false
+      ? []
+      : extractEndpointCandidates(opts.markdown, opts.inputPath);
   return validateDocumentIR({
     docId,
     sourceFormat: opts.format,
@@ -31,6 +36,7 @@ export function buildDocumentFromMarkdown(opts: {
       sections.length > 0
         ? sections
         : [{ id: "ext-1", title: "Document Root", level: 0, content: opts.markdown.trim() || "(empty)" }],
+    ...(endpoints.length > 0 ? { extractedEndpoints: endpoints } : {}),
     provenance: {
       artifactId: docId,
       sourcePath: opts.inputPath,

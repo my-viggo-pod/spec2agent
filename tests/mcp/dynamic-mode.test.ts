@@ -18,7 +18,7 @@ afterEach(async () => {
 
 describe("mcp/dynamic-mode (--tool-mode dynamic)", () => {
   it("searchSelfMcpTools filters by keyword and respects limit", () => {
-    expect(searchSelfMcpTools()).toHaveLength(11);
+    expect(searchSelfMcpTools()).toHaveLength(13);
     const kbTools = searchSelfMcpTools("kb");
     expect(kbTools.map((t) => t.name)).toEqual(
       expect.arrayContaining(["apiforge_kb_query", "apiforge_kb_sync", "apiforge_kb_recall_test"]),
