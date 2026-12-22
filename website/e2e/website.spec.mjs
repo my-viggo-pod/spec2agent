@@ -179,12 +179,8 @@ async function run() {
       assert.ok(enText && /[A-Za-z]/.test(enText), `Expected English H1, got: ${enText}`);
     });
 
-    await check("index.html Hero OS tabs and scenario tabs switch cleanly", async () => {
-      for (const os of ["macos", "windows", "linux"]) {
-        await page.click(`[data-hero-os="${os}"]`);
-        await page.waitForTimeout(100);
-        assert.ok((await page.locator(`[data-hero-os="${os}"]`).getAttribute("class")).includes("active"));
-      }
+    await check("index.html Hero terminal has single shell without OS switcher and scenario tabs switch cleanly", async () => {
+      assert.equal(await page.locator("[data-hero-os]").count(), 0, "OS switcher should be removed");
       for (const sc of ["cicd", "harness", "rag", "cli"]) {
         await page.click(`[data-hero-scene="${sc}"]`);
         await page.waitForTimeout(150);

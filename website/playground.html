@@ -194,13 +194,8 @@
               Explore all 18 spec2agent commands.
             </h1>
             <p data-i18n="pg.subtitle" class="mt-2.5 text-base leading-relaxed text-[var(--text-secondary)]">
-              Switch between Linux, macOS, and Windows terminals, toggle text / json / ndjson formats and flags, or read live GitHub documentation side by side.
+              Toggle text / json / ndjson formats and flags in the interactive terminal, or read live GitHub documentation side by side.
             </p>
-          </div>
-          <div class="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-1)] p-1">
-            <button type="button" data-pg-os="linux" aria-pressed="true" class="os-pill active rounded-md px-3 py-1 text-xs">Linux</button>
-            <button type="button" data-pg-os="macos" aria-pressed="false" class="os-pill rounded-md px-3 py-1 text-xs">macOS</button>
-            <button type="button" data-pg-os="windows" aria-pressed="false" class="os-pill rounded-md px-3 py-1 text-xs">Windows</button>
           </div>
         </div>
       </div>
@@ -225,13 +220,7 @@
               <div class="flex items-center gap-2"><span class="h-2 w-2 rounded-sm bg-[var(--chrome-green)]"></span><span class="font-mono-code text-[var(--text-primary)]">bash — ~/workspace/spec2agent</span></div>
               <span id="pgTermStatus" class="font-mono-code text-[10px]">READY</span>
             </div>
-            <div class="term-chrome-bar chrome-macos items-center justify-between border-b border-white/[0.07] bg-white/[0.035] px-4 py-2 text-[11px] text-[var(--text-secondary)]">
-              <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full bg-[var(--chrome-mac-red)]"></span><span class="h-2.5 w-2.5 rounded-full bg-[var(--chrome-mac-amber)]"></span><span class="h-2.5 w-2.5 rounded-full bg-[var(--chrome-mac-green)]"></span><span class="ml-2 font-mono-code text-[var(--text-primary)]">iTerm2 · -zsh</span></div>
-              <span class="font-mono-code text-[10px]">macOS</span>
-            </div>
-            <div class="term-chrome-bar chrome-windows items-center justify-between border-b border-white/[0.07] bg-white/[0.035] px-4 py-1.5 text-[11px] text-[var(--text-secondary)]">
-              <div class="flex items-center gap-2"><span class="rounded-t border border-b-0 border-white/[0.12] bg-[var(--surface-2)] px-2.5 py-0.5 font-mono-code text-[var(--ink-white)]">PowerShell 7.5</span></div>
-              <div class="flex items-center gap-3 font-mono-code text-xs text-[var(--text-muted)]"><span>─</span><span>□</span><span>✕</span></div>
+            <div class="flex items-center gap-3 font-mono-code text-xs text-[var(--text-muted)]"><span>─</span><span>□</span><span>✕</span></div>
             </div>
             <div id="pgXtermMount" class="min-h-0 flex-1 overflow-hidden"></div>
             <div class="linux-stderr-strip items-center justify-between border-t border-white/[0.06] bg-black/50 px-3.5 py-1.5 font-mono-code text-[10px] text-[var(--text-muted)]">

@@ -295,12 +295,7 @@
 
         <!-- Multi-OS Terminal Showcase -->
         <div class="mx-auto mt-16 max-w-5xl sm:mt-20">
-          <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div class="inline-flex items-center gap-1 rounded-xl border border-white/[0.1] bg-[var(--surface-1)] p-1">
-              <button type="button" data-hero-os="linux" aria-pressed="true" class="os-pill active rounded-lg px-4 py-1.5 text-[13px]">Linux</button>
-              <button type="button" data-hero-os="macos" aria-pressed="false" class="os-pill rounded-lg px-4 py-1.5 text-[13px]">macOS</button>
-              <button type="button" data-hero-os="windows" aria-pressed="false" class="os-pill rounded-lg px-4 py-1.5 text-[13px]">Windows</button>
-            </div>
+          <div class="mb-4 flex flex-wrap items-center justify-center gap-3">
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" data-hero-scene="cli" aria-pressed="true" data-i18n="scene.cli" class="scene-pill active rounded-lg px-4 py-1.5 text-[13px] font-medium">Local CLI</button>
               <button type="button" data-hero-scene="cicd" aria-pressed="false" data-i18n="scene.cicd" class="scene-pill rounded-lg px-4 py-1.5 text-[13px] font-medium">Lint &amp; Mock</button>
@@ -311,22 +306,16 @@
 
           <div class="term-frame">
             <div class="term-chrome-bar chrome-linux items-center justify-between border-b border-white/[0.07] bg-white/[0.03] px-4 py-2.5 text-xs text-[var(--text-secondary)]">
-              <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-sm bg-[var(--chrome-green)]"></span><span class="font-mono-code text-[var(--text-primary)]">Terminator · bash — ~/workspace/spec2agent</span></div>
+              <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-sm bg-[var(--chrome-green)]"></span><span class="font-mono-code text-[var(--text-primary)]">bash — ~/workspace/spec2agent</span></div>
               <span id="heroTermStatus" class="font-mono-code text-[11px]">READY · 2.5x</span>
             </div>
-            <div class="term-chrome-bar chrome-macos items-center justify-between border-b border-white/[0.08] bg-white/[0.035] px-4 py-2.5 text-xs text-[var(--text-secondary)]">
-              <div class="flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-[var(--chrome-mac-red)]"></span><span class="h-3 w-3 rounded-full bg-[var(--chrome-mac-amber)]"></span><span class="h-3 w-3 rounded-full bg-[var(--chrome-mac-green)]"></span><span class="ml-2 font-mono-code text-[var(--text-primary)]">iTerm2 · -zsh</span></div>
-              <span class="font-mono-code text-[11px]">2.5x</span>
-            </div>
-            <div class="term-chrome-bar chrome-windows items-center justify-between border-b border-white/[0.08] bg-white/[0.035] px-4 py-2 text-xs text-[var(--text-secondary)]">
-              <div class="flex items-center gap-2"><span class="rounded-t border border-b-0 border-white/[0.12] bg-[var(--surface-2)] px-3 py-0.5 font-mono-code text-[var(--ink-white)]">PowerShell 7.5</span></div>
-              <div class="flex items-center gap-3 font-mono-code text-xs text-[var(--text-muted)]"><span>─</span><span>□</span><span>✕</span></div>
+            <div class="flex items-center gap-3 font-mono-code text-xs text-[var(--text-muted)]"><span>─</span><span>□</span><span>✕</span></div>
             </div>
             <div id="heroXtermMount" class="h-[360px] w-full overflow-hidden"></div>
           </div>
 
           <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-[13px] text-[var(--text-muted)]">
-            <span data-i18n="hero.demoNote">Interactive terminal preview · Runs natively on Linux, macOS &amp; Windows</span>
+            <span data-i18n="hero.demoNote">Interactive terminal preview</span>
             <span class="font-mono-code">Node.js &gt;= 22.13 · SQLite FTS5 · OpenAPI 3.0.3 · MCP v2</span>
           </div>
         </div>
