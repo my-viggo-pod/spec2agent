@@ -126,15 +126,6 @@ export async function runPackagePipeline(
     });
   }
 
-  if (req.emitMcp || (req.clients && req.clients.length > 0)) {
-    mcpArtifactObj = buildMcpServerConfigArtifact({
-      slug,
-      apiSpec,
-      baseUrl,
-      tools,
-    });
-  }
-
   if (req.emitMcp && mcpGenerator === "openapi-mcp-generator") {
     const extOutDir = assertWithinWorkdir(safeOutDir, path.join(safeOutDir, "mcp-server-ts"));
     const extRes = await runOpenApiMcpGenerator({
@@ -150,7 +141,21 @@ export async function runPackagePipeline(
       outputDir: extRes.outputDir,
       serverName: extRes.serverName,
       generatedFiles: extRes.generatedFiles,
+      entrypointCommand: extRes.entrypointCommand,
     };
+  }
+
+  if (req.emitMcp || (req.clients && req.clients.length > 0)) {
+    mcpArtifactObj = buildMcpServerConfigArtifact({
+      slug,
+      apiSpec,
+      baseUrl,
+      tools,
+      mcpGenerator,
+      ...(externalMcpServer?.entrypointCommand
+        ? { externalServerEntry: externalMcpServer.entrypointCommand }
+        : {}),
+    });
   }
 
   if (req.emitMcp && mcpArtifactObj) {
@@ -201,7 +206,7 @@ export async function runPackagePipeline(
       : [];
 
   for (const cm of clientManifests) {
-    const cmText = `${JSON.stringify(cm.content, null, 2)}\n`;
+    const cmText = cm.serialized ?? `${JSON.stringify(cm.content, null, 2)}\n`;
     const cmPath = assertWithinWorkdir(safeOutDir, path.join(safeOutDir, cm.fileName));
     await fs.writeFile(cmPath, cmText, "utf8");
     artifacts.push({

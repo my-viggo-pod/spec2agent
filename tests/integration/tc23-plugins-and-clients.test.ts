@@ -21,13 +21,6 @@ import {
   PLUGINS_ENABLED_DEFAULT,
 } from "../../src/ingestion/doc-parser/plugins/plugin-loader.js";
 import {
-  CANONICAL_OUTPUT_ENGINES,
-  OUTPUT_ENGINE_COUNT,
-  OutputDriverRegistry,
-  OutputEngineFactory,
-  type VectorOutputDriver,
-} from "../../src/knowledge/exporter/output-plugins/engine-factory.js";
-import {
   DifyOutputPlugin,
   RagflowOutputPlugin,
   StaticSitePublishPlugin,
@@ -286,63 +279,7 @@ describe("TC-23 Optional Wave O3 / O06 — Input Plugins, Output Targets & Clien
     }
   });
 
-  it("3. C3 9-engine OutputEngineFactory, generation guard/cooldown, and Dify/RAGFlow/static-site plugins", async () => {
-    const factory = new OutputEngineFactory();
-    expect(OUTPUT_ENGINE_COUNT).toBe(9);
-    expect(factory.listEngines()).toEqual(CANONICAL_OUTPUT_ENGINES);
-
-    // generation guard + failure cooldown 验证
-    let clock = 1000;
-    let shouldFail = false;
-    const flakyDriver: VectorOutputDriver = {
-      engine: "qdrant",
-      storeId: "prod-1",
-      async write(req) {
-        if (shouldFail) throw new Error("qdrant unreachable");
-        return {
-          engine: "qdrant",
-          storeId: req.storeId,
-          generation: req.generation ?? 1,
-          recordCount: req.chunks.length,
-          writtenPath: path.join(req.outputDir, "mock.json"),
-        };
-      },
-    };
-    const registry = new OutputDriverRegistry(factory, {
-      failureThreshold: 2,
-      cooldownMs: 5_000,
-      nowMs: () => clock,
-    });
-    registry.registerDriver(flakyDriver, 2);
-
-    const writeReq = {
-      storeId: "prod-1",
-      workdir: tmpDir,
-      outputDir: tmpDir,
-      chunks: [],
-      embeddingResult: { modelId: null, dimensions: 0, embeddings: null, degraded: "bm25" as const },
-    };
-    // 过期 generation=1 被阻断
-    await expect(registry.executeWrite("qdrant", { ...writeReq, generation: 1 })).rejects.toThrow(
-      /stale write generation/i,
-    );
-    // 连续失败 2 次进入冷却期
-    shouldFail = true;
-    await expect(registry.executeWrite("qdrant", { ...writeReq, generation: 2 })).rejects.toThrow(
-      /qdrant unreachable/,
-    );
-    await expect(registry.executeWrite("qdrant", { ...writeReq, generation: 2 })).rejects.toThrow(
-      /qdrant unreachable/,
-    );
-    await expect(registry.executeWrite("qdrant", { ...writeReq, generation: 2 })).rejects.toMatchObject({
-      code: "KB_UNAVAILABLE",
-    });
-    // 冷却窗口过后恢复成功
-    clock += 6_000;
-    shouldFail = false;
-    const recovered = await registry.executeWrite("qdrant", { ...writeReq, generation: 3 });
-    expect(recovered.generation).toBe(3);
-
+  it("3. C3 Dify/RAGFlow/static-site output plugins and --use-plugins guard", async () => {
     // Dify / RAGFlow mock 服务端推送 + CLI --use-plugins 集成
     const received: Array<{ url: string; auth?: string; body: Record<string, unknown> }> = [];
     const srv = http.createServer((req, res) => {
@@ -367,7 +304,7 @@ describe("TC-23 Optional Wave O3 / O06 — Input Plugins, Output Targets & Clien
     const mdFile = path.join(tmpDir, "api-doc.md");
     await fs.writeFile(mdFile, "# Billing\n\n## Orders\nPOST /v1/orders creates an order.\n", "utf8");
 
-    // 未传 --use-plugins 拒绝 --target-engine
+    // 未传 --use-plugins 拒绝 --target-plugin
     const denied = await runCapture([
       "--workdir",
       tmpDir,
@@ -376,8 +313,8 @@ describe("TC-23 Optional Wave O3 / O06 — Input Plugins, Output Targets & Clien
       mdFile,
       "--output",
       path.join(tmpDir, "rag-denied"),
-      "--target-engine",
-      "qdrant",
+      "--target-plugin",
+      "static-site",
       "--json",
     ]);
     expect(denied.code).toBe(8);
@@ -396,8 +333,6 @@ describe("TC-23 Optional Wave O3 / O06 — Input Plugins, Output Targets & Clien
         "--output",
         path.join(tmpDir, "rag-dify"),
         "--use-plugins",
-        "--target-engine",
-        "qdrant",
         "--target-plugin",
         "dify",
         "--target-url",
@@ -409,7 +344,6 @@ describe("TC-23 Optional Wave O3 / O06 — Input Plugins, Output Targets & Clien
         "--json",
       ]);
       expect(difyCli.code).toBe(0);
-      expect(difyCli.json.data.targetEngineResult.engine).toBe("qdrant");
       expect(difyCli.json.data.targetPluginResult.pluginId).toBe("dify");
       expect(received[0]?.url).toBe("/v1/datasets/ds-001/document/create-by-text");
       expect(received[0]?.auth).toBe("Bearer tok-dify-secret");
@@ -514,7 +448,7 @@ describe("TC-23 Optional Wave O3 / O06 — Input Plugins, Output Targets & Clien
       "dify-tool-provider.json",
       "vscode-mcp.json",
       "cursor-mcp.json",
-      "codex-mcp.json",
+      "codex-mcp.toml",
       "claude-mcp.json",
       "github-mcp.json",
     ]) {
@@ -523,12 +457,14 @@ describe("TC-23 Optional Wave O3 / O06 — Input Plugins, Output Targets & Clien
     }
 
     const vscode = JSON.parse(await fs.readFile(path.join(outDir, "vscode-mcp.json"), "utf8")) as {
-      servers: Record<string, { type: string }>;
-      toolNames: string[];
+      servers: Record<string, { type: string; command: string }>;
     };
+    const codexToml = await fs.readFile(path.join(outDir, "codex-mcp.toml"), "utf8");
     const expectedNames = (res.json.data.tools as Array<{ name: string }>).map((t) => t.name);
     expect(vscode.servers["petstore-api"]?.type).toBe("stdio");
-    expect(vscode.toolNames).toEqual(expectedNames);
+    expect(vscode.servers["petstore-api"]?.command).not.toBe("spec2agent");
+    expect("toolNames" in vscode).toBe(false);
+    expect(codexToml).toContain("[mcp_servers.petstore-api]");
 
     // 3. Parity 校验应能检出漏掉的工具
     const brokenParity = verifySkillMcpParity({

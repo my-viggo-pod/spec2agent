@@ -1,7 +1,7 @@
 import path from "node:path";
 import type { NdjsonRecord } from "../../core/envelope.js";
 import { WireError } from "../../core/exit-codes.js";
-import { assertPluginsEnabled, validateStoreId } from "../../core/plugin-guard.js";
+import { assertPluginsEnabled } from "../../core/plugin-guard.js";
 import type {
   CommandContext,
   CommandDefinition,
@@ -12,11 +12,6 @@ import {
   type RagExportEmit,
   runExportRagPipeline,
 } from "../../knowledge/exporter/export-rag-pipeline.js";
-import {
-  CANONICAL_OUTPUT_ENGINES,
-  OutputDriverRegistry,
-  type VectorOutputEngine,
-} from "../../knowledge/exporter/output-plugins/engine-factory.js";
 import {
   DifyOutputPlugin,
   RagflowOutputPlugin,
@@ -46,8 +41,6 @@ interface ExportRagCliArgs {
   readonly materializeChroma: boolean;
   readonly strategy?: ChunkingConfig["strategy"];
   readonly usePlugins: boolean;
-  readonly targetEngine?: VectorOutputEngine;
-  readonly storeId: string;
   readonly targetPlugin?: "dify" | "ragflow" | "static-site";
   readonly targetUrl?: string;
   readonly targetToken?: string;
@@ -80,8 +73,6 @@ function parseExportRagArgs(argv: readonly string[]): ExportRagCliArgs {
         "--embedding-engine",
         "--chunker",
         "--strategy",
-        "--target-engine",
-        "--store-id",
         "--target-plugin",
         "--target-url",
         "--target-token",
@@ -95,7 +86,7 @@ function parseExportRagArgs(argv: readonly string[]): ExportRagCliArgs {
         "--use-plugins",
       ],
       aliases: { "-i": "--input", "-o": "--output" },
-      hint: "Usage: spec2agent export-rag --input <path> [--emit chroma|jsonl|both] [--output <dir>] [--domain <domain>] [--strategy <tier>] [--chunker adaptive|module] [--embedding-engine auto|noop|loopback|local-onnx] [--use-plugins --target-engine <engine>|--target-plugin dify|ragflow|static-site] [--parent-child] [--with-retrieval-hints] [--preview-chunks] [--materialize-chroma]",
+      hint: "Usage: spec2agent export-rag --input <path> [--emit chroma|jsonl|both] [--output <dir>] [--domain <domain>] [--strategy <tier>] [--chunker adaptive|module] [--embedding-engine auto|noop|loopback|local-onnx] [--use-plugins --target-plugin dify|ragflow|static-site] [--parent-child] [--with-retrieval-hints] [--preview-chunks] [--materialize-chroma]",
     },
     "export-rag",
   );
@@ -134,20 +125,10 @@ function parseExportRagArgs(argv: readonly string[]): ExportRagCliArgs {
         )
       : undefined;
   const usePlugins = f.bools.has("--use-plugins");
-  const rawTargetEngine = f.values.get("--target-engine");
   const rawTargetPlugin = f.values.get("--target-plugin");
-  if ((rawTargetEngine !== undefined || rawTargetPlugin !== undefined) && !usePlugins) {
-    assertPluginsEnabled(false, "export-rag --target-engine/--target-plugin");
+  if (rawTargetPlugin !== undefined && !usePlugins) {
+    assertPluginsEnabled(false, "export-rag --target-plugin");
   }
-  const targetEngine =
-    rawTargetEngine !== undefined
-      ? parseEnumFlag<VectorOutputEngine>(
-          rawTargetEngine,
-          "--target-engine",
-          CANONICAL_OUTPUT_ENGINES,
-          "sqlite",
-        )
-      : undefined;
   const targetPlugin =
     rawTargetPlugin !== undefined
       ? parseEnumFlag<"dify" | "ragflow" | "static-site">(
@@ -157,8 +138,6 @@ function parseExportRagArgs(argv: readonly string[]): ExportRagCliArgs {
           "static-site",
         )
       : undefined;
-  const rawStoreId = f.values.get("--store-id");
-  const storeId = validateStoreId(rawStoreId ?? "default");
   const targetUrl = f.values.get("--target-url");
   const targetToken =
     f.values.get("--target-token") ?? process.env.SPEC2AGENT_TARGET_TOKEN?.trim() ?? undefined;
@@ -187,8 +166,6 @@ function parseExportRagArgs(argv: readonly string[]): ExportRagCliArgs {
     materializeChroma: f.bools.has("--materialize-chroma"),
     ...(strategy !== undefined ? { strategy } : {}),
     usePlugins,
-    ...(targetEngine !== undefined ? { targetEngine } : {}),
-    storeId,
     ...(targetPlugin !== undefined ? { targetPlugin } : {}),
     ...(targetUrl !== undefined ? { targetUrl } : {}),
     ...(targetToken !== undefined ? { targetToken } : {}),
@@ -292,20 +269,6 @@ export const exportRagCommand: CommandDefinition<Record<string, unknown>> = {
 
     const payload = buildPayload(res);
     const writtenFiles = [...res.writtenFiles];
-
-    if (parsed.targetEngine) {
-      const driverReg = new OutputDriverRegistry();
-      const engineOut = await driverReg.executeWrite(parsed.targetEngine, {
-        storeId: parsed.storeId,
-        workdir,
-        outputDir: safeOutput,
-        chunks: res.chunks,
-        embeddingResult: res.embeddingResult,
-        usePlugins: parsed.usePlugins,
-      });
-      writtenFiles.push(engineOut.writtenPath);
-      payload.targetEngineResult = engineOut;
-    }
 
     if (parsed.targetPlugin === "static-site") {
       const siteOut = await new StaticSitePublishPlugin().publish({
