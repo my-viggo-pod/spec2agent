@@ -218,7 +218,7 @@ async function run() {
         return { hasCinema, count: anchors.length, bad };
       });
       assert.equal(audit.hasCinema, false, "3D cinema section should be removed");
-      assert.ok(audit.count >= 40, `Expected >= 40 links on index.html, got ${audit.count}`);
+      assert.ok(audit.count >= 30, `Expected >= 30 links on index.html, got ${audit.count}`);
       assert.deepEqual(audit.bad, [], `Broken/invalid links on index.html: ${audit.bad.join(", ")}`);
     });
 

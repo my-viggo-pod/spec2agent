@@ -1,7 +1,7 @@
-# spec2agent Public Static Website
+# Spec2Agent Website (React + Tailwind CSS)
 
-Zero-build static site ready for Vercel, Cloudflare Pages, Netlify, or GitHub Pages.
+Desktop-first multi-page Vite app (`index.html` + `playground.html`) built with React 19, TypeScript, and Tailwind CSS v3.
 
-- `index.html` — Commercial product landing page (EN default + ZH toggle, pure-playback 3D workflow cinema)
-- `playground.html` — Interactive 16-command multi-OS CLI playground (real bin/spec2agent captured outputs)
-- `favicon.svg` — Vector brand icon
+- `index.html` / `src/AppIndex.tsx` — Compiler Workbench landing page (4-stage pipeline, 6 capability modules, 13 MCP v2 tools & 6 Tier-1 client manifests, local-first architecture, FAQ)
+- `playground.html` / `src/AppPlayground.tsx` — Interactive CLI & MCP Workbench backed by real captured `bin/spec2agent` outputs
+- `src/data/site-data.ts` — Single source of truth for EN/ZH copy, pipeline stages, MCP tools, and clients
