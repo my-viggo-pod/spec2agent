@@ -19,7 +19,7 @@
   <meta property="og:site_name" content="spec2agent" />
   <meta property="og:url" content="https://my-viggo-pod.github.io/spec2agent/" />
   <meta property="og:title" content="spec2agent — The local compiler for API intelligence" />
-  <meta property="og:description" content="Turn OpenAPI specs, docs, and source code into a SQLite FTS5 knowledge base, offline interactive docs, mocks, and MCP v2 agent tools — zero cloud, zero Docker." />
+  <meta property="og:description" content="Turn OpenAPI specs, docs, and source code into a SQLite FTS5 knowledge base, offline interactive docs, mocks, and MCP v2 agent tools — zero cloud, zero Docker" />
   <meta property="og:image" content="https://my-viggo-pod.github.io/spec2agent/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -347,7 +347,7 @@
         <div class="mb-8 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div class="max-w-3xl">
             <h2 id="inputs-heading" data-i18n="inputs.title" class="display-h2 text-[var(--ink-white)]">
-              Supported input formats, in one list.
+              Supported input formats, in one list
             </h2>
           </div>
           <a href="./playground.html?cmd=parse" class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[var(--surface-1)] px-3.5 py-2 font-mono-code text-xs text-[var(--ink-soft)] transition hover:border-[var(--accent-purple)] hover:text-white">
@@ -447,12 +447,72 @@
       </div>
     </section>
 
+
+    <!-- SCREEN 3: Canonical IR Output Types Showcase (Full-Screen, Hydrated from Real Repo Captures) -->
+    <section id="outputs-section" aria-labelledby="outputs-heading" class="flex min-h-[calc(100vh-3.5rem)] items-center border-b border-white/[0.07] bg-[var(--bg-canvas)]">
+      <div class="page-wrap px-6 py-14 sm:px-10 sm:py-16">
+        <div class="mb-8 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+          <h2 id="outputs-heading" data-i18n="outputs.title" class="display-h2 text-[var(--ink-white)]">
+            Canonical IR outputs from real CLI runs
+          </h2>
+          <a href="./playground.html?cmd=parse&amp;format=json" class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[var(--surface-1)] px-3.5 py-2 font-mono-code text-xs text-[var(--ink-soft)] transition hover:border-[var(--accent-purple)] hover:text-white">
+            <span data-i18n="outputs.cta">Inspect full JSON in Playground</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div role="tablist" aria-label="IR output types" class="flex flex-col gap-3 lg:col-span-4">
+            <button type="button" role="tab" aria-selected="true" data-ir-tab="apispec" class="rounded-xl border border-[var(--accent-purple)] bg-[var(--accent-purple)]/10 p-4 text-left transition hover:border-[var(--accent-purple)]/70">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono-code text-[15px] font-semibold text-white">ApiSpecIR</span>
+                <span class="font-mono-code text-xs text-[var(--accent-tint)]">parse</span>
+              </div>
+              <p data-i18n="outputs.t1.desc" class="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">Normalized OpenAPI 3.0.3 paths, schemas, and embedded provenance</p>
+            </button>
+
+            <button type="button" role="tab" aria-selected="false" data-ir-tab="document" class="rounded-xl border border-white/[0.08] bg-[var(--surface-1)]/60 p-4 text-left transition hover:border-white/[0.2]">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono-code text-[15px] font-semibold text-white">DocumentIR</span>
+                <span class="font-mono-code text-xs text-[var(--accent-tint)]">parse</span>
+              </div>
+              <p data-i18n="outputs.t2.desc" class="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">Structured sections, extracted endpoints, and page/line references</p>
+            </button>
+
+            <button type="button" role="tab" aria-selected="false" data-ir-tab="callgraph" class="rounded-xl border border-white/[0.08] bg-[var(--surface-1)]/60 p-4 text-left transition hover:border-white/[0.2]">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono-code text-[15px] font-semibold text-white">CallGraphIR</span>
+                <span class="font-mono-code text-xs text-[var(--accent-tint)]">read-code</span>
+              </div>
+              <p data-i18n="outputs.t3.desc" class="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">Function/route AST nodes, HANDLES/CALLS edges, and source locations</p>
+            </button>
+
+            <button type="button" role="tab" aria-selected="false" data-ir-tab="metadata" class="rounded-xl border border-white/[0.08] bg-[var(--surface-1)]/60 p-4 text-left transition hover:border-white/[0.2]">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono-code text-[15px] font-semibold text-white">Metadata</span>
+                <span class="font-mono-code text-xs text-[var(--accent-tint)]">parse · export-rag</span>
+              </div>
+              <p data-i18n="outputs.t4.desc" class="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">SHA-256 content hashes, producer IDs, timestamps, and chunk diagnostics</p>
+            </button>
+          </div>
+
+          <div class="flex flex-col overflow-hidden rounded-2xl border border-white/[0.2] bg-[#08080c] lg:col-span-8">
+            <div class="flex items-center justify-between gap-3 border-b border-white/[0.12] bg-white/[0.03] px-4 py-2.5 text-xs">
+              <span id="irOutputSource" class="truncate font-mono-code text-[var(--text-secondary)]">captured-cli-outputs.json · parse.data.apiSpec</span>
+              <button id="copyIrJsonBtn" type="button" data-i18n="common.copy" class="shrink-0 rounded-md border border-white/[0.12] bg-black/70 px-2.5 py-1 font-mono-code text-xs text-[var(--ink-soft)] transition hover:border-white/[0.28] hover:text-white">Copy</button>
+            </div>
+            <pre class="h-[420px] overflow-auto p-5 font-mono-code text-[12.5px] leading-relaxed text-[#d9dcff]"><code id="irOutputCode"></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- SCREEN 3: Compact 1-Screen Core Capabilities Grid (3x2) -->
     <section id="capabilities-section" aria-labelledby="caps-heading" class="flex min-h-[calc(100vh-3.5rem)] items-center border-b border-white/[0.07] bg-[var(--bg-void)]">
       <div class="page-wrap px-6 py-12 sm:px-10 sm:py-14">
         <div class="mb-8">
           <h2 id="caps-heading" data-i18n="caps.title" class="display-h2 text-[var(--ink-white)]">
-            Everything spec2agent can do, in one local toolchain.
+            Everything spec2agent can do, in one local toolchain
           </h2>
         </div>
 
@@ -461,7 +521,7 @@
             <div>
               <h3 data-i18n="caps.c3.title" class="bento-title-sm text-[var(--ink-white)]">Local Knowledge Base &amp; RAG</h3>
               <p data-i18n="caps.c3.desc" class="bento-body-sm mt-2.5 text-[#b8bbc7]">
-                Index specs into domain-isolated SQLite + FTS5 knowledge bases with hybrid search, mandatory citations, incremental sync, ChromaDB/JSONL export, and a Dify API.
+                Index specs into domain-isolated SQLite + FTS5 knowledge bases with hybrid search, mandatory citations, incremental sync, ChromaDB/JSONL export, and a Dify API
               </p>
             </div>
             <div class="mt-5 flex flex-wrap items-center gap-1.5 border-t border-white/[0.08] pt-4 font-mono-code text-xs">
@@ -477,7 +537,7 @@
             <div>
               <h3 data-i18n="caps.c1.title" class="bento-title-sm text-[var(--ink-white)]">Multi-Format Document Parsing</h3>
               <p data-i18n="caps.c1.desc" class="bento-body-sm mt-2.5 text-[var(--text-secondary)]">
-                Parse OpenAPI, Swagger, PDF, Office (Word, Excel, PPT), Markdown, HTML, ZIP archives, and remote URLs into clean Markdown and structured Document IR.
+                Parse OpenAPI, Swagger, PDF, Office (Word, Excel, PPT), Markdown, HTML, ZIP archives, and remote URLs into clean Markdown and structured Document IR
               </p>
             </div>
             <div class="mt-5 flex flex-wrap items-center gap-1.5 border-t border-white/[0.07] pt-4 font-mono-code text-xs">
@@ -489,7 +549,7 @@
             <div>
               <h3 data-i18n="caps.c2.title" class="bento-title-sm text-[var(--ink-white)]">Codebase API Extraction</h3>
               <p data-i18n="caps.c2.desc" class="bento-body-sm mt-2.5 text-[var(--text-secondary)]">
-                Scan TypeScript, JavaScript, Python, and Go repositories with AST and call-graph fusion to extract routes, schemas, and mindmaps—even when docs are missing.
+                Scan TypeScript, JavaScript, Python, and Go repositories with AST and call-graph fusion to extract routes, schemas, and mindmaps—even when docs are missing
               </p>
             </div>
             <div class="mt-5 flex flex-wrap items-center gap-1.5 border-t border-white/[0.07] pt-4 font-mono-code text-xs">
@@ -501,7 +561,7 @@
             <div>
               <h3 data-i18n="caps.c4.title" class="bento-title-sm text-[var(--ink-white)]">Agent Skills &amp; MCP Server</h3>
               <p data-i18n="caps.c4.desc" class="bento-body-sm mt-2.5 text-[#b8bbc7]">
-                Compile OpenAPI specs into SKILL.md, mcp-server.json, and client configs for Claude Code, VS Code, Cursor, Codex, Dify, and GitHub—or run Spec2Agent&apos;s built-in 13-tool MCP server.
+                Compile OpenAPI specs into SKILL.md, mcp-server.json, and client configs for Claude Code, VS Code, Cursor, Codex, Dify, and GitHub—or run Spec2Agent&apos;s built-in 13-tool MCP server
               </p>
             </div>
             <div class="mt-5 flex flex-wrap items-center gap-1.5 border-t border-white/[0.08] pt-4 font-mono-code text-xs">
@@ -515,7 +575,7 @@
             <div>
               <h3 data-i18n="caps.c5.title" class="bento-title-sm text-[var(--ink-white)]">Zero-CDN Offline Interactive Docs</h3>
               <p data-i18n="caps.c5.desc" class="bento-body-sm mt-2.5 text-[#b8bbc7]">
-                Build a single self-contained preview.html with Scalar UI, interactive SVG call trees, and doc-vs-code drift views—ready to open locally or share offline.
+                Build a single self-contained preview.html with Scalar UI, interactive SVG call trees, and doc-vs-code drift views—ready to open locally or share offline
               </p>
             </div>
             <div class="mt-5 flex flex-wrap items-center gap-1.5 border-t border-white/[0.08] pt-4 font-mono-code text-xs">
@@ -527,7 +587,7 @@
             <div>
               <h3 data-i18n="caps.c6.title" class="bento-title-sm text-[var(--ink-white)]">API Lint, Mocks &amp; Evaluation</h3>
               <p data-i18n="caps.c6.desc" class="bento-body-sm mt-2.5 text-[var(--text-secondary)]">
-                Validate OpenAPI specs offline, generate realistic 200/4xx/5xx mock servers, scaffold pytest contract suites, and benchmark knowledge base recall quality.
+                Validate OpenAPI specs offline, generate realistic 200/4xx/5xx mock servers, scaffold pytest contract suites, and benchmark knowledge base recall quality
               </p>
             </div>
             <div class="mt-5 flex flex-wrap items-center gap-1.5 border-t border-white/[0.07] pt-4 font-mono-code text-xs">
@@ -547,10 +607,10 @@
         <div class="mb-14 flex flex-col justify-between gap-6 sm:mb-16 lg:flex-row lg:items-end">
           <div class="max-w-3xl">
             <h2 id="deploy-heading" data-i18n="deploy.title" class="display-h2 text-[var(--ink-white)]">
-              Local-first by construction.
+              Local-first by construction
             </h2>
             <p data-i18n="deploy.subtitle" class="mt-5 text-base leading-relaxed text-[#b5b8c4] sm:text-lg">
-              From an engineer's laptop to air-gapped networks, Spec2Agent keeps source code, specs, and SQLite indexes strictly inside your boundary.
+              From an engineer's laptop to air-gapped networks, Spec2Agent keeps source code, specs, and SQLite indexes strictly inside your boundary
             </p>
           </div>
           <div class="flex flex-wrap gap-2 font-mono-code text-xs text-[var(--text-secondary)]">
@@ -567,28 +627,28 @@
           <div class="bento-card-lg p-8 sm:p-10 lg:col-span-7">
             <h3 data-i18n="trust.t1" class="bento-title-lg text-[var(--ink-white)]">100% Local Data Residency</h3>
             <p data-i18n="trust.d1" class="bento-body-lg mt-3.5 text-[#b8bbc7]">
-              Built on Node 22 native SQLite + FTS5. Source code, documents, and indexes never leave your machine unless you explicitly configure a remote endpoint.
+              Built on Node 22 native SQLite + FTS5. Source code, documents, and indexes never leave your machine unless you explicitly configure a remote endpoint
             </p>
           </div>
 
           <div class="bento-card-sm p-7 sm:p-9 lg:col-span-5">
             <h3 data-i18n="trust.t2" class="bento-title-sm text-[var(--ink-white)]">Sandboxed &amp; Private by Default</h3>
             <p data-i18n="trust.d2" class="bento-body-sm mt-3.5 text-[var(--text-secondary)]">
-              File operations stay within your workspace directory; local HTTP/SSE servers bind to 127.0.0.1 with Bearer auth; external plugins stay off unless opted in.
+              File operations stay within your workspace directory; local HTTP/SSE servers bind to 127.0.0.1 with Bearer auth; external plugins stay off unless opted in
             </p>
           </div>
 
           <div class="bento-card-sm p-7 sm:p-9 lg:col-span-5">
             <h3 data-i18n="trust.t3" class="bento-title-sm text-[var(--ink-white)]">Scriptable &amp; Automation-Ready</h3>
             <p data-i18n="trust.d3" class="bento-body-sm mt-3.5 text-[var(--text-secondary)]">
-              Every command outputs clean human text, structured JSON, or streaming NDJSON with dry-run previews—easy to compose into shell scripts, IDEs, and CI workflows.
+              Every command outputs clean human text, structured JSON, or streaming NDJSON with dry-run previews—easy to compose into shell scripts, IDEs, and CI workflows
             </p>
           </div>
 
           <div class="bento-card-lg p-8 sm:p-10 lg:col-span-7">
             <h3 data-i18n="trust.t4" class="bento-title-lg text-[var(--ink-white)]">Open Standards First</h3>
             <p data-i18n="trust.d4" class="bento-body-lg mt-3.5 text-[#b8bbc7]">
-              Zero proprietary lock-in: every output uses open formats including OpenAPI 3.0.3, JSON Schema, MCP v2 manifests, Markdown, and portable pytest suites.
+              Zero proprietary lock-in: every output uses open formats including OpenAPI 3.0.3, JSON Schema, MCP v2 manifests, Markdown, and portable pytest suites
             </p>
           </div>
         </div>
@@ -600,7 +660,7 @@
       <div class="page-wrap px-6 py-20 sm:px-10 sm:py-24">
         <div class="mx-auto max-w-4xl">
           <div class="mb-10 text-center sm:mb-12">
-            <h2 id="faq-heading" data-i18n="faq.title" class="display-h2 text-[var(--ink-white)]">Developer FAQ.</h2>
+            <h2 id="faq-heading" data-i18n="faq.title" class="display-h2 text-[var(--ink-white)]">Developer FAQ</h2>
           </div>
 
           <div class="divide-y divide-white/[0.09] border-y border-white/[0.09]">

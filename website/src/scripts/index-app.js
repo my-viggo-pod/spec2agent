@@ -1,5 +1,6 @@
 import "../styles/compiled.css";
 import HERO_OUTPUTS from "../data/hero-outputs.json";
+import CAPTURED_OUTPUTS from "../data/captured-cli-outputs.json";
 import { initI18n, getLang, showToast } from "./i18n.js";
 import { createTerminalController, ANSI } from "./terminal.js";
 
@@ -42,7 +43,7 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     harness: {
       cmd: "spec2agent mcp " + (HERO_OUTPUTS.mcp?.args || "--transport stdio --tool-mode individual --dry-run"),
-      stages: ["mcp_v2", "register_11_tools"],
+      stages: ["mcp_v2", "register_13_tools"],
       lines: (HERO_OUTPUTS.mcp?.textLines || []).map((l) => ANSI.purple + l + ANSI.reset),
       exitCode: HERO_OUTPUTS.mcp?.exitCode ?? 0
     },
@@ -91,6 +92,101 @@ document.addEventListener("DOMContentLoaded", () => {
   if (heroTerm) {
     heroTerm.setOs("linux");
     runHeroScene("cli");
+  }
+
+
+  // Real captured IR outputs showcase (sourced directly from captured-cli-outputs.json)
+  const irCodeEl = document.getElementById("irOutputCode");
+  const irSourceEl = document.getElementById("irOutputSource");
+  const irCopyBtn = document.getElementById("copyIrJsonBtn");
+  const irTabs = document.querySelectorAll("[data-ir-tab]");
+  if (irCodeEl && irSourceEl && irTabs.length > 0) {
+    const parseData = JSON.parse(CAPTURED_OUTPUTS.parse.jsonText).data;
+    const readCodeData = JSON.parse(CAPTURED_OUTPUTS["read-code"].jsonText).data;
+    const ragData = JSON.parse(CAPTURED_OUTPUTS["export-rag"].jsonText).data;
+
+    const IR_VIEWS = {
+      apispec: {
+        source: "captured-cli-outputs.json · parse.data.apiSpec",
+        payload: {
+          openapi: parseData.apiSpec.openapi,
+          info: {
+            title: parseData.apiSpec.info.title,
+            version: parseData.apiSpec.info.version,
+            "x-provenance": parseData.apiSpec.info["x-provenance"]
+          },
+          servers: parseData.apiSpec.servers,
+          paths: {
+            "/v2/payments": parseData.apiSpec.paths["/v2/payments"]
+          }
+        }
+      },
+      document: {
+        source: "captured-cli-outputs.json · parse.data.document",
+        payload: {
+          docId: parseData.document.docId,
+          sourceFormat: parseData.document.sourceFormat,
+          classification: parseData.document.classification,
+          sections: parseData.document.sections.slice(0, 1).map((s) => ({
+            id: s.id,
+            title: s.title,
+            level: s.level,
+            pageOrLineRef: s.pageOrLineRef
+          })),
+          extractedEndpoints: parseData.document.extractedEndpoints,
+          provenance: parseData.document.provenance
+        }
+      },
+      callgraph: {
+        source: "captured-cli-outputs.json · read-code.data.callGraph",
+        payload: {
+          totalNodes: readCodeData.callGraph.nodes.length,
+          totalEdges: readCodeData.callGraph.edges.length,
+          nodes: readCodeData.callGraph.nodes.slice(0, 3),
+          edges: readCodeData.callGraph.edges.slice(0, 3),
+          provenance: readCodeData.callGraph.provenance
+        }
+      },
+      metadata: {
+        source: "captured-cli-outputs.json · parse.provenance + export-rag.diagnostics",
+        payload: {
+          provenance: parseData.document.provenance,
+          exportRagDiagnostics: ragData.diagnostics,
+          degraded: ragData.degraded
+        }
+      }
+    };
+
+    let currentJson = "";
+    function selectIrTab(key) {
+      const view = IR_VIEWS[key] || IR_VIEWS.apispec;
+      currentJson = JSON.stringify(view.payload, null, 2);
+      irCodeEl.textContent = currentJson;
+      irSourceEl.textContent = view.source;
+      irTabs.forEach((btn) => {
+        const active = btn.getAttribute("data-ir-tab") === key;
+        btn.setAttribute("aria-selected", String(active));
+        btn.classList.toggle("border-[var(--accent-purple)]", active);
+        btn.classList.toggle("bg-[var(--accent-purple)]/10", active);
+        btn.classList.toggle("border-white/[0.08]", !active);
+        btn.classList.toggle("bg-[var(--surface-1)]/60", !active);
+      });
+    }
+
+    irTabs.forEach((btn) => {
+      btn.addEventListener("click", () => selectIrTab(btn.getAttribute("data-ir-tab")));
+    });
+
+    if (irCopyBtn) {
+      irCopyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(currentJson);
+        } catch {}
+        showToast(getLang() === "zh" ? "已复制真实 JSON 产物" : "Captured JSON copied");
+      });
+    }
+
+    selectIrTab("apispec");
   }
 
 });
