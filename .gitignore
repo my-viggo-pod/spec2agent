@@ -1,0 +1,38 @@
+# Node / TypeScript
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+*.tgz
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Go / Rust
+bin/*
+!bin/spec2agent
+target/
+*.exe
+*.out
+
+# Local runtime & data
+.tools/
+.env
+.env.*
+!.env.example
+.spec2agent/
+tmp/
+*.log
+*.sqlite
+*.db
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

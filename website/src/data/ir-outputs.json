@@ -1,0 +1,224 @@
+{
+  "apispec": {
+    "source": "captured-cli-outputs.json · parse.data.apiSpec",
+    "payload": {
+      "openapi": "3.0.3",
+      "info": {
+        "title": "Payments API",
+        "version": "2.1.0",
+        "x-provenance": {
+          "artifactId": "doc-59e3a9845d49",
+          "sourcePath": "./payments-openapi.yaml",
+          "contentHash": "sha256:59e3a9845d49bd00a2115b94cd22fa862f44e0aa2433a4ecba2bc88e9dee4e6c",
+          "producer": "spec2agent/native-config",
+          "producedAt": "2026-12-22T20:44:14.351Z",
+          "pageOrLineRef": "L1-L123"
+        }
+      },
+      "servers": [
+        {
+          "url": "https://api.example.com/v2"
+        }
+      ],
+      "paths": {
+        "/v2/payments": {
+          "post": {
+            "operationId": "createPayment",
+            "summary": "Create a payment intent",
+            "tags": [
+              "payments"
+            ],
+            "parameters": [
+              {
+                "name": "Idempotency-Key",
+                "in": "header",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "UUID v4 idempotency key preventing duplicate charges (TTL 24h)."
+              }
+            ],
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "required": [
+                      "amount",
+                      "currency"
+                    ],
+                    "properties": {
+                      "amount": {
+                        "type": "integer",
+                        "example": 4999
+                      },
+                      "currency": {
+                        "type": "string",
+                        "example": "USD"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "responses": {
+              "200": {
+                "description": "Payment intent created",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "example": "pay_01JXYZ"
+                        },
+                        "status": {
+                          "type": "string",
+                          "example": "succeeded"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "422": {
+                "description": "Validation error"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "document": {
+    "source": "captured-cli-outputs.json · parse.data.document",
+    "payload": {
+      "docId": "doc-59e3a9845d49",
+      "sourceFormat": "openapi",
+      "classification": "structured",
+      "sections": [
+        {
+          "id": "openapi-1",
+          "title": "/v2/payments",
+          "level": 2,
+          "pageOrLineRef": "paths./v2/payments"
+        }
+      ],
+      "extractedEndpoints": [
+        {
+          "method": "POST",
+          "path": "/v2/payments",
+          "summary": "Create a payment intent",
+          "sourceRef": "paths./v2/payments.post"
+        },
+        {
+          "method": "POST",
+          "path": "/v2/refunds",
+          "summary": "Issue a refund for a settled payment",
+          "sourceRef": "paths./v2/refunds.post"
+        },
+        {
+          "method": "GET",
+          "path": "/v2/payments/{paymentId}",
+          "summary": "Retrieve payment status by ID",
+          "sourceRef": "paths./v2/payments/{paymentId}.get"
+        }
+      ],
+      "provenance": {
+        "artifactId": "doc-59e3a9845d49",
+        "sourcePath": "./payments-openapi.yaml",
+        "contentHash": "sha256:59e3a9845d49bd00a2115b94cd22fa862f44e0aa2433a4ecba2bc88e9dee4e6c",
+        "producer": "spec2agent/native-config",
+        "producedAt": "2026-12-22T20:44:14.351Z",
+        "pageOrLineRef": "L1-L123"
+      }
+    }
+  },
+  "callgraph": {
+    "source": "captured-cli-outputs.json · read-code.data.callGraph",
+    "payload": {
+      "totalNodes": 24,
+      "totalEdges": 13,
+      "nodes": [
+        {
+          "id": "payments.ts.createPayment",
+          "qualifiedName": "payments.ts.createPayment",
+          "kind": "function",
+          "file": "payments.ts",
+          "line": 13,
+          "signature": "createPayment(req: import(\"./payments\").PaymentRequest): Promise<{ id: string; status: string; }>"
+        },
+        {
+          "id": "payments.ts.createRefund",
+          "qualifiedName": "payments.ts.createRefund",
+          "kind": "function",
+          "file": "payments.ts",
+          "line": 18,
+          "signature": "createRefund(req: import(\"./payments\").RefundRequest): Promise<{ refundId: string; status: string; }>"
+        },
+        {
+          "id": "payments.ts.getPayment",
+          "qualifiedName": "payments.ts.getPayment",
+          "kind": "function",
+          "file": "payments.ts",
+          "line": 26,
+          "signature": "getPayment(paymentId: string): Promise<{ id: string; status: string; }>"
+        }
+      ],
+      "edges": [
+        {
+          "from": "route:payments.ts",
+          "to": "__route__POST__/v2/payments",
+          "type": "HANDLES"
+        },
+        {
+          "from": "route:payments.ts",
+          "to": "__route__POST__/v2/refunds",
+          "type": "HANDLES"
+        },
+        {
+          "from": "route:payments.ts",
+          "to": "__route__GET__/v2/payments/{}",
+          "type": "HANDLES"
+        }
+      ],
+      "provenance": {
+        "artifactId": "cg-4cd71754517e",
+        "sourcePath": ".",
+        "contentHash": "sha256:4cd71754517e66efd3b51536744f84665c446191968908703951c7580d042c5e",
+        "producer": "spec2agent/cbm-graph-client",
+        "producedAt": "2026-12-22T20:44:20.609Z",
+        "pageOrLineRef": "project:spec2agent-fixture-work"
+      }
+    }
+  },
+  "metadata": {
+    "source": "captured-cli-outputs.json · parse.provenance + export-rag.diagnostics",
+    "payload": {
+      "provenance": {
+        "artifactId": "doc-59e3a9845d49",
+        "sourcePath": "./payments-openapi.yaml",
+        "contentHash": "sha256:59e3a9845d49bd00a2115b94cd22fa862f44e0aa2433a4ecba2bc88e9dee4e6c",
+        "producer": "spec2agent/native-config",
+        "producedAt": "2026-12-22T20:44:14.351Z",
+        "pageOrLineRef": "L1-L123"
+      },
+      "exportRagDiagnostics": {
+        "selectedTier": "endpoint",
+        "tierChain": [
+          "endpoint",
+          "model"
+        ],
+        "rejected": [],
+        "truncated": false,
+        "totalChars": 2048,
+        "totalChunks": 3
+      },
+      "degraded": "bm25"
+    }
+  }
+}

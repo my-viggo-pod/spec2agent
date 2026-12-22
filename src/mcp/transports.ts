@@ -1,0 +1,256 @@
+import http, { type ServerResponse } from "node:http";
+import { toNodeHandler } from "@modelcontextprotocol/node";
+import { createMcpHandler } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { SSEServerTransport } from "@modelcontextprotocol/server-legacy/sse";
+import { WireError, redactSecrets } from "../core/exit-codes.js";
+import {
+  DEFAULT_HTTP_RATE_LIMIT_PER_MINUTE,
+  HttpBodyError,
+  createIpRateLimiter,
+  formatHostForUrl,
+  isAllowedLoopbackHeader,
+  readJsonBody,
+  verifyBearerToken,
+} from "../core/http-server-guard.js";
+import { isLoopbackHost } from "../core/network-guard.js";
+import { createSelfMcpServer, type SelfMcpServerOptions } from "./self-mcp-server.js";
+
+export type SelfMcpTransportMode = "stdio" | "http" | "sse";
+
+export const DEFAULT_MCP_HOST = "127.0.0.1";
+export const DEFAULT_MCP_PORT = 3800;
+const MAX_SSE_SESSIONS = 64;
+const MAX_MCP_BODY_BYTES = 2 * 1024 * 1024;
+
+export { verifyBearerToken };
+
+function sendUnauthorized(res: ServerResponse): void {
+  res.writeHead(401, {
+    "Content-Type": "application/json; charset=utf-8",
+    "WWW-Authenticate": 'Bearer realm="spec2agent-mcp"',
+  });
+  res.end(
+    JSON.stringify({
+      ok: false,
+      error: {
+        code: "AUTH_REQUIRED",
+        message: "Missing or invalid Bearer token",
+        exit_code: 8,
+      },
+    }),
+  );
+}
+
+
+
+export interface RunningMcpHttpServer {
+  readonly transport: "http" | "sse";
+  readonly host: string;
+  readonly port: number;
+  readonly url: string;
+  close(): Promise<void>;
+}
+
+/**
+ * 启动默认 stdio MCP Server（SDK v2 serveStdio 双栈 2026-07-28 + 2025，零端口监听、零 Redis）
+ */
+export async function startSelfMcpStdioServer(
+  options: SelfMcpServerOptions,
+): Promise<{ readonly closed: Promise<void>; close(): Promise<void> }> {
+  const handle = await serveStdio(() => createSelfMcpServer(options));
+  let resolveClosed!: () => void;
+  const closed = new Promise<void>((resolve) => {
+    resolveClosed = resolve;
+  });
+  const onStdinClose = () => resolveClosed();
+  process.stdin.once("end", onStdinClose);
+  process.stdin.once("close", onStdinClose);
+
+  return {
+    closed,
+    close: async () => {
+      process.stdin.removeListener("end", onStdinClose);
+      process.stdin.removeListener("close", onStdinClose);
+      await handle.close().catch(() => {});
+      resolveClosed();
+    },
+  };
+}
+
+/**
+ * 启动受 Bearer Token 保护的本地 HTTP (SDK v2 createMcpHandler 双栈 /mcp) 或兼容 SSE (/sse + /messages) MCP Server
+ * 默认仅绑定 127.0.0.1，缺失令牌时抛出 AUTH_REQUIRED（退出码 8），全内存管理零 Redis
+ */
+export async function startSelfMcpHttpServer(
+  options: SelfMcpServerOptions & {
+    readonly transport: "http" | "sse";
+    readonly host?: string;
+    readonly port?: number;
+    readonly authToken?: string;
+    readonly rateLimitPerMinute?: number;
+  },
+): Promise<RunningMcpHttpServer> {
+  const authToken = options.authToken?.trim();
+  if (!authToken) {
+    throw new WireError(
+      "AUTH_REQUIRED",
+      `MCP '${options.transport}' transport requires a Bearer token via --auth-token or SPEC2AGENT_MCP_TOKEN`,
+      {
+        hint: "Pass --auth-token <secret> or set SPEC2AGENT_MCP_TOKEN, or use default --transport stdio",
+      },
+    );
+  }
+
+  const host = options.host ?? DEFAULT_MCP_HOST;
+  const port = options.port ?? DEFAULT_MCP_PORT;
+  if (!Number.isInteger(port) || port < 0 || port > 65535) {
+    throw new WireError("INVALID_ARGUMENT", `Invalid --port '${port}'`);
+  }
+
+  const mcpNodeHandler =
+    options.transport === "http"
+      ? toNodeHandler(createMcpHandler(() => createSelfMcpServer(options)))
+      : undefined;
+
+  const sseSessions = new Map<string, { transport: SSEServerTransport; close: () => Promise<void> }>();
+  const urlHost = formatHostForUrl(host);
+  const enforceLoopbackHeaders = isLoopbackHost(host);
+  const rateLimiter = createIpRateLimiter(
+    options.rateLimitPerMinute ?? DEFAULT_HTTP_RATE_LIMIT_PER_MINUTE,
+  );
+
+  const server = http.createServer(async (req, res) => {
+    try {
+      if (enforceLoopbackHeaders) {
+        if (!isAllowedLoopbackHeader(req.headers.host)) {
+          res.writeHead(403, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify({ ok: false, error: { code: "PERMISSION_DENIED", message: "Forbidden Host header" } }));
+          return;
+        }
+        if (req.headers.origin && !isAllowedLoopbackHeader(req.headers.origin)) {
+          res.writeHead(403, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify({ ok: false, error: { code: "PERMISSION_DENIED", message: "Forbidden Origin header" } }));
+          return;
+        }
+      }
+
+      const clientKey = req.socket.remoteAddress ?? "unknown";
+      if (!rateLimiter.allow(clientKey)) {
+        res.writeHead(429, {
+          "Content-Type": "application/json; charset=utf-8",
+          "Retry-After": "60",
+        });
+        res.end(JSON.stringify({ ok: false, error: { code: "RATE_LIMITED", message: "Too many requests" } }));
+        return;
+      }
+
+      if (!verifyBearerToken(req.headers.authorization, authToken)) {
+        sendUnauthorized(res);
+        return;
+      }
+
+      let parsedUrl: URL;
+      try {
+        parsedUrl = new URL(req.url ?? "/", `http://${urlHost}`);
+      } catch {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Malformed request URL" }));
+        return;
+      }
+      const pathname = parsedUrl.pathname;
+
+      if (options.transport === "http" && pathname === "/mcp" && mcpNodeHandler) {
+        await mcpNodeHandler(req, res);
+        return;
+      }
+
+      if (options.transport === "sse" && req.method === "GET" && pathname === "/sse") {
+        if (sseSessions.size >= MAX_SSE_SESSIONS) {
+          res.writeHead(429, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: `Max concurrent SSE sessions (${MAX_SSE_SESSIONS}) reached` }));
+          return;
+        }
+        const mcpServer = createSelfMcpServer(options);
+        const transport = new SSEServerTransport("/messages", res);
+        let cleaned = false;
+        const cleanup = () => {
+          if (cleaned) return;
+          cleaned = true;
+          sseSessions.delete(transport.sessionId);
+          void mcpServer.close().catch(() => {});
+        };
+        sseSessions.set(transport.sessionId, {
+          transport,
+          close: async () => {
+            cleaned = true;
+            await mcpServer.close().catch(() => {});
+          },
+        });
+        res.once("close", cleanup);
+        try {
+          await mcpServer.connect(transport);
+        } catch (err) {
+          cleanup();
+          throw err;
+        }
+        return;
+      }
+
+      if (options.transport === "sse" && req.method === "POST" && pathname === "/messages") {
+        const sessionId = parsedUrl.searchParams.get("sessionId") ?? "";
+        const entry = sseSessions.get(sessionId);
+        if (!entry) {
+          res.writeHead(404, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: "Unknown SSE sessionId" }));
+          return;
+        }
+        const body = await readJsonBody(req, { maxBytes: MAX_MCP_BODY_BYTES, emptyValue: undefined });
+        await entry.transport.handlePostMessage(req, res, body);
+        return;
+      }
+
+      res.writeHead(404, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ error: "Not Found" }));
+    } catch (err) {
+      if (!res.headersSent) {
+        const statusCode = err instanceof HttpBodyError ? err.statusCode : 500;
+        const rawMsg = err instanceof Error ? err.message : String(err);
+        res.writeHead(statusCode, { "Content-Type": "application/json" });
+        res.end(
+          JSON.stringify({
+            error: redactSecrets(rawMsg),
+          }),
+        );
+      }
+    }
+  });
+
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(port, host, () => {
+      server.removeListener("error", reject);
+      resolve();
+    });
+  });
+
+  const addr = server.address() as { port: number };
+  const endpoint = options.transport === "http" ? "/mcp" : "/sse";
+  return {
+    transport: options.transport,
+    host,
+    port: addr.port,
+    url: `http://${urlHost}:${addr.port}${endpoint}`,
+    close: async () => {
+      for (const s of sseSessions.values()) {
+        await s.close();
+      }
+      sseSessions.clear();
+      const closePromise = new Promise<void>((resolve, reject) => {
+        server.close((err) => (err ? reject(err) : resolve()));
+      });
+      server.closeAllConnections?.();
+      await closePromise;
+    },
+  };
+}

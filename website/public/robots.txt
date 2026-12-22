@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://my-viggo-pod.github.io/spec2agent/sitemap.xml
