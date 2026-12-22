@@ -218,6 +218,42 @@ const NON_MCP_COMMAND_FLAGS: Readonly<Record<string, readonly FlagDescriptor[]>>
   publish: [],
 };
 
+const EXTRA_CLI_FLAGS: Readonly<Record<string, readonly FlagDescriptor[]>> = {
+  parse: [
+    { name: "--use-plugins", type: "boolean", default: false, required: false, description: "Enable external parser plugins explicitly" },
+    { name: "--plugin", type: "string", required: false, description: "Parser plugin identifier to invoke when --use-plugins is set" },
+    { name: "--plugin-dir", type: "string", required: false, description: "Directory containing custom parser plugins" },
+  ],
+  "read-code": [
+    { name: "--no-call-graph", type: "boolean", default: false, required: false, description: "Skip call-graph extraction even when supported" },
+  ],
+  "export-rag": [
+    { name: "--strategy", type: "enum", required: false, enum: ["semantic", "fixed", "hierarchical", "adaptive", "legacy", "parent_child"], description: "Chunking tier strategy override" },
+    { name: "--embedding", type: "string", required: false, description: "Embedding model identifier" },
+    { name: "--embedding-url", type: "string", required: false, description: "Loopback OpenAI-compatible embedding endpoint URL" },
+    { name: "--use-plugins", type: "boolean", default: false, required: false, description: "Enable external output plugins explicitly" },
+    { name: "--target-plugin", type: "enum", required: false, enum: ["dify", "ragflow", "static-site"], description: "Target output plugin (requires --use-plugins)" },
+    { name: "--target-url", type: "string", required: false, description: "Target endpoint URL for dify/ragflow output plugins" },
+    { name: "--target-token", type: "string", required: false, description: "Bearer token for dify/ragflow output plugins" },
+    { name: "--dataset-id", type: "string", required: false, description: "Target dataset identifier for dify/ragflow output plugins" },
+    { name: "--preview-chunks", type: "boolean", default: false, required: false, description: "Include chunk preview diagnostics in output" },
+    { name: "--materialize-chroma", type: "boolean", default: false, required: false, description: "Write materialized ChromaDB collection files" },
+  ],
+  preview: [
+    { name: "--serve", type: "boolean", default: false, required: false, description: "Serve generated preview.html locally on loopback" },
+    { name: "--port", type: "integer", required: false, description: "Port for --serve local HTTP preview server" },
+  ],
+  "gen-mock": [
+    { name: "--engine", type: "enum", default: "builtin", required: false, enum: ["builtin", "prism"], description: "Mock generation or server engine" },
+    { name: "--serve", type: "boolean", default: false, required: false, description: "Start a local loopback mock HTTP server" },
+    { name: "--port", type: "integer", required: false, description: "Port for --serve local mock server" },
+  ],
+  "gen-eval": [
+    { name: "--engine", type: "enum", default: "pytest", required: false, enum: ["pytest", "schemathesis"], description: "Contract test engine selection" },
+    { name: "--timeout-ms", type: "integer", required: false, description: "Timeout in milliseconds for external test runner" },
+  ],
+};
+
 function camelToKebabFlag(key: string): string {
   return `--${key.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase()}`;
 }
@@ -303,9 +339,12 @@ export function buildDescribeManifest(
 
   const commands: CommandDescriptor[] = selectedCommands.map((def) => {
     const mcpSpec = mcpByCliCommand.get(def.name);
-    const flags = mcpSpec
+    const baseFlags = mcpSpec
       ? mcpSchemaToFlags(mcpSpec)
       : [...(NON_MCP_COMMAND_FLAGS[def.name] ?? [])];
+    const seen = new Set(baseFlags.map((f) => f.name));
+    const extras = (EXTRA_CLI_FLAGS[def.name] ?? []).filter((f) => !seen.has(f.name));
+    const flags = [...baseFlags, ...extras];
     return {
       name: def.name,
       description: def.description,
