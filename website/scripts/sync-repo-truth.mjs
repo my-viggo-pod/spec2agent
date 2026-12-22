@@ -1,0 +1,375 @@
+#!/usr/bin/env node
+/**
+ * Source-of-Truth generator for the Spec2Agent website.
+ *
+ * Scans the repository source code (`package.json`, `src/ingestion/doc-parser/registry.ts`,
+ * `src/mcp/tool-registry.ts`, `src/cli/commands/*.ts`) AND, when the root CLI (`dist/`)
+ * is built, executes real `bin/spec2agent` commands against `website/fixtures/` to refresh:
+ *   - website/src/data/site-truth.json
+ *   - website/src/data/captured-cli-outputs.json
+ *   - website/src/data/hero-outputs.json
+ *
+ * Also syncs static metadata/version strings in website/index.html so SSR/SEO crawlers
+ * see the exact same repository-derived numbers as the hydrated UI.
+ */
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const WEBSITE_ROOT = path.resolve(__dirname, "..");
+const REPO_ROOT = path.resolve(WEBSITE_ROOT, "..");
+const BIN_PATH = path.join(REPO_ROOT, "bin", "spec2agent");
+const DIST_ENTRY = path.join(REPO_ROOT, "dist", "index.js");
+const FIXTURES_DIR = path.join(WEBSITE_ROOT, "fixtures");
+const DATA_DIR = path.join(WEBSITE_ROOT, "src", "data");
+
+const CAPTURED_OUT = path.join(DATA_DIR, "captured-cli-outputs.json");
+const HERO_OUT = path.join(DATA_DIR, "hero-outputs.json");
+const TRUTH_OUT = path.join(DATA_DIR, "site-truth.json");
+
+function readUtf8(relPath) {
+  return fs.readFileSync(path.join(REPO_ROOT, relPath), "utf8");
+}
+
+// 1. Scan package.json
+const rootPkg = JSON.parse(readUtf8("package.json"));
+const version = rootPkg.version || "0.1.0";
+const nodeEngineRaw = rootPkg.engines?.node || ">=22.13.0";
+const nodeMinShort = nodeEngineRaw.replace(/^>=/, "").replace(/\.0$/, "");
+
+// 2. Scan src/ingestion/doc-parser/registry.ts for all registered file extensions
+const registrySrc = readUtf8("src/ingestion/doc-parser/registry.ts");
+const allExtensions = [
+  ...new Set((registrySrc.match(/"\.[a-z0-9]+"/gi) || []).map((s) => s.replaceAll('"', "").toLowerCase())),
+];
+
+// Classify scanned extensions into the 6 landing-page input groups
+const EXT_GROUPS = {
+  api: [".yaml", ".yml", ".json"],
+  pdf: [".pdf"],
+  office: [".docx", ".doc", ".docm", ".xlsx", ".xls", ".xlsm", ".pptx", ".ppt", ".rtf", ".odt", ".ods", ".odp", ".epub"],
+  markup: [".md", ".markdown", ".html", ".htm", ".xml", ".csv", ".ipynb", ".msg"],
+  mediaArchive: [".zip", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".mp3", ".wav", ".m4a", ".flac", ".ogg"],
+};
+
+const pickExts = (list) => list.filter((e) => allExtensions.includes(e));
+
+// 3. Scan src/mcp/tool-registry.ts for exact MCP tool list
+const mcpRegistrySrc = readUtf8("src/mcp/tool-registry.ts");
+const mcpTools = [...new Set([...mcpRegistrySrc.matchAll(/name:\s*"(spec2agent_[a-z0-9_]+)"/g)].map((m) => m[1]))];
+
+// 4. Scan src/cli/commands/package-cmd.ts for Tier-1 clients
+const packageCmdSrc = readUtf8("src/cli/commands/package-cmd.ts");
+const clientLabelMap = {
+  claude: "Claude Code",
+  vscode: "VS Code",
+  cursor: "Cursor",
+  codex: "Codex",
+  dify: "Dify",
+  github: "GitHub",
+};
+const clientsMatch = packageCmdSrc.match(/--clients\s+([a-z,]+)\|all/);
+const clientKeys = clientsMatch ? clientsMatch[1].split(",") : Object.keys(clientLabelMap);
+const tier1Clients = clientKeys.map((k) => clientLabelMap[k] || k);
+
+// 5. Scan src/cli/commands/read-code-cmd.ts for supported code languages
+const readCodeSrc = readUtf8("src/cli/commands/read-code-cmd.ts");
+const langMatch = readCodeSrc.match(/--lang\s+([a-z|]+)/);
+const rawLangs = langMatch ? langMatch[1].split("|").filter((l) => !["auto", "other"].includes(l)) : ["ts", "js", "python", "go"];
+const langLabelMap = {
+  ts: "TypeScript (.ts/.d.ts)",
+  js: "JavaScript (.js)",
+  python: "Python (.py/.pyi)",
+  go: "Go (.go)",
+};
+const codeLanguages = rawLangs.map((l) => langLabelMap[l] || l);
+
+// 6. Execute real bin/spec2agent against website/fixtures/ if root CLI dist/ is present
+let capturedFromRealBin = false;
+let capturedOutputs = fs.existsSync(CAPTURED_OUT) ? JSON.parse(fs.readFileSync(CAPTURED_OUT, "utf8")) : {};
+
+if (fs.existsSync(DIST_ENTRY) && fs.existsSync(BIN_PATH) && fs.existsSync(FIXTURES_DIR)) {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "spec2agent-site-truth-"));
+  const workDir = path.join(tmpDir, "work");
+  fs.mkdirSync(workDir, { recursive: true });
+
+  for (const f of fs.readdirSync(FIXTURES_DIR)) {
+    fs.copyFileSync(path.join(FIXTURES_DIR, f), path.join(workDir, f));
+  }
+
+  const sanitize = (str) => {
+    if (!str) return "";
+    return str
+      .replaceAll(workDir, ".")
+      .replaceAll(tmpDir, "/tmp/spec2agent-capture")
+      .replaceAll(REPO_ROOT, ".")
+      .replace(/"traceId":"[0-9a-f-]+"/g, '"traceId":"captured-trace-0001"')
+      .replace(/"traceId":\s*"[0-9a-f-]+"/g, '"traceId": "captured-trace-0001"')
+      .replace(/"durationMs":\d+/g, '"durationMs":0')
+      .replace(/"duration_ms":\d+/g, '"duration_ms":0')
+      .trimEnd();
+  };
+
+  const runCliRaw = (args) => {
+    try {
+      const stdout = execFileSync(process.execPath, ["--no-warnings", BIN_PATH, ...args], {
+        cwd: workDir,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+        timeout: 30000,
+      });
+      return { exitCode: 0, stdout: sanitize(stdout), stderr: "" };
+    } catch (err) {
+      return {
+        exitCode: typeof err.status === "number" ? err.status : 1,
+        stdout: sanitize(err.stdout?.toString("utf8") || ""),
+        stderr: sanitize(err.stderr?.toString("utf8") || ""),
+      };
+    }
+  };
+
+  const capture = (id, displayArgs, baseArgs) => {
+    const wdArgs = [...baseArgs, "--workdir", "."];
+    const textRes = runCliRaw(wdArgs);
+    const jsonRes = runCliRaw([...wdArgs, "--json"]);
+    const ndjsonRes = runCliRaw([...wdArgs, "--ndjson"]);
+    const textBody = textRes.stdout || textRes.stderr || "";
+    const jsonBody = jsonRes.stdout || jsonRes.stderr || "{}";
+    const ndjsonBody = ndjsonRes.stdout || ndjsonRes.stderr || "";
+    return {
+      args: displayArgs,
+      exitCode: textRes.exitCode,
+      textLines: textBody ? textBody.split(/\r?\n/) : [],
+      jsonText: jsonBody,
+      ndjsonLines: ndjsonBody ? ndjsonBody.split(/\r?\n/).filter(Boolean) : [],
+    };
+  };
+
+  try {
+    const nextCaptured = {
+      parse: capture(
+        "parse",
+        "--input payments-openapi.yaml --emit ir --output ./out/parse",
+        ["parse", "--input", "payments-openapi.yaml", "--emit", "ir", "--output", "./out/parse"]
+      ),
+      "read-code": capture(
+        "read-code",
+        "--entry payments.ts --lang ts --emit all --with-call-graph --with-mindmap --out-dir ./out/code",
+        ["read-code", "--entry", "payments.ts", "--lang", "ts", "--emit", "all", "--with-call-graph", "--with-mindmap", "--out-dir", "./out/code"]
+      ),
+      "export-rag": capture(
+        "export-rag",
+        "--input payments-openapi.yaml --output ./out/rag --emit both --domain api",
+        ["export-rag", "--input", "payments-openapi.yaml", "--output", "./out/rag", "--emit", "both", "--domain", "api"]
+      ),
+      ingest: capture(
+        "ingest",
+        "--source payments-openapi.yaml --domain api --driver local-sqlite --db ./out/kb.sqlite",
+        ["ingest", "--source", "payments-openapi.yaml", "--domain", "api", "--driver", "local-sqlite", "--db", "./out/kb.sqlite"]
+      ),
+      "kb sync": capture(
+        "kb sync",
+        "--target ./out/kb-sync --domain api --driver local-sqlite --db ./out/kb.sqlite",
+        ["kb", "sync", "--target", "./out/kb-sync", "--domain", "api", "--driver", "local-sqlite", "--db", "./out/kb.sqlite"]
+      ),
+      "kb query": capture(
+        "kb query",
+        '--q "refund idempotency" --domain api --driver local-sqlite --db ./out/kb.sqlite --top-k 3',
+        ["kb", "query", "--q", "refund idempotency", "--domain", "api", "--driver", "local-sqlite", "--db", "./out/kb.sqlite", "--top-k", "3"]
+      ),
+      "kb recall-test": capture(
+        "kb recall-test",
+        "--dataset payments-qa.jsonl --domain api --driver local-sqlite --db ./out/kb.sqlite --with-attribution",
+        ["kb", "recall-test", "--dataset", "payments-qa.jsonl", "--domain", "api", "--driver", "local-sqlite", "--db", "./out/kb.sqlite", "--with-attribution"]
+      ),
+      "kb serve-dify": capture(
+        "kb serve-dify",
+        "--host 127.0.0.1 --port 3810 --driver local-sqlite --db ./out/kb.sqlite --dry-run",
+        ["kb", "serve-dify", "--host", "127.0.0.1", "--port", "3810", "--driver", "local-sqlite", "--db", "./out/kb.sqlite", "--dry-run"]
+      ),
+      package: capture(
+        "package",
+        "--input payments-openapi.yaml --output ./out/assets --name payments-api --clients claude,vscode,cursor,codex,dify,github",
+        ["package", "--input", "payments-openapi.yaml", "--output", "./out/assets", "--name", "payments-api", "--clients", "claude,vscode,cursor,codex,dify,github"]
+      ),
+      preview: capture(
+        "preview",
+        "--input payments-openapi.yaml --output ./out/preview --renderer scalar --lang en",
+        ["preview", "--input", "payments-openapi.yaml", "--output", "./out/preview", "--renderer", "scalar", "--lang", "en"]
+      ),
+      lint: capture(
+        "lint",
+        "--input payments-openapi.yaml --engine builtin",
+        ["lint", "--input", "payments-openapi.yaml", "--engine", "builtin"]
+      ),
+      "gen-mock": capture(
+        "gen-mock",
+        "--input payments-openapi.yaml --output ./out/mock --strategy semantic",
+        ["gen-mock", "--input", "payments-openapi.yaml", "--output", "./out/mock", "--strategy", "semantic"]
+      ),
+      "gen-eval": capture(
+        "gen-eval",
+        "--input payments-openapi.yaml --output ./out/eval --target mock",
+        ["gen-eval", "--input", "payments-openapi.yaml", "--output", "./out/eval", "--target", "mock"]
+      ),
+      mcp: capture(
+        "mcp",
+        "--transport stdio --tool-mode individual --dry-run",
+        ["mcp", "--transport", "stdio", "--tool-mode", "individual", "--dry-run"]
+      ),
+      doctor: capture(
+        "doctor",
+        "",
+        ["doctor"]
+      ),
+      "exit-codes": capture("exit-codes", "", ["exit-codes"]),
+      publish: capture("publish", "", ["publish"]),
+      describe: capture("describe", "", ["describe"]),
+    };
+
+    capturedOutputs = nextCaptured;
+    capturedFromRealBin = true;
+
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(CAPTURED_OUT, JSON.stringify(capturedOutputs) + "\n", "utf8");
+
+    const heroOutputs = {
+      ingest: {
+        args: capturedOutputs.ingest.args,
+        exitCode: capturedOutputs.ingest.exitCode,
+        textLines: capturedOutputs.ingest.textLines,
+      },
+      "gen-eval": {
+        args: capturedOutputs["gen-eval"].args,
+        exitCode: capturedOutputs["gen-eval"].exitCode,
+        textLines: capturedOutputs["gen-eval"].textLines,
+      },
+      mcp: {
+        args: capturedOutputs.mcp.args,
+        exitCode: capturedOutputs.mcp.exitCode,
+        textLines: capturedOutputs.mcp.textLines,
+      },
+      "kb query": {
+        args: capturedOutputs["kb query"].args,
+        exitCode: capturedOutputs["kb query"].exitCode,
+        textLines: capturedOutputs["kb query"].textLines,
+      },
+    };
+    fs.writeFileSync(HERO_OUT, JSON.stringify(heroOutputs) + "\n", "utf8");
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
+// 7. Derive command/exit-code counts from real `describe` output
+const describeJson = capturedOutputs.describe?.jsonText ? JSON.parse(capturedOutputs.describe.jsonText) : null;
+const describeCommands = describeJson?.data?.commands || [];
+const describeExitCodes = describeJson?.data?.exitCodes || [];
+const cliCommandCount = describeCommands.length || Object.keys(capturedOutputs).length;
+const implementedCommandCount = describeCommands.filter((c) => c.status === "implemented").length || cliCommandCount;
+const exitCodeCount = describeExitCodes.length || 10;
+const exitCodeMax = exitCodeCount - 1;
+
+// 8. Build canonical site-truth.json
+const siteTruth = {
+  version,
+  nodeEngine: nodeEngineRaw,
+  nodeMinShort,
+  capturedFromRealBin,
+  sources: {
+    packageJson: "package.json",
+    docParserRegistry: "src/ingestion/doc-parser/registry.ts",
+    mcpToolRegistry: "src/mcp/tool-registry.ts",
+    packageCmd: "src/cli/commands/package-cmd.ts",
+    readCodeCmd: "src/cli/commands/read-code-cmd.ts",
+  },
+  counts: {
+    cliCommands: cliCommandCount,
+    implementedCommands: implementedCommandCount,
+    mcpTools: mcpTools.length,
+    fileExtensions: allExtensions.length,
+    codeLanguages: codeLanguages.length,
+    tier1Clients: tier1Clients.length,
+    exitCodes: exitCodeCount,
+    exitCodeMax,
+  },
+  mcpTools,
+  tier1Clients,
+  inputGroups: [
+    {
+      id: "api",
+      titleKey: "inputs.r1.title",
+      subKey: "inputs.r1.sub",
+      tokens: ["OpenAPI 3.x", "Swagger 2.0", ...pickExts(EXT_GROUPS.api)],
+      output: "→ ApiSpecIR",
+    },
+    {
+      id: "pdf",
+      titleKey: "inputs.r2.title",
+      subKey: "inputs.r2.sub",
+      tokens: [...pickExts(EXT_GROUPS.pdf), "Scanned PDF (PaddleOCR)", "Tables & Layout"],
+      output: "→ DocumentIR",
+    },
+    {
+      id: "office",
+      titleKey: "inputs.r3.title",
+      subKey: "inputs.r3.sub",
+      tokens: pickExts(EXT_GROUPS.office),
+      output: "→ DocumentIR",
+    },
+    {
+      id: "markup",
+      titleKey: "inputs.r4.title",
+      subKey: "inputs.r4.sub",
+      tokens: pickExts(EXT_GROUPS.markup),
+      output: "→ DocumentIR / Markdown",
+    },
+    {
+      id: "mediaArchive",
+      titleKey: "inputs.r5.title",
+      subKey: "inputs.r5.sub",
+      tokens: [
+        ...pickExts([".zip"]),
+        "HTTP(S) URLs",
+        "YouTube",
+        `Images (${pickExts([".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff"]).join("/")})`,
+        `Audio (${pickExts([".mp3", ".wav", ".m4a", ".flac", ".ogg"]).join("/")})`,
+      ],
+      output: "→ DocumentIR / Metadata",
+    },
+    {
+      id: "code",
+      titleKey: "inputs.r6.title",
+      subKey: "inputs.r6.sub",
+      tokens: [...codeLanguages, "+ graph fallback"],
+      output: "→ ApiSpecIR + CallGraphIR",
+    },
+  ],
+};
+
+fs.mkdirSync(DATA_DIR, { recursive: true });
+fs.writeFileSync(TRUTH_OUT, JSON.stringify(siteTruth, null, 2) + "\n", "utf8");
+
+// 9. Sync static HTML metadata/version in website/index.html so non-JS/SEO matches truth
+const indexPath = path.join(WEBSITE_ROOT, "index.html");
+let indexHtml = fs.readFileSync(indexPath, "utf8");
+indexHtml = indexHtml.replace(
+  /"softwareVersion":\s*"[^"]+"/,
+  `"softwareVersion": "${version}"`
+);
+indexHtml = indexHtml.replace(
+  /content="Spec2Agent local compiler for API intelligence:[^"]*"/,
+  `content="Spec2Agent local compiler for API intelligence: ${cliCommandCount} CLI commands, ${mcpTools.length} MCP v2 tools, ${allExtensions.length} file extensions plus ${codeLanguages.length} backend languages, zero cloud dependencies"`
+);
+indexHtml = indexHtml.replace(
+  /(<span class="hidden rounded border border-white\/\[0\.09\] px-1\.5 py-0\.5 font-mono-code text-\[10px\] leading-none text-\[var\(--text-muted\)\] sm:inline-block">)v[^<]+(<\/span>)/,
+  `$1v${version}$2`
+);
+fs.writeFileSync(indexPath, indexHtml, "utf8");
+
+console.log(
+  `[sync-repo-truth] v${version} | Node ${nodeEngineRaw} | CLI=${cliCommandCount} (impl=${implementedCommandCount}) | MCP=${mcpTools.length} | Exts=${allExtensions.length} | Clients=${tier1Clients.length} | realBinCapture=${capturedFromRealBin}`
+);

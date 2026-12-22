@@ -5,6 +5,8 @@ on:
     branches: [main, master]
     paths:
       - "website/**"
+      - "src/**"
+      - "package.json"
       - ".github/workflows/deploy-website.yml"
   workflow_dispatch:
 
@@ -32,7 +34,12 @@ jobs:
           cache: "npm"
           cache-dependency-path: website/package-lock.json
 
-      - name: Install & build Vite + Tailwind CLI site
+      - name: Build root Spec2Agent CLI (source of truth for website sync)
+        run: |
+          npm ci
+          npm run build
+
+      - name: Sync repo truth & build Vite + Tailwind CLI site
         run: |
           npm --prefix website ci
           npm --prefix website run build

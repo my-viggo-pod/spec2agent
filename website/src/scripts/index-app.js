@@ -1,13 +1,53 @@
 import "../styles/compiled.css";
 import HERO_OUTPUTS from "../data/hero-outputs.json";
 import CAPTURED_OUTPUTS from "../data/captured-cli-outputs.json";
+import SITE_TRUTH from "../data/site-truth.json";
 import { initI18n, getLang, showToast } from "./i18n.js";
 import { createTerminalController, ANSI } from "./terminal.js";
 
 // Expose for E2E verification of real captured outputs hydration
 window.REAL_CAPTURED_OUTPUTS = HERO_OUTPUTS;
+window.SITE_TRUTH = SITE_TRUTH;
 
 document.addEventListener("DOMContentLoaded", () => {
+
+  // Hydrate input format list and Tier-1 client chips directly from repository-scanned SITE_TRUTH
+  function hydrateInputsFromTruth() {
+    const listEl = document.getElementById("inputsList");
+    if (listEl && Array.isArray(SITE_TRUTH.inputGroups)) {
+      const items = listEl.querySelectorAll(":scope > li");
+      SITE_TRUTH.inputGroups.forEach((group, idx) => {
+        const li = items[idx];
+        if (!li) return;
+        const cols = li.querySelectorAll(":scope > div");
+        const tokensCol = cols[1];
+        const outCol = cols[2];
+        if (tokensCol && Array.isArray(group.tokens)) {
+          tokensCol.innerHTML = group.tokens
+            .map((tok, tIdx) => {
+              const isMuted = tok.startsWith("+");
+              const cls = isMuted
+                ? "rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--text-muted)]"
+                : "rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-body)]";
+              return `<span class="${cls}">${tok}</span>`;
+            })
+            .join("");
+        }
+        if (outCol && group.output) {
+          outCol.textContent = group.output;
+        }
+      });
+    }
+
+    const clientsEl = document.getElementById("tier1ClientsList");
+    if (clientsEl && Array.isArray(SITE_TRUTH.tier1Clients)) {
+      clientsEl.innerHTML = SITE_TRUTH.tier1Clients
+        .map((name) => `<span class="rounded-lg border border-white/[0.09] bg-white/[0.03] px-3 py-1.5">${name}</span>`)
+        .join("");
+    }
+  }
+  hydrateInputsFromTruth();
+
   initI18n();
 
   // Copy install command button
@@ -43,7 +83,7 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     harness: {
       cmd: "spec2agent mcp " + (HERO_OUTPUTS.mcp?.args || "--transport stdio --tool-mode individual --dry-run"),
-      stages: ["mcp_v2", "register_13_tools"],
+      stages: ["mcp_v2", `register_${SITE_TRUTH.counts.mcpTools}_tools`],
       lines: (HERO_OUTPUTS.mcp?.textLines || []).map((l) => ANSI.purple + l + ANSI.reset),
       exitCode: HERO_OUTPUTS.mcp?.exitCode ?? 0
     },

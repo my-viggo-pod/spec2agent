@@ -23,7 +23,7 @@
   <meta property="og:image" content="https://my-viggo-pod.github.io/spec2agent/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Spec2Agent local compiler for API intelligence: 13 core MCP v2 tools, 39+ file extensions plus TS/JS/Python/Go source code, zero cloud dependencies" />
+  <meta property="og:image:alt" content="Spec2Agent local compiler for API intelligence: 18 CLI commands, 13 MCP v2 tools, 39 file extensions plus 4 backend languages, zero cloud dependencies" />
   <meta property="og:locale" content="en_US" />
   <meta property="og:locale:alternate" content="zh_CN" />
 
@@ -356,7 +356,7 @@
           </a>
         </div>
 
-        <ul role="list" class="divide-y divide-white/[0.08] overflow-hidden rounded-2xl border border-white/[0.09] bg-[var(--surface-1)]/80">
+        <ul id="inputsList" role="list" class="divide-y divide-white/[0.08] overflow-hidden rounded-2xl border border-white/[0.09] bg-[var(--surface-1)]/80">
           <li class="grid grid-cols-1 gap-3 px-6 py-4 transition hover:bg-white/[0.025] md:grid-cols-12 md:items-center">
             <div class="md:col-span-3">
               <div data-i18n="inputs.r1.title" class="text-[15px] font-semibold text-white">API Specifications</div>
@@ -613,7 +613,7 @@
               From an engineer's laptop to air-gapped networks, Spec2Agent keeps source code, specs, and SQLite indexes strictly inside your boundary
             </p>
           </div>
-          <div class="flex flex-wrap gap-2 font-mono-code text-xs text-[var(--text-secondary)]">
+          <div id="tier1ClientsList" class="flex flex-wrap gap-2 font-mono-code text-xs text-[var(--text-secondary)]">
             <span class="rounded-lg border border-white/[0.09] bg-white/[0.03] px-3 py-1.5">Claude Code</span>
             <span class="rounded-lg border border-white/[0.09] bg-white/[0.03] px-3 py-1.5">VS Code</span>
             <span class="rounded-lg border border-white/[0.09] bg-white/[0.03] px-3 py-1.5">Cursor</span>

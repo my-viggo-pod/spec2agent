@@ -1,3 +1,5 @@
+import SITE_TRUTH from "../data/site-truth.json";
+
 export const I18N = {
   en: {
     "common.skip": "Skip to main content",
@@ -11,7 +13,7 @@ export const I18N = {
     "pg.noRequiredFlags": "(no required flags)",
     "pg.openReadmeGh": "Open full README on GitHub ↗",
     "footer.releasesPill": "Releases",
-    "footer.copyright": "© 2026 spec2agent · Open-Source Local-First Toolchain · Node.js >= 22.13",
+    "footer.copyright": "© 2026 spec2agent · Open-Source Local-First Toolchain · Node.js >= {nodeMinShort}",
     "nav.overview": "Overview",
     "nav.playground": "Playground",
     "nav.docs": "Docs",
@@ -46,7 +48,7 @@ export const I18N = {
     "caps.c3.title": "Local Knowledge Base &amp; RAG",
     "caps.c3.desc": "Index specs into domain-isolated SQLite + FTS5 knowledge bases with hybrid search, mandatory citations, incremental sync, ChromaDB/JSONL export, and a Dify API",
     "caps.c4.title": "Agent Skills &amp; MCP Server",
-    "caps.c4.desc": "Compile OpenAPI specs into SKILL.md, mcp-server.json, and client configs for Claude Code, VS Code, Cursor, Codex, Dify, and GitHub—or run Spec2Agent's built-in 13-tool MCP server",
+    "caps.c4.desc": "Compile OpenAPI specs into SKILL.md, mcp-server.json, and client configs for Claude Code, VS Code, Cursor, Codex, Dify, and GitHub—or run Spec2Agent's built-in {mcpTools}-tool MCP server",
     "caps.c5.title": "Zero-CDN Offline Interactive Docs",
     "caps.c5.desc": "Build a single self-contained preview.html with Scalar UI, interactive SVG call graphs, and doc-vs-code drift views—ready to open locally or share offline",
     "caps.c6.title": "API Lint, Mocks &amp; Evaluation",
@@ -91,14 +93,14 @@ export const I18N = {
     "faq.q4": "What's the difference between spec-only and external-ts modes in package?",
     "faq.a4": "The default builtin mode emits spec-only manifests (SKILL.md, mcp-server.json, Codex TOML, and Tier-1 client configs) without wrongly pointing them at Spec2Agent's Self-MCP. Switch to openapi-mcp-generator (external-ts) for a runnable TS MCP server.",
     "faq.q5": "How do I wire Spec2Agent into CI pipelines as a contract or recall gate?",
-    "faq.a5": "All commands emit --json / --ndjson envelopes with deterministic exit codes 0–9 and --dry-run. Chain lint --strict, gen-eval --run-smoke --gate-mode smoke, and kb recall-test (HitRate / MRR / NDCG@10) so regressions fail CI deterministically.",
+    "faq.a5": "All commands emit --json / --ndjson envelopes with deterministic exit codes 0–{exitCodeMax} and --dry-run. Chain lint --strict, gen-eval --run-smoke --gate-mode smoke, and kb recall-test (HitRate / MRR / NDCG@10) so regressions fail CI deterministically.",
     "faq.q6": "How are local security and SSRF boundaries enforced?",
     "faq.a6": "File I/O is sandboxed inside --workdir with symlink-escape blocking. Local HTTP/SSE servers bind strictly to 127.0.0.1 and require Bearer auth (exit 8 if missing). Remote URL fetching blocks loopback/metadata IPs by default, and external plugins remain opt-in.",
     "cta.title": "Build your local API intelligence layer",
-    "cta.subtitle": "Download the latest release from GitHub, try all 18 commands interactively in the CLI Playground, or browse the source repository",
+    "cta.subtitle": "Download the latest release from GitHub, try all {cliCommands} commands interactively in the CLI Playground, or browse the source repository",
     "cta.download": "Download on GitHub Releases",
     "cta.playground": "Open CLI Playground →",
-    "pg.title": "Explore all 18 spec2agent commands",
+    "pg.title": "Explore all {cliCommands} spec2agent commands",
     "pg.subtitle": "Toggle text / json / ndjson formats and flags in the interactive terminal, or read live GitHub documentation side by side",
     "pg.platform": "Platform",
     "pg.cmdTitle": "Executable Commands &amp; Flags",
@@ -118,7 +120,7 @@ export const I18N = {
     "footer.docs": "Documentation ↗",
     "footer.download": "Download Releases ↗",
     "footer.quickstart": "Quick Start &amp; README ↗",
-    "footer.mcpTools": "MCP v2 Tools (13) ↗",
+    "footer.mcpTools": "MCP v2 Tools ({mcpTools}) ↗",
     "footer.cliRef": "Interactive CLI Playground",
     "footer.repo": "Repository ↗",
     "footer.issues": "Issues ↗",
@@ -137,7 +139,7 @@ export const I18N = {
     "pg.noRequiredFlags": "（无需必填参数）",
     "pg.openReadmeGh": "在 GitHub 查看完整中文文档 ↗",
     "footer.releasesPill": "版本发布",
-    "footer.copyright": "© 2026 spec2agent · 开源本地优先工具链 · Node.js >= 22.13",
+    "footer.copyright": "© 2026 spec2agent · 开源本地优先工具链 · Node.js >= {nodeMinShort}",
     "nav.overview": "首页",
     "nav.playground": "CLI 终端",
     "nav.docs": "文档",
@@ -172,7 +174,7 @@ export const I18N = {
     "caps.c3.title": "本地可溯源知识库与 RAG",
     "caps.c3.desc": "基于 SQLite + FTS5 构建按域隔离的本地知识库，支持混合检索、强制引用出处、增量同步、ChromaDB/JSONL 导出与 Dify 检索接口",
     "caps.c4.title": "Agent Skill 与 MCP 工具服务",
-    "caps.c4.desc": "将任意 OpenAPI 规范打包为 SKILL.md 及 Claude Code、VS Code、Cursor、Codex、Dify、GitHub 配置，或一键启动内置 13 工具 MCP 服务",
+    "caps.c4.desc": "将任意 OpenAPI 规范打包为 SKILL.md 及 Claude Code、VS Code、Cursor、Codex、Dify、GitHub 配置，或一键启动内置 {mcpTools} 工具 MCP 服务",
     "caps.c5.title": "零外网离线交互文档",
     "caps.c5.desc": "生成单文件、零 CDN 依赖的交互式 preview.html，内置 Scalar 界面、交互式调用链视图与文档/代码差异对比，离线即可分享",
     "caps.c6.title": "规范校验、Mock 与契约评估",
@@ -215,16 +217,16 @@ export const I18N = {
     "faq.q3": "文档和代码不一致（漂移）时怎么自动发现？",
     "faq.a3": "在 read-code 时传入 --doc-spec，或在 preview 时传入 --code-spec。工具会把文档与代码统一规范化为 IR，自动比对路由、HTTP 方法与 Schema 字段差异，并在离线 preview.html 中直接标出漂移项。",
     "faq.q4": "package 产出的 spec-only 和 external-ts 两种 MCP 模式有什么区别？",
-    "faq.a4": "默认 builtin 模式输出 spec-only 清单（SKILL.md、mcp-server.json、Codex TOML 与 6 大客户端配置），不会把目标 API 误指向 Spec2Agent 自身的 Self-MCP；如需直接运行目标 API 的 TypeScript MCP 服务端，切换至 openapi-mcp-generator（external-ts）模式即可。",
+    "faq.a4": "默认 builtin 模式输出 spec-only 清单（SKILL.md、mcp-server.json、Codex TOML 与 {tier1Clients} 大客户端配置），不会把目标 API 误指向 Spec2Agent 自身的 Self-MCP；如需直接运行目标 API 的 TypeScript MCP 服务端，切换至 openapi-mcp-generator（external-ts）模式即可。",
     "faq.q5": "怎么把 Spec2Agent 接进 CI 流水线作为契约与召回率门禁？",
-    "faq.a5": "所有子命令统一输出 --json / --ndjson 结构化信封、规范退出码 0–9 及 --dry-run 预演。串联 lint --strict、gen-eval --run-smoke --gate-mode smoke 与 kb recall-test（HitRate / MRR / NDCG@10），即可实现确定性的 CI 回归拦截。",
+    "faq.a5": "所有子命令统一输出 --json / --ndjson 结构化信封、规范退出码 0–{exitCodeMax} 及 --dry-run 预演。串联 lint --strict、gen-eval --run-smoke --gate-mode smoke 与 kb recall-test（HitRate / MRR / NDCG@10），即可实现确定性的 CI 回归拦截。",
     "faq.q6": "本地文件读写、远程抓取与 MCP 服务的安全边界如何保证？",
     "faq.a6": "文件 IO 严格沙箱限定在 --workdir 内并拦截符号链接逃逸；本地 HTTP/SSE 服务强制绑定 127.0.0.1 并校验 Bearer Token（缺失以退出码 8 拒绝启动）；远程 URL 抓取默认拦截环回与元数据 IP（防 SSRF），外部插件默认关闭。",
     "cta.title": "构建属于你的本地 API 智能层",
-    "cta.subtitle": "前往 GitHub Releases 下载最新版本，在 CLI 终端交互体验全部 18 条命令，或直接查阅源码仓库",
+    "cta.subtitle": "前往 GitHub Releases 下载最新版本，在 CLI 终端交互体验全部 {cliCommands} 条命令，或直接查阅源码仓库",
     "cta.download": "前往 GitHub Releases 下载",
     "cta.playground": "进入 CLI 终端 →",
-    "pg.title": "在线体验全部 18 条 spec2agent 命令",
+    "pg.title": "在线体验全部 {cliCommands} 条 spec2agent 命令",
     "pg.subtitle": "在交互式终端中组合 text / json / ndjson 输出格式与参数，并在右侧实时同步查阅 GitHub 仓库文档",
     "pg.platform": "平台仿真",
     "pg.cmdTitle": "可执行命令与参数",
@@ -245,7 +247,7 @@ export const I18N = {
     "footer.docs": "完整文档 ↗",
     "footer.download": "下载 Releases ↗",
     "footer.quickstart": "快速上手与 README ↗",
-    "footer.mcpTools": "MCP v2 工具 (13) ↗",
+    "footer.mcpTools": "MCP v2 工具 ({mcpTools}) ↗",
     "footer.cliRef": "交互式 CLI 终端",
     "footer.repo": "代码仓库 ↗",
     "footer.issues": "问题反馈 ↗",
@@ -279,6 +281,20 @@ export function detectInitialLang() {
   return "en";
 }
 
+function interpolateTruth(text) {
+  if (typeof text !== "string" || !text.includes("{")) return text;
+  const c = SITE_TRUTH.counts || {};
+  return text
+    .replaceAll("{version}", String(SITE_TRUTH.version || "0.1.0"))
+    .replaceAll("{nodeMinShort}", String(SITE_TRUTH.nodeMinShort || "22.13"))
+    .replaceAll("{cliCommands}", String(c.cliCommands ?? 18))
+    .replaceAll("{implementedCommands}", String(c.implementedCommands ?? 17))
+    .replaceAll("{mcpTools}", String(c.mcpTools ?? 13))
+    .replaceAll("{fileExtensions}", String(c.fileExtensions ?? 39))
+    .replaceAll("{tier1Clients}", String(c.tier1Clients ?? 6))
+    .replaceAll("{exitCodeMax}", String(c.exitCodeMax ?? 9));
+}
+
 export function applyLanguage(lang, { syncUrl = false } = {}) {
   currentLang = lang === "zh" ? "zh" : "en";
   document.documentElement.lang = currentLang === "zh" ? "zh-CN" : "en";
@@ -298,15 +314,15 @@ export function applyLanguage(lang, { syncUrl = false } = {}) {
   const dict = I18N[currentLang];
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const key = el.getAttribute("data-i18n");
-    if (dict[key]) el.innerHTML = dict[key];
+    if (dict[key]) el.innerHTML = interpolateTruth(dict[key]);
   });
   document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
     const key = el.getAttribute("data-i18n-placeholder");
-    if (dict[key]) el.setAttribute("placeholder", dict[key]);
+    if (dict[key]) el.setAttribute("placeholder", interpolateTruth(dict[key]));
   });
   document.querySelectorAll("[data-i18n-aria-label]").forEach((el) => {
     const key = el.getAttribute("data-i18n-aria-label");
-    if (dict[key]) el.setAttribute("aria-label", dict[key]);
+    if (dict[key]) el.setAttribute("aria-label", interpolateTruth(dict[key]));
   });
   const isPgOnly = Boolean(document.getElementById("view-playground")) && !document.getElementById("view-index");
   if (dict[isPgOnly ? "meta.titlePlayground" : "meta.titleIndex"]) {

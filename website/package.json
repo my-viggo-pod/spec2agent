@@ -6,9 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build:css": "tailwindcss -i ./src/styles/main.css -o ./src/styles/compiled.css --minify",
-    "build": "npm run build:css && vite build",
+    "build": "npm run sync:truth && npm run build:css && vite build",
     "preview": "vite preview",
-    "test:e2e": "node ./e2e/website.spec.mjs"
+    "test:e2e": "node ./e2e/website.spec.mjs",
+    "sync:truth": "node ./scripts/sync-repo-truth.mjs"
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.11.0",
