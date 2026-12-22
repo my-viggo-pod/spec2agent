@@ -1,12 +1,58 @@
 import "../styles/compiled.css";
 import HERO_OUTPUTS from "../data/hero-outputs.json";
+import IR_OUTPUTS from "../data/ir-outputs.json";
+import SITE_TRUTH from "../data/site-truth.json";
 import { initI18n, getLang, showToast } from "./i18n.js";
 import { createTerminalController, ANSI } from "./terminal.js";
 
-// Expose for E2E verification of real captured outputs hydration
+// Expose for E2E verification of real captured outputs & repository truth hydration
 window.REAL_CAPTURED_OUTPUTS = HERO_OUTPUTS;
+window.SITE_TRUTH = SITE_TRUTH;
 
 document.addEventListener("DOMContentLoaded", () => {
+  // Hydrate input format list and Tier-1 client chips safely via textContent (no raw innerHTML)
+  function hydrateInputsFromTruth() {
+    const listEl = document.getElementById("inputsList");
+    if (listEl && Array.isArray(SITE_TRUTH.inputGroups)) {
+      const items = listEl.querySelectorAll(":scope > li");
+      SITE_TRUTH.inputGroups.forEach((group, idx) => {
+        const li = items[idx];
+        if (!li) return;
+        const cols = li.querySelectorAll(":scope > div");
+        const tokensCol = cols[1];
+        const outCol = cols[2];
+        if (tokensCol && Array.isArray(group.tokens)) {
+          tokensCol.replaceChildren(
+            ...group.tokens.map((tok) => {
+              const span = document.createElement("span");
+              span.className = tok.startsWith("+")
+                ? "rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--text-muted)]"
+                : "rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-body)]";
+              span.textContent = tok;
+              return span;
+            })
+          );
+        }
+        if (outCol && group.output) {
+          outCol.textContent = group.output;
+        }
+      });
+    }
+
+    const clientsEl = document.getElementById("tier1ClientsList");
+    if (clientsEl && Array.isArray(SITE_TRUTH.tier1Clients)) {
+      clientsEl.replaceChildren(
+        ...SITE_TRUTH.tier1Clients.map((name) => {
+          const span = document.createElement("span");
+          span.className = "rounded-lg border border-white/[0.09] bg-white/[0.03] px-3 py-1.5";
+          span.textContent = name;
+          return span;
+        })
+      );
+    }
+  }
+
+  hydrateInputsFromTruth();
   initI18n();
 
   // Copy install command button
@@ -21,60 +67,46 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Hero multi-OS xterm terminal
+  // Hero bash xterm terminal
   const heroTerm = createTerminalController("heroXtermMount", {
     fontSize: 13.5,
-    statusId: "heroTermStatus"
+    statusId: "heroTermStatus",
   });
 
+  const mcpCount = SITE_TRUTH.counts?.mcpTools ?? 13;
   const HERO_SCENES = {
     cli: {
       cmd: "spec2agent ingest " + (HERO_OUTPUTS.ingest?.args || "--source payments-openapi.yaml --domain api"),
       stages: ["parse", "chunk", "index(sqlite-fts5)"],
       lines: (HERO_OUTPUTS.ingest?.textLines || []).map((l) => ANSI.green + l + ANSI.reset),
-      exitCode: HERO_OUTPUTS.ingest?.exitCode ?? 0
+      exitCode: HERO_OUTPUTS.ingest?.exitCode ?? 0,
     },
     cicd: {
       cmd: "spec2agent gen-eval " + (HERO_OUTPUTS["gen-eval"]?.args || "--input payments-openapi.yaml --output ./out/eval"),
       stages: ["load_spec", "mock_gen", "generate(pytest)"],
       lines: (HERO_OUTPUTS["gen-eval"]?.textLines || []).map((l) => ANSI.cyan + l + ANSI.reset),
-      exitCode: HERO_OUTPUTS["gen-eval"]?.exitCode ?? 0
+      exitCode: HERO_OUTPUTS["gen-eval"]?.exitCode ?? 0,
     },
     harness: {
       cmd: "spec2agent mcp " + (HERO_OUTPUTS.mcp?.args || "--transport stdio --tool-mode individual --dry-run"),
-      stages: ["mcp_v2", "register_11_tools"],
+      stages: ["mcp_v2", `register_${mcpCount}_tools`],
       lines: (HERO_OUTPUTS.mcp?.textLines || []).map((l) => ANSI.purple + l + ANSI.reset),
-      exitCode: HERO_OUTPUTS.mcp?.exitCode ?? 0
+      exitCode: HERO_OUTPUTS.mcp?.exitCode ?? 0,
     },
     rag: {
       cmd: "spec2agent kb query " + (HERO_OUTPUTS["kb query"]?.args || '--q "refund idempotency" --domain api'),
       stages: ["fts5_bm25", "rrf_rank", "attach_citations"],
       lines: (HERO_OUTPUTS["kb query"]?.textLines || []).map((l) => ANSI.soft + l + ANSI.reset),
-      exitCode: HERO_OUTPUTS["kb query"]?.exitCode ?? 0
-    }
+      exitCode: HERO_OUTPUTS["kb query"]?.exitCode ?? 0,
+    },
   };
 
-  let activeScene = "cli";
   function runHeroScene(key) {
-    activeScene = key;
     const sc = HERO_SCENES[key] || HERO_SCENES.cli;
     if (heroTerm) {
       heroTerm.runAnimated(heroTerm.formatPaths(sc.cmd), sc.stages, sc.lines, sc.exitCode);
     }
   }
-
-  document.querySelectorAll("[data-hero-os]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const os = btn.getAttribute("data-hero-os");
-      document.querySelectorAll("[data-hero-os]").forEach((b) => {
-        const on = b === btn;
-        b.classList.toggle("active", on);
-        b.setAttribute("aria-pressed", String(on));
-      });
-      if (heroTerm) heroTerm.setOs(os);
-      runHeroScene(activeScene);
-    });
-  });
 
   document.querySelectorAll("[data-hero-scene]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -93,4 +125,43 @@ document.addEventListener("DOMContentLoaded", () => {
     runHeroScene("cli");
   }
 
+  // Real captured IR outputs showcase (lightweight subset generated by sync-repo-truth.mjs)
+  const irCodeEl = document.getElementById("irOutputCode");
+  const irSourceEl = document.getElementById("irOutputSource");
+  const irCopyBtn = document.getElementById("copyIrJsonBtn");
+  const irTabs = document.querySelectorAll("[data-ir-tab]");
+  if (irCodeEl && irSourceEl && irTabs.length > 0 && IR_OUTPUTS) {
+    let currentJson = "";
+
+    function selectIrTab(key) {
+      const view = IR_OUTPUTS[key] || IR_OUTPUTS.apispec;
+      if (!view) return;
+      currentJson = JSON.stringify(view.payload ?? {}, null, 2);
+      irCodeEl.textContent = currentJson;
+      irSourceEl.textContent = view.source || "";
+      irTabs.forEach((btn) => {
+        const active = btn.getAttribute("data-ir-tab") === key;
+        btn.setAttribute("aria-selected", String(active));
+        btn.classList.toggle("border-[var(--accent-purple)]", active);
+        btn.classList.toggle("bg-[var(--accent-purple)]/10", active);
+        btn.classList.toggle("border-white/[0.08]", !active);
+        btn.classList.toggle("bg-[var(--surface-1)]/60", !active);
+      });
+    }
+
+    irTabs.forEach((btn) => {
+      btn.addEventListener("click", () => selectIrTab(btn.getAttribute("data-ir-tab")));
+    });
+
+    if (irCopyBtn) {
+      irCopyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(currentJson);
+        } catch {}
+        showToast(getLang() === "zh" ? "已复制真实 JSON 产物" : "Captured JSON copied");
+      });
+    }
+
+    selectIrTab("apispec");
+  }
 });
