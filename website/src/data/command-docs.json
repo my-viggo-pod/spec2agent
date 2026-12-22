@@ -169,6 +169,30 @@
         "default": null,
         "enum": null,
         "description": "Option --enhance"
+      },
+      {
+        "name": "--use-plugins",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "description": "Enable external parser plugins explicitly"
+      },
+      {
+        "name": "--plugin",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Parser plugin identifier to invoke when --use-plugins is set"
+      },
+      {
+        "name": "--plugin-dir",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Directory containing custom parser plugins"
       }
     ]
   },
@@ -263,6 +287,14 @@
         "default": null,
         "enum": null,
         "description": "Option --out-dir"
+      },
+      {
+        "name": "--no-call-graph",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "description": "Skip call-graph extraction even when supported"
       }
     ]
   },
@@ -362,6 +394,97 @@
         "default": null,
         "enum": null,
         "description": "Option --with-retrieval-hints"
+      },
+      {
+        "name": "--strategy",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "semantic",
+          "fixed",
+          "hierarchical",
+          "adaptive",
+          "legacy",
+          "parent_child"
+        ],
+        "description": "Chunking tier strategy override"
+      },
+      {
+        "name": "--embedding",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Embedding model identifier"
+      },
+      {
+        "name": "--embedding-url",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Loopback OpenAI-compatible embedding endpoint URL"
+      },
+      {
+        "name": "--use-plugins",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "description": "Enable external output plugins explicitly"
+      },
+      {
+        "name": "--target-plugin",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "dify",
+          "ragflow",
+          "static-site"
+        ],
+        "description": "Target output plugin (requires --use-plugins)"
+      },
+      {
+        "name": "--target-url",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Target endpoint URL for dify/ragflow output plugins"
+      },
+      {
+        "name": "--target-token",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Bearer token for dify/ragflow output plugins"
+      },
+      {
+        "name": "--dataset-id",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Target dataset identifier for dify/ragflow output plugins"
+      },
+      {
+        "name": "--preview-chunks",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "description": "Include chunk preview diagnostics in output"
+      },
+      {
+        "name": "--materialize-chroma",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "description": "Write materialized ChromaDB collection files"
       }
     ]
   },
@@ -1077,6 +1200,22 @@
           "en"
         ],
         "description": "Option --lang"
+      },
+      {
+        "name": "--serve",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "description": "Serve generated preview.html locally on loopback"
+      },
+      {
+        "name": "--port",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Port for --serve local HTTP preview server"
       }
     ]
   },
@@ -1186,6 +1325,33 @@
         "default": null,
         "enum": null,
         "description": "Option --enhance"
+      },
+      {
+        "name": "--engine",
+        "type": "enum",
+        "required": false,
+        "default": "builtin",
+        "enum": [
+          "builtin",
+          "prism"
+        ],
+        "description": "Mock generation or server engine"
+      },
+      {
+        "name": "--serve",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "description": "Start a local loopback mock HTTP server"
+      },
+      {
+        "name": "--port",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Port for --serve local mock server"
       }
     ]
   },
@@ -1267,6 +1433,25 @@
         "default": null,
         "enum": null,
         "description": "Option --max-retries"
+      },
+      {
+        "name": "--engine",
+        "type": "enum",
+        "required": false,
+        "default": "pytest",
+        "enum": [
+          "pytest",
+          "schemathesis"
+        ],
+        "description": "Contract test engine selection"
+      },
+      {
+        "name": "--timeout-ms",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Timeout in milliseconds for external test runner"
       }
     ]
   },
