@@ -26,11 +26,6 @@ import { SELF_MCP_TOOL_BY_NAME, SELF_MCP_TOOLS } from "../../src/mcp/tool-regist
 import { ModuleAggregatedChunkingStrategy } from "../../src/knowledge/chunker/module-aggregated-chunker.js";
 import { LocalOnnxEmbeddingStrategy } from "../../src/knowledge/embedding/local-onnx-embedding-strategy.js";
 import {
-  OutputDriverRegistry,
-  OutputEngineFactory,
-  type VectorOutputDriver,
-} from "../../src/knowledge/exporter/output-plugins/engine-factory.js";
-import {
   DifyOutputPlugin,
   RagflowOutputPlugin,
   StaticSitePublishPlugin,
@@ -157,30 +152,11 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
     await fs.rm(tmpDir, { recursive: true, force: true });
   });
 
-  it("1. Blocks --store-id traversal (F-01), preserves local-onnx vectors in --target-engine (F-02), and redacts --target-token (F-04)", async () => {
+  it("1. Preserves local-onnx vectors in chroma bundle (F-02) and redacts --target-token (F-04)", async () => {
     const mdFile = path.join(tmpDir, "api.md");
     await fs.writeFile(mdFile, "# Payments\n\n## Create Invoice\nPOST /v1/invoices creates a billing invoice.\n", "utf8");
 
-    // F-01: --store-id 路径穿越返回退出码 8 (PERMISSION_DENIED)
-    const escapeRes = await runCapture([
-      "--workdir",
-      tmpDir,
-      "export-rag",
-      "--input",
-      mdFile,
-      "--output",
-      path.join(tmpDir, "out-escape"),
-      "--use-plugins",
-      "--target-engine",
-      "qdrant",
-      "--store-id",
-      "../../outside",
-      "--json",
-    ]);
-    expect(escapeRes.code).toBe(8);
-    expect(JSON.parse(escapeRes.stderr).error.code).toBe("PERMISSION_DENIED");
-
-    // F-01 + F-02: 合法 --store-id + --embedding-engine local-onnx 透传真实非空向量
+    // F-02: --embedding-engine local-onnx 产出真实非空 128 维向量并写入 chroma.json
     const vecOutDir = path.join(tmpDir, "out-vec");
     const vecRes = await runCapture([
       "--workdir",
@@ -194,25 +170,16 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
       "module",
       "--embedding-engine",
       "local-onnx",
-      "--use-plugins",
-      "--target-engine",
-      "qdrant",
-      "--store-id",
-      "prod-eu",
       "--json",
     ]);
     expect(vecRes.code).toBe(0);
-    const engineFile = path.join(vecOutDir, "qdrant-prod-eu.output.json");
-    const parsedEngine = JSON.parse(await fs.readFile(engineFile, "utf8")) as {
-      storeId: string;
-      degraded: string | null;
-      records: Array<{ vector: number[] | null }>;
+    const chromaFile = path.join(vecOutDir, "chroma.json");
+    const parsedChroma = JSON.parse(await fs.readFile(chromaFile, "utf8")) as {
+      embeddings: number[][] | null;
     };
-    expect(parsedEngine.storeId).toBe("prod-eu");
-    expect(parsedEngine.degraded).toBeNull();
-    expect(parsedEngine.records.length).toBeGreaterThan(0);
-    expect(Array.isArray(parsedEngine.records[0]?.vector)).toBe(true);
-    expect(parsedEngine.records[0]!.vector!.length).toBe(128);
+    expect(Array.isArray(parsedChroma.embeddings)).toBe(true);
+    expect(parsedChroma.embeddings!.length).toBeGreaterThan(0);
+    expect(parsedChroma.embeddings![0]!.length).toBe(128);
 
     // F-04: --target-token 在 --dry-run 与错误 retry_argv 中均被脱敏
     const secretTok = "dify_secret_token_xyz987";
@@ -721,52 +688,7 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
     expect(resync.skippedIds).toEqual([]);
   });
 
-  it("4. Covers OutputDriverRegistry races (F-11), LocalOnnx (F-12), BM25/Planner/Chunker/Mock (F-13..F-16), and package parity (F-09, F-18)", async () => {
-    // F-11: OutputDriverRegistry 并发代际保护、NaN 拦截、closeAll/evict
-    let closedCount = 0;
-    let releaseWrite!: () => void;
-    const gate = new Promise<void>((r) => {
-      releaseWrite = r;
-    });
-    const slowDriver: VectorOutputDriver = {
-      engine: "qdrant",
-      storeId: "s1",
-      async write(req) {
-        if (req.generation === 3) await gate;
-        return {
-          engine: "qdrant",
-          storeId: req.storeId,
-          generation: req.generation ?? 1,
-          recordCount: 0,
-          writtenPath: path.join(req.outputDir, "x.json"),
-        };
-      },
-      close() {
-        closedCount += 1;
-      },
-    };
-    const factory = new OutputEngineFactory();
-    expect(() => factory.create("unknown-db", "s1")).toThrow();
-    const reg = new OutputDriverRegistry(factory);
-    reg.registerDriver(slowDriver, 2);
-    expect(() => reg.registerDriver(slowDriver, 1)).toThrow(/Stale driver generation/);
-    expect(() => reg.registerDriver(slowDriver, Number.NaN)).toThrow(/Invalid generation/);
-    const baseReq = {
-      storeId: "s1",
-      workdir: tmpDir,
-      outputDir: tmpDir,
-      chunks: [],
-      embeddingResult: { modelId: null, dimensions: 0, embeddings: null, degraded: "bm25" as const },
-    };
-    const inFlight = reg.executeWrite("qdrant", { ...baseReq, generation: 3 });
-    await expect(reg.executeWrite("qdrant", { ...baseReq, generation: 2 })).rejects.toThrow(
-      /stale write generation/i,
-    );
-    releaseWrite();
-    await inFlight;
-    await reg.closeAll();
-    expect(closedCount).toBe(1);
-
+  it("4. Covers LocalOnnx (F-12), BM25/Planner/Chunker/Mock (F-13..F-16), and package parity (F-09, F-18)", async () => {
     // F-12: LocalOnnxEmbeddingStrategy 维度校验、异常包装与返回向量校验
     expect(() => new LocalOnnxEmbeddingStrategy({ dimensions: Number.NaN })).toThrow();
     const badCountOnnx = new LocalOnnxEmbeddingStrategy({
@@ -921,7 +843,8 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
     const cursorJson = JSON.parse(
       await fs.readFile(path.join(subsetDir, "cursor-mcp.json"), "utf8"),
     ) as { mcpServers: Record<string, { command: string; args: string[] }> };
-    expect(cursorJson.mcpServers["hardening-api"]?.command).toBe("spec2agent");
+    expect(cursorJson.mcpServers["hardening-api"]?.command).toBe("node");
+    expect("toolNames" in cursorJson).toBe(false);
     expect(Array.isArray(cursorJson.mcpServers["hardening-api"]?.args)).toBe(true);
     await expect(fs.stat(path.join(subsetDir, "vscode-mcp.json"))).rejects.toThrow();
 

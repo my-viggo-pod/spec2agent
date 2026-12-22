@@ -4,6 +4,7 @@ import { WireError } from "../../core/exit-codes.js";
 import { assertWithinWorkdir } from "../../core/workdir-guard.js";
 import { resolveToolCommand } from "../../runtime/platform.js";
 import { SubprocessRunner } from "../../runtime/subprocess-runner.js";
+import type { McpServerLaunchEntry } from "./types.js";
 
 export interface OpenApiMcpGenRequest {
   readonly inputPath: string;
@@ -21,6 +22,7 @@ export interface OpenApiMcpGenResult {
   readonly serverName: string;
   readonly transport: "stdio" | "streamable-http";
   readonly generatedFiles: readonly string[];
+  readonly entrypointCommand: McpServerLaunchEntry;
   readonly durationMs: number;
 }
 
@@ -53,6 +55,22 @@ function resolveGeneratorCommand(binary: string) {
   return resolveToolCommand([binary], {
     extraDirs: [path.resolve(process.cwd(), "node_modules", ".bin")],
   });
+}
+
+async function resolveGeneratedEntrypoint(outputDir: string): Promise<string> {
+  const candidates = [
+    path.join(outputDir, "build", "index.js"),
+    path.join(outputDir, "dist", "index.js"),
+  ];
+  for (const candidate of candidates) {
+    try {
+      await fs.access(candidate);
+      return candidate;
+    } catch {
+      // continue checking next candidate
+    }
+  }
+  return candidates[0]!;
 }
 
 /**
@@ -107,12 +125,19 @@ export async function runOpenApiMcpGenerator(
     );
   }
   const entries = await fs.readdir(safeOutput).catch(() => [] as string[]);
+  const entrypointPath = await resolveGeneratedEntrypoint(safeOutput);
+  const entrypointCommand: McpServerLaunchEntry = {
+    command: "node",
+    args: [entrypointPath],
+    ...(safeBaseUrl ? { env: { API_BASE_URL: safeBaseUrl } } : {}),
+  };
   return {
     generator: "openapi-mcp-generator",
     outputDir: safeOutput,
     serverName: safeServerName,
     transport,
     generatedFiles: entries.sort(),
+    entrypointCommand,
     durationMs: res.durationMs,
   };
 }

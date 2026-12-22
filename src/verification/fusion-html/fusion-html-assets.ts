@@ -8,8 +8,6 @@ const require = createRequire(import.meta.url);
 export interface FusionHtmlAssets {
   readonly scalarJs?: string;
   readonly scalarCss?: string;
-  readonly markmapJs?: string;
-  readonly d3Js?: string;
 }
 
 let cachedAssets: FusionHtmlAssets | null | undefined;

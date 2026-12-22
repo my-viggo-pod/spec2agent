@@ -12,6 +12,12 @@ export type AiClientTarget = (typeof SUPPORTED_AI_CLIENTS)[number];
 
 export type McpGeneratorKind = "builtin" | "openapi-mcp-generator";
 
+export interface McpServerLaunchEntry {
+  readonly command: string;
+  readonly args: readonly string[];
+  readonly env?: Readonly<Record<string, string>>;
+}
+
 export interface SkillMcpParityReport {
   readonly ok: boolean;
   readonly expectedToolCount: number;
@@ -66,20 +72,13 @@ export interface SkillTemplateStrategy {
 
 export interface McpServerConfigArtifact {
   readonly schemaVersion: "1.0";
+  readonly serverMode: "spec-only" | "external-ts";
+  readonly runtimeNote?: string;
   readonly serverSlug: string;
   readonly apiTitle: string;
   readonly apiVersion: string;
   readonly baseUrl: string;
-  readonly mcpServers: Readonly<
-    Record<
-      string,
-      {
-        readonly command: string;
-        readonly args: readonly string[];
-        readonly env?: Readonly<Record<string, string>>;
-      }
-    >
-  >;
+  readonly mcpServers: Readonly<Record<string, McpServerLaunchEntry>>;
   readonly tools: ReadonlyArray<{
     readonly name: string;
     readonly description: string;
@@ -134,6 +133,7 @@ export interface ExternalMcpGeneratorSummary {
   readonly outputDir: string;
   readonly serverName: string;
   readonly generatedFiles: readonly string[];
+  readonly entrypointCommand?: McpServerLaunchEntry;
 }
 
 export interface PackageResult {

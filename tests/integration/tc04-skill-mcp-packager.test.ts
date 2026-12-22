@@ -113,7 +113,9 @@ describe("TC-04 Skill/MCP Auto-Packager & Spec-Code Parity", () => {
     const mcpJson = JSON.parse(
       await fs.readFile(path.join(pkgOutDir, "mcp-server.json"), "utf8"),
     );
-    expect(mcpJson.mcpServers["payments-service"]).toBeDefined();
+    expect(mcpJson.serverMode).toBe("spec-only");
+    expect(mcpJson.runtimeNote).toContain("openapi-mcp-generator");
+    expect(mcpJson.mcpServers).toEqual({});
     expect(mcpJson.tools[0].http.method).toBe("POST");
     expect(mcpJson.tools[0].http.path).toBe("/v1/charges");
 

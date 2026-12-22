@@ -1,35 +1,42 @@
 import type { ApiSpecIR } from "../../ir/api-spec-ir.js";
 import type {
   AiClientTarget,
+  McpGeneratorKind,
   McpServerConfigArtifact,
+  McpServerLaunchEntry,
   PackagedToolSpec,
   SkillsBatchManifest,
 } from "./types.js";
 
+const SPEC_ONLY_RUNTIME_NOTE =
+  "Builtin mode emits a spec-only tool bundle without scaffolding a target-API MCP server binary. Re-run with --mcp-generator openapi-mcp-generator to generate a runnable TypeScript MCP server, or point your client config at your target-API MCP server.";
+
 /**
- * 构建目标项目 API 的 mcp-server.json（客户端配置 + 可执行 tool 输入规范）
+ * 构建目标项目 API 的 mcp-server.json（区分 spec-only 规范包与外部生成的真实可执行 MCP Server）
  */
 export function buildMcpServerConfigArtifact(params: {
   readonly slug: string;
   readonly apiSpec: ApiSpecIR;
   readonly baseUrl: string;
   readonly tools: readonly PackagedToolSpec[];
+  readonly mcpGenerator?: McpGeneratorKind;
+  readonly externalServerEntry?: McpServerLaunchEntry;
 }): McpServerConfigArtifact {
+  const isExternal =
+    params.mcpGenerator === "openapi-mcp-generator" && params.externalServerEntry !== undefined;
   return {
     schemaVersion: "1.0",
+    serverMode: isExternal ? "external-ts" : "spec-only",
+    ...(isExternal ? {} : { runtimeNote: SPEC_ONLY_RUNTIME_NOTE }),
     serverSlug: params.slug,
     apiTitle: params.apiSpec.info.title,
     apiVersion: params.apiSpec.info.version,
     baseUrl: params.baseUrl,
-    mcpServers: {
-      [params.slug]: {
-        command: "spec2agent",
-        args: ["mcp", "--transport", "stdio"],
-        env: {
-          API_BASE_URL: params.baseUrl,
-        },
-      },
-    },
+    mcpServers: isExternal
+      ? {
+          [params.slug]: params.externalServerEntry!,
+        }
+      : {},
     tools: params.tools.map((t) => {
       const parameterLocations: Record<string, "path" | "query" | "header" | "cookie" | "body"> = {};
       for (const p of t.parameters) {

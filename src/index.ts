@@ -149,17 +149,6 @@ export { exportChromaBundle } from "./knowledge/exporter/chroma-exporter.js";
 export { exportJsonlBundle } from "./knowledge/exporter/jsonl-exporter.js";
 export { runExportRagPipeline } from "./knowledge/exporter/export-rag-pipeline.js";
 export {
-  CANONICAL_OUTPUT_ENGINES,
-  OUTPUT_ENGINE_COUNT,
-  OutputDriverRegistry,
-  OutputEngineFactory,
-  type DriverFactoryFn,
-  type OutputWriteRequest,
-  type OutputWriteResult,
-  type VectorOutputDriver,
-  type VectorOutputEngine,
-} from "./knowledge/exporter/output-plugins/engine-factory.js";
-export {
   DifyOutputPlugin,
   RagflowOutputPlugin,
   StaticSitePublishPlugin,
