@@ -52,12 +52,6 @@ export const I18N = {
     "caps.c6.stage": "Quality",
     "caps.c6.title": "API Lint, Mocks &amp; Evaluation",
     "caps.c6.desc": "Validate OpenAPI specs offline, generate realistic 200/4xx/5xx mock servers, scaffold pytest contract suites, and benchmark knowledge base recall quality.",
-    "cinema.title": "Watch the local pipeline execute.",
-    "cinema.subtitle": "Pick one of four workflows below, then press Play to inspect the end-to-end architecture in a single clean pass.",
-    "cinema.b1": "Parse &amp; Index",
-    "cinema.b2": "Lint &amp; Mock",
-    "cinema.b3": "Agent MCP Tools",
-    "cinema.b4": "Dify RAG API",
     "deploy.title": "Local-first by construction.",
     "deploy.subtitle": "From an engineer's laptop to air-gapped networks, ApiForge keeps source code, specs, and SQLite indexes strictly inside your boundary.",
     "trust.t1": "100% Local Data Residency",
@@ -96,6 +90,8 @@ export const I18N = {
     "footer.colDev": "Developers",
     "footer.colOss": "Open Source",
     "footer.overview": "Overview",
+    "footer.capabilities": "Core Capabilities",
+    "footer.faq": "FAQ",
     "footer.playground": "CLI Playground",
     "footer.docs": "Documentation ↗",
     "footer.download": "Download Releases ↗",
@@ -104,6 +100,7 @@ export const I18N = {
     "footer.cliRef": "Interactive CLI Playground",
     "footer.repo": "Repository ↗",
     "footer.issues": "Issues ↗",
+    "footer.prs": "Pull Requests ↗",
     "footer.changelog": "Releases ↗"
   },
   zh: {
@@ -159,12 +156,6 @@ export const I18N = {
     "caps.c6.stage": "质量保障",
     "caps.c6.title": "规范校验、Mock 与契约评估",
     "caps.c6.desc": "离线校验 OpenAPI 规范，自动生成 200/4xx/5xx 语义 Mock 与本地模拟服务，产出 pytest 契约用例并评估知识库召回质量。",
-    "cinema.title": "在 3D 镜头下看清本地流水线。",
-    "cinema.subtitle": "选择下方任意核心场景并按下播放键，单次完整演示全链路流转，播完自动停帧不循环打扰。",
-    "cinema.b1": "解析与入库",
-    "cinema.b2": "校验与 Mock",
-    "cinema.b3": "Agent MCP 工具",
-    "cinema.b4": "Dify RAG 接口",
     "deploy.title": "从架构底层坚持本地优先。",
     "deploy.subtitle": "无论是个人开发机还是私有内网环境，ApiForge 始终将源码、接口规范与 SQLite 索引严格留在你的边界之内。",
     "trust.t1": "100% 本地数据驻留",
@@ -263,10 +254,29 @@ export function applyLanguage(lang, { syncUrl = false } = {}) {
     if (dict[key]) el.innerHTML = dict[key];
   });
 
-  // Keep deep-link hrefs aligned with active language
+  // Keep deep-link hrefs and internal page links aligned with active language
   document.querySelectorAll("a[data-cmd-deeplink]").forEach((a) => {
     const cmd = a.getAttribute("data-cmd-deeplink");
     a.setAttribute("href", `./playground.html?cmd=${encodeURIComponent(cmd)}&lang=${currentLang}`);
+  });
+  document.querySelectorAll("a[data-internal-page]").forEach((a) => {
+    const target = a.getAttribute("data-internal-page");
+    if (target) a.setAttribute("href", `${target}?lang=${currentLang}`);
+  });
+  const GH_DOCS = currentLang === "zh"
+    ? {
+        readme: "https://github.com/my-viggo-pod/api-forge/blob/master/README.zh-CN.md",
+        quickstart: "https://github.com/my-viggo-pod/api-forge/blob/master/README.zh-CN.md#%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B",
+        mcp: "https://github.com/my-viggo-pod/api-forge/blob/master/README.zh-CN.md#%E8%87%AA%E8%BA%AB-mcp-server"
+      }
+    : {
+        readme: "https://github.com/my-viggo-pod/api-forge/blob/master/README.md",
+        quickstart: "https://github.com/my-viggo-pod/api-forge/blob/master/README.md#quick-start",
+        mcp: "https://github.com/my-viggo-pod/api-forge/blob/master/README.md#mcp-server"
+      };
+  document.querySelectorAll("a[data-gh-doc]").forEach((a) => {
+    const key = a.getAttribute("data-gh-doc");
+    if (GH_DOCS[key]) a.setAttribute("href", GH_DOCS[key]);
   });
 
   const langLabel = document.getElementById("langCurrentLabel");

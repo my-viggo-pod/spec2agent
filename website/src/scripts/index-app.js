@@ -4,7 +4,6 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import HERO_OUTPUTS from "../data/hero-outputs.json";
 import { initI18n, getLang, showToast } from "./i18n.js";
 import { createTerminalController, ANSI } from "./terminal.js";
-import { initLazyCinema } from "./cinema.js";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -97,9 +96,6 @@ document.addEventListener("DOMContentLoaded", () => {
     heroTerm.setOs("linux");
     runHeroScene("cli");
   }
-
-  // Lazy-loaded 3D Cinema
-  initLazyCinema();
 
   // Subtle metric count-up on scroll (respects prefers-reduced-motion)
   const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;

@@ -57,16 +57,16 @@
   <header class="sticky top-0 z-50 h-12 w-full border-b border-white/[0.07] bg-black/80 backdrop-blur-md">
     <div class="page-wrap relative flex h-12 items-center justify-between gap-4 px-5 text-sm text-[var(--text-secondary)] select-none sm:px-8">
       <div class="flex items-center gap-4">
-        <a href="./index.html" class="flex items-center gap-2 py-2 pr-1 text-[var(--ink-white)] transition-opacity hover:opacity-80 whitespace-nowrap">
+        <a href="./index.html" data-internal-page="./index.html" class="flex items-center gap-2 py-2 pr-1 text-[var(--ink-white)] transition-opacity hover:opacity-80 whitespace-nowrap">
           <span class="inline-flex h-2 w-2 rounded-full bg-[var(--accent-purple)]"></span>
           <span class="font-mono-code text-sm font-medium tracking-tight text-white">api-forge</span>
           <span class="hidden rounded border border-white/[0.09] px-1.5 py-0.5 font-mono-code text-[10px] leading-none text-[var(--text-muted)] sm:inline-block">v0.1.0</span>
         </a>
 
         <nav aria-label="Primary navigation" class="hidden items-center gap-4 ml-1 md:flex lg:gap-5 lg:ml-2">
-          <a href="./index.html" data-i18n="nav.overview" class="hdr-nav-item py-1.5 text-sm font-normal whitespace-nowrap">Overview</a>
-          <a href="./playground.html" data-i18n="nav.playground" class="hdr-nav-item active py-1.5 text-sm font-normal whitespace-nowrap">Playground</a>
-          <a href="https://github.com/my-viggo-pod/api-forge#readme" target="_blank" rel="noopener noreferrer" data-i18n="nav.docs" class="hdr-nav-item py-1.5 text-sm font-normal whitespace-nowrap">Docs</a>
+          <a href="./index.html" data-internal-page="./index.html" data-i18n="nav.overview" class="hdr-nav-item py-1.5 text-sm font-normal whitespace-nowrap">Overview</a>
+          <a href="./playground.html" data-internal-page="./playground.html" data-i18n="nav.playground" class="hdr-nav-item active py-1.5 text-sm font-normal whitespace-nowrap">Playground</a>
+          <a href="https://github.com/my-viggo-pod/api-forge/blob/master/README.md" target="_blank" rel="noopener noreferrer" data-gh-doc="readme" data-i18n="nav.docs" class="hdr-nav-item py-1.5 text-sm font-normal whitespace-nowrap">Docs</a>
           <a href="https://github.com/my-viggo-pod/api-forge/releases" target="_blank" rel="noopener noreferrer" data-i18n="nav.releases" class="hdr-nav-item py-1.5 text-sm font-normal whitespace-nowrap">Releases</a>
           <a href="https://github.com/my-viggo-pod/api-forge" target="_blank" rel="noopener noreferrer" aria-label="api-forge GitHub repository"
              class="hdr-nav-item inline-flex items-center gap-1.5 py-1.5 text-sm font-normal whitespace-nowrap">
@@ -176,7 +176,7 @@
             <a role="menuitem" href="https://github.com/my-viggo-pod/api-forge/releases" target="_blank" rel="noopener noreferrer" class="nav-dropdown-item">
               <span data-i18n="dl.releases" class="text-sm text-[var(--ink-soft)]">All Releases on GitHub ↗</span>
             </a>
-            <a role="menuitem" href="./playground.html" class="nav-dropdown-item">
+            <a role="menuitem" href="./playground.html" data-internal-page="./playground.html" class="nav-dropdown-item">
               <span data-i18n="dl.playground" class="text-sm text-[var(--accent-purple)]">Try in CLI Playground →</span>
             </a>
           </div>

@@ -192,13 +192,34 @@ async function run() {
       }
     });
 
-    await check("index.html 3D cinema selector buttons switch scenes 0..3", async () => {
-      for (const idx of ["1", "2", "3", "0"]) {
-        await page.click(`[data-cinema-scene="${idx}"]`);
-        await page.waitForTimeout(100);
-        assert.ok((await page.locator("#cinemaOverlayLabel").textContent()).length > 0);
-      }
-      assert.ok(await page.locator("#cinemaPlayBtn").isVisible());
+    await check("index.html has no 3D cinema section and all <a> hyperlinks are valid", async () => {
+      const assets = fs.readdirSync(path.join(DIST_DIR, "assets"));
+      assert.equal(assets.some((f) => f.includes("vendor-three")), false, "Unused vendor-three chunk must not be emitted");
+      const audit = await page.evaluate(() => {
+        const hasCinema = Boolean(document.querySelector("#cinema-section, #threeCinemaCanvas"));
+        const anchors = Array.from(document.querySelectorAll("a"));
+        const bad = [];
+        for (const a of anchors) {
+          const href = (a.getAttribute("href") || "").trim();
+          if (!href || href === "#" || href.startsWith("javascript:")) {
+            bad.push(`invalid href: ${href}`);
+          } else if (href.startsWith("#")) {
+            if (!document.getElementById(href.slice(1))) bad.push(`missing anchor target: ${href}`);
+          } else if (href.startsWith("https://")) {
+            const target = a.getAttribute("target");
+            const rel = a.getAttribute("rel") || "";
+            if (target !== "_blank" || !rel.includes("noopener") || !rel.includes("noreferrer")) {
+              bad.push(`external link missing target/rel: ${href}`);
+            }
+          } else if (!href.startsWith("./index.html") && !href.startsWith("./playground.html")) {
+            bad.push(`unexpected relative href: ${href}`);
+          }
+        }
+        return { hasCinema, count: anchors.length, bad };
+      });
+      assert.equal(audit.hasCinema, false, "3D cinema section should be removed");
+      assert.ok(audit.count >= 40, `Expected >= 40 links on index.html, got ${audit.count}`);
+      assert.deepEqual(audit.bad, [], `Broken/invalid links on index.html: ${audit.bad.join(", ")}`);
     });
 
     await check("index.html copy install command button triggers toast", async () => {
