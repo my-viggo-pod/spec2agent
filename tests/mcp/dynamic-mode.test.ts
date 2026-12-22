@@ -21,13 +21,13 @@ describe("mcp/dynamic-mode (--tool-mode dynamic)", () => {
     expect(searchSelfMcpTools()).toHaveLength(13);
     const kbTools = searchSelfMcpTools("kb");
     expect(kbTools.map((t) => t.name)).toEqual(
-      expect.arrayContaining(["apiforge_kb_query", "apiforge_kb_sync", "apiforge_kb_recall_test"]),
+      expect.arrayContaining(["spec2agent_kb_query", "spec2agent_kb_sync", "spec2agent_kb_recall_test"]),
     );
     expect(searchSelfMcpTools(undefined, 2)).toHaveLength(2);
   });
 
   it("exposes only search_tools and execute_tool and executes validated tools end-to-end", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-dyn-mcp-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-dyn-mcp-"));
     tempDirs.push(tmp);
     await fs.writeFile(
       path.join(tmp, "demo.json"),
@@ -70,7 +70,7 @@ describe("mcp/dynamic-mode (--tool-mode dynamic)", () => {
         expect(searchRes.isError).toBeFalsy();
         const searchEnv = JSON.parse((searchRes.content as Array<{ text: string }>)[0]!.text);
         expect(searchEnv.ok).toBe(true);
-        expect(searchEnv.data.tools.map((t: { name: string }) => t.name)).toContain("apiforge_preview");
+        expect(searchEnv.data.tools.map((t: { name: string }) => t.name)).toContain("spec2agent_preview");
         expect(searchEnv.data.total).toBeGreaterThanOrEqual(1);
 
         const allSearch = await client.callTool({ name: "search_tools", arguments: {} });
@@ -80,7 +80,7 @@ describe("mcp/dynamic-mode (--tool-mode dynamic)", () => {
         const execRes = await client.callTool({
           name: "execute_tool",
           arguments: {
-            name: "apiforge_preview",
+            name: "spec2agent_preview",
             arguments: { input: "demo.json", output: "dyn-preview" },
           },
         });
@@ -91,7 +91,7 @@ describe("mcp/dynamic-mode (--tool-mode dynamic)", () => {
 
         const unknownRes = await client.callTool({
           name: "execute_tool",
-          arguments: { name: "apiforge_does_not_exist", arguments: {} },
+          arguments: { name: "spec2agent_does_not_exist", arguments: {} },
         });
         expect(unknownRes.isError).toBe(true);
         const unknownEnv = JSON.parse((unknownRes.content as Array<{ text: string }>)[0]!.text);

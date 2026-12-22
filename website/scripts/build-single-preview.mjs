@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Builds a self-contained single-file HTML preview (api-forge-landing.html)
+ * Builds a self-contained single-file HTML preview (spec2agent-landing.html)
  * that embeds BOTH #view-index and #view-playground so every ./playground.html
  * link and ?cmd=<id> deep-link works seamlessly inside Canvas or offline file://
  * without needing sibling HTML files.
@@ -15,7 +15,7 @@ const WEBSITE_DIR = path.resolve(__dirname, "..");
 const DIST_DIR = path.join(WEBSITE_DIR, "dist");
 const OUT_HTML =
   process.argv[2] ||
-  "/working_dir/c_d1d7c890ab635c50/artifacts/file_generation/ttl=63d/output/api-forge-landing.html";
+  "/working_dir/c_d1d7c890ab635c50/artifacts/file_generation/ttl=63d/output/spec2agent-landing.html";
 
 const require = createRequire(import.meta.url);
 const esbuild = require(path.join(WEBSITE_DIR, "node_modules", "esbuild"));
@@ -77,8 +77,8 @@ document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll(".nav-dropdown-panel").forEach((p) => (p.hidden = true));
     document.querySelectorAll('[aria-haspopup="menu"]').forEach((b) => b.setAttribute("aria-expanded", "false"));
     window.scrollTo({ top: 0, behavior: "instant" });
-    if (isPg && cmd && typeof window.__APIFORGE_SELECT_CMD__ === "function") {
-      window.__APIFORGE_SELECT_CMD__(cmd);
+    if (isPg && cmd && typeof window.__SPEC2AGENT_SELECT_CMD__ === "function") {
+      window.__SPEC2AGENT_SELECT_CMD__(cmd);
     }
     setTimeout(() => window.dispatchEvent(new Event("resize")), 40);
   }

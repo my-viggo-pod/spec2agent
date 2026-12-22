@@ -119,7 +119,7 @@ const SAMPLE_SPEC = {
 
 describe("TC-05 Preview, Mock, Eval & Smoke Loop", () => {
   it("generates 3 deterministic mock sets per endpoint with example->default->faker priority and serves 200/4xx/5xx", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-tc05-mock-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-tc05-mock-"));
     tempDirs.push(tmp);
     const specFile = path.join(tmp, "petstore.json");
     await fs.writeFile(specFile, JSON.stringify(SAMPLE_SPEC), "utf8");
@@ -173,7 +173,7 @@ describe("TC-05 Preview, Mock, Eval & Smoke Loop", () => {
   });
 
   it("generates single offline preview.html with category.json, @zh/@en fallback, zero CDN, and count assertions", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-tc05-prev-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-tc05-prev-"));
     tempDirs.push(tmp);
     const specFile = path.join(tmp, "petstore.json");
     const catFile = path.join(tmp, "category.json");
@@ -220,7 +220,7 @@ describe("TC-05 Preview, Mock, Eval & Smoke Loop", () => {
   });
 
   it("generates pytest suite, runs real mock smoke loop to PASS, and blocks live failures after retry limit (exit 6)", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-tc05-eval-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-tc05-eval-"));
     tempDirs.push(tmp);
     const specFile = path.join(tmp, "petstore.json");
     await fs.writeFile(specFile, JSON.stringify(SAMPLE_SPEC), "utf8");
@@ -328,7 +328,7 @@ describe("TC-05 Preview, Mock, Eval & Smoke Loop", () => {
   });
 
   it.skipIf(!hasSpecRepo())("matches verification/mock-and-eval spec (Spec-Code Parity)", async () => {
-    const specRoot = process.env.APIFORGE_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
+    const specRoot = process.env.SPEC2AGENT_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
     const active = path.join(
       specRoot,
       "openspec/changes/add-preview-mock-and-eval/specs/verification/mock-and-eval/spec.md",

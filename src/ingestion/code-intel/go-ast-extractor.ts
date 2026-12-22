@@ -7,7 +7,7 @@ import { SubprocessRunner } from "../../runtime/subprocess-runner.js";
 import type { AstExtractionResult } from "./types.js";
 
 function resolveGoWorkerTarget(): { command: string; args: string[] } {
-  const envBin = process.env.APIFORGE_GO_AST_BIN?.trim();
+  const envBin = process.env.SPEC2AGENT_GO_AST_BIN?.trim();
   if (envBin && fs.existsSync(envBin)) {
     return { command: envBin, args: [] };
   }
@@ -18,7 +18,7 @@ function resolveGoWorkerTarget(): { command: string; args: string[] } {
   }
   const srcGo = path.join(root, "src", "ingestion", "code-intel", "workers", "go_ast_extractor.go");
   if (fs.existsSync(srcGo)) {
-    const goBin = resolveToolBinary(["go"], { envOverrideKey: "APIFORGE_GO_BIN" }) ?? resolveExecutableName("go");
+    const goBin = resolveToolBinary(["go"], { envOverrideKey: "SPEC2AGENT_GO_BIN" }) ?? resolveExecutableName("go");
     return { command: goBin, args: ["run", srcGo] };
   }
   throw new WireError("PARSE_FAILED", "Go AST worker binary/source not found", {

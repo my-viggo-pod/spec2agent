@@ -37,7 +37,7 @@ describe("TC-16 MCP SDK v2 (2026-07-28) & 11-Tool Parity", () => {
   });
 
   it("answers MCP 2026-07-28 stateless server/discover over Streamable HTTP with Bearer auth", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-tc16-v2-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-tc16-v2-"));
     tempDirs.push(tmp);
     const token = "mcp-v2-discover-token";
     const srv = await startSelfMcpHttpServer({
@@ -84,14 +84,14 @@ describe("TC-16 MCP SDK v2 (2026-07-28) & 11-Tool Parity", () => {
       const metaServerInfo = body.result?._meta?.["io.modelcontextprotocol/serverInfo"] as
         | { name?: string }
         | undefined;
-      expect(body.result?.serverInfo?.name ?? metaServerInfo?.name).toBe("api-forge");
+      expect(body.result?.serverInfo?.name ?? metaServerInfo?.name).toBe("spec2agent");
     } finally {
       await srv.close();
     }
   });
 
   it("returns exit code 5 (DEPENDENCY_MISSING) when package --mcp-generator openapi-mcp-generator binary is missing", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-tc16-omg-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-tc16-omg-"));
     tempDirs.push(tmp);
     const specPath = path.join(tmp, "pet.json");
     await fs.writeFile(
@@ -108,8 +108,8 @@ describe("TC-16 MCP SDK v2 (2026-07-28) & 11-Tool Parity", () => {
       "utf8",
     );
 
-    const prev = process.env.APIFORGE_OPENAPI_MCP_GEN_BIN;
-    process.env.APIFORGE_OPENAPI_MCP_GEN_BIN = "nonexistent-openapi-mcp-generator-cli-xyz";
+    const prev = process.env.SPEC2AGENT_OPENAPI_MCP_GEN_BIN;
+    process.env.SPEC2AGENT_OPENAPI_MCP_GEN_BIN = "nonexistent-openapi-mcp-generator-cli-xyz";
     try {
       const res = await runCapture([
         "--workdir",
@@ -126,8 +126,8 @@ describe("TC-16 MCP SDK v2 (2026-07-28) & 11-Tool Parity", () => {
       expect(res.code).toBe(5);
       expect(res.json.error.code).toBe("DEPENDENCY_MISSING");
     } finally {
-      if (prev === undefined) delete process.env.APIFORGE_OPENAPI_MCP_GEN_BIN;
-      else process.env.APIFORGE_OPENAPI_MCP_GEN_BIN = prev;
+      if (prev === undefined) delete process.env.SPEC2AGENT_OPENAPI_MCP_GEN_BIN;
+      else process.env.SPEC2AGENT_OPENAPI_MCP_GEN_BIN = prev;
     }
   });
 });

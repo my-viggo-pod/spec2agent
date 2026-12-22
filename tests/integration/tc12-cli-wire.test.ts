@@ -8,7 +8,7 @@ import { hasSpecRepo } from "../helpers-spec.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "../..");
-const BIN_PATH = path.join(REPO_ROOT, "bin/api-forge");
+const BIN_PATH = path.join(REPO_ROOT, "bin/spec2agent");
 
 function runCliProcess(args: string[]) {
   return spawnSync(process.execPath, [BIN_PATH, ...args], {
@@ -18,12 +18,12 @@ function runCliProcess(args: string[]) {
 }
 
 /**
- * 依据 APIFORGE_SPEC_ROOT 定位 foundation/cli-wire-contract 规范文件：
+ * 依据 SPEC2AGENT_SPEC_ROOT 定位 foundation/cli-wire-contract 规范文件：
  * 归档前优先读取活跃 Change，归档后自动切换至 openspec/specs/
  */
 function resolveCliWireSpecPath(): string {
   const specRoot =
-    process.env.APIFORGE_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
+    process.env.SPEC2AGENT_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
   const activeChangeSpec = path.join(
     specRoot,
     "openspec/changes/init-cli-wire-contract/specs/foundation/cli-wire-contract/spec.md",
@@ -72,7 +72,7 @@ function parseExitCodeTableFromSpec(specText: string): ParsedSpecExitEntry[] {
 }
 
 describe("TC-12 CLI Wire Contract E2E & Spec-Code Parity", () => {
-  it("runs bin/api-forge exit-codes --json offline and emits valid envelope", () => {
+  it("runs bin/spec2agent exit-codes --json offline and emits valid envelope", () => {
     const res = runCliProcess(["exit-codes", "--json"]);
     expect(res.status).toBe(0);
     expect(res.stderr).toBe("");
@@ -87,7 +87,7 @@ describe("TC-12 CLI Wire Contract E2E & Spec-Code Parity", () => {
     expect(envelope.data).toHaveLength(10);
   });
 
-  it("runs bin/api-forge exit-codes --ndjson with valid typed NDJSON lines", () => {
+  it("runs bin/spec2agent exit-codes --ndjson with valid typed NDJSON lines", () => {
     const res = runCliProcess(["exit-codes", "--ndjson"]);
     expect(res.status).toBe(0);
     expect(res.stderr).toBe("");
@@ -130,7 +130,7 @@ describe("TC-12 CLI Wire Contract E2E & Spec-Code Parity", () => {
   });
 
   it("blocks path traversal outside --workdir and preserves --dry-run zero side effects", () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "apiforge-tc12-"));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "spec2agent-tc12-"));
     try {
       const escapeRes = runCliProcess([
         "preview",

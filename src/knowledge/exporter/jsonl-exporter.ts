@@ -17,7 +17,7 @@ export async function exportJsonlBundle(
       id: c.id,
       text: c.text,
       metadata: {
-        source: "api-forge",
+        source: "spec2agent",
         sourcePath: c.sourcePath,
         chunkType: c.chunkType,
         contentHash: c.contentHash,

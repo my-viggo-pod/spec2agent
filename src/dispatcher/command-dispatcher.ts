@@ -108,7 +108,7 @@ export class CommandDispatcher {
     let format: OutputFormat = inferFormatHint(argv);
     let commandName: string | undefined;
     const safeArgv = redactArgv(argv);
-    const retryArgv = ["api-forge", ...safeArgv];
+    const retryArgv = ["spec2agent", ...safeArgv];
 
     let hookContext: HookContext = {
       command: "",
@@ -180,7 +180,7 @@ export class CommandDispatcher {
             "NOT_IMPLEMENTED",
             `Command '${definition.name}' is not implemented yet${definition.wave ? ` (scheduled for ${definition.wave})` : ""}`,
             {
-              hint: `Use 'api-forge ${definition.name} --dry-run --json' to inspect planned parameters`,
+              hint: `Use 'spec2agent ${definition.name} --dry-run --json' to inspect planned parameters`,
             },
           );
         }

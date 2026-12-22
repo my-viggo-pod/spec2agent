@@ -18,7 +18,7 @@ export interface RagDriverResolution {
 }
 
 function resolveDefaultWeKnoraLiteBinary(): string | undefined {
-  const fromEnv = process.env.APIFORGE_WEKNORA_LITE_BIN?.trim();
+  const fromEnv = process.env.SPEC2AGENT_WEKNORA_LITE_BIN?.trim();
   if (fromEnv && fs.existsSync(fromEnv)) {
     return fromEnv;
   }
@@ -42,7 +42,7 @@ export function resolveRagEngineDriver(options: {
 }): RagDriverResolution {
   const kind = options.driver ?? "auto";
   const resolvedDbPath =
-    options.dbPath ?? path.join(options.workdir, ".api-forge/kb/apiforge-kb.sqlite");
+    options.dbPath ?? path.join(options.workdir, ".spec2agent/kb/spec2agent-kb.sqlite");
 
   if (kind === "local-sqlite") {
     return {
@@ -51,7 +51,7 @@ export function resolveRagEngineDriver(options: {
     };
   }
 
-  const envUrl = options.weknoraUrl ?? process.env.APIFORGE_WEKNORA_LITE_URL?.trim();
+  const envUrl = options.weknoraUrl ?? process.env.SPEC2AGENT_WEKNORA_LITE_URL?.trim();
   const binPath = resolveDefaultWeKnoraLiteBinary();
 
   if (kind === "weknora-lite" || envUrl) {
@@ -66,7 +66,7 @@ export function resolveRagEngineDriver(options: {
     };
   }
 
-  if (process.env.APIFORGE_PREFER_WEKNORA_LITE === "1") {
+  if (process.env.SPEC2AGENT_PREFER_WEKNORA_LITE === "1") {
     if (binPath) {
       return {
         driver: new WeKnoraLiteDriver({
@@ -81,7 +81,7 @@ export function resolveRagEngineDriver(options: {
       driver: new LocalSqliteFtsDriver(resolvedDbPath, options.workdir),
       kind: "local-sqlite",
       fallbackReason:
-        "weknora-lite binary or URL unavailable (APIFORGE_PREFER_WEKNORA_LITE=1); fell back to local-sqlite",
+        "weknora-lite binary or URL unavailable (SPEC2AGENT_PREFER_WEKNORA_LITE=1); fell back to local-sqlite",
     };
   }
 

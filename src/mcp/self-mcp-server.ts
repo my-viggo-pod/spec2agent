@@ -103,11 +103,11 @@ async function executeSelfMcpToolSpec(
 }
 
 /**
- * 构建 ApiForge 自身 MCP Server 实例（官方 SDK v2 McpServer，支持 2026-07-28 与 2025 双栈、individual/dynamic 双模式、零 Redis）
+ * 构建 Spec2Agent 自身 MCP Server 实例（官方 SDK v2 McpServer，支持 2026-07-28 与 2025 双栈、individual/dynamic 双模式、零 Redis）
  */
 export function createSelfMcpServer(options: SelfMcpServerOptions): McpServer {
   const server = new McpServer({
-    name: options.serverName ?? "api-forge",
+    name: options.serverName ?? "spec2agent",
     version: options.serverVersion ?? "0.1.0",
   });
 
@@ -118,7 +118,7 @@ export function createSelfMcpServer(options: SelfMcpServerOptions): McpServer {
       "search_tools",
       {
         description:
-          "Search available ApiForge CLI tools by keyword and return matching tool names, CLI commands, descriptions, and JSON inputSchemas",
+          "Search available Spec2Agent CLI tools by keyword and return matching tool names, CLI commands, descriptions, and JSON inputSchemas",
         inputSchema: fromJsonSchema({
           type: "object",
           properties: {
@@ -174,14 +174,14 @@ export function createSelfMcpServer(options: SelfMcpServerOptions): McpServer {
       "execute_tool",
       {
         description:
-          "Execute any ApiForge MCP tool by name with validated JSON arguments (discover names and schemas via search_tools)",
+          "Execute any Spec2Agent MCP tool by name with validated JSON arguments (discover names and schemas via search_tools)",
         inputSchema: fromJsonSchema({
           type: "object",
           required: ["name"],
           properties: {
             name: {
               type: "string",
-              description: "Target ApiForge MCP tool name (e.g. apiforge_parse, apiforge_preview)",
+              description: "Target Spec2Agent MCP tool name (e.g. spec2agent_parse, spec2agent_preview)",
             },
             arguments: {
               type: "object",

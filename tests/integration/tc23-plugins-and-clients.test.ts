@@ -39,7 +39,7 @@ describe("TC-23 Optional Wave O3 / O06 — Input Plugins, Output Targets & Clien
   const closables: Array<() => Promise<void>> = [];
 
   beforeEach(async () => {
-    tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-tc23-"));
+    tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-tc23-"));
   });
 
   afterEach(async () => {
@@ -55,7 +55,7 @@ describe("TC-23 Optional Wave O3 / O06 — Input Plugins, Output Targets & Clien
     const pluginRoot = path.join(tmpDir, "plugins/custom-kv");
     await fs.mkdir(pluginRoot, { recursive: true });
     await fs.writeFile(
-      path.join(pluginRoot, "apiforge-plugin.json"),
+      path.join(pluginRoot, "spec2agent-plugin.json"),
       JSON.stringify(
         {
           id: "custom-kv",
@@ -152,7 +152,7 @@ describe("TC-23 Optional Wave O3 / O06 — Input Plugins, Output Targets & Clien
     const evilDir = path.join(tmpDir, "evil-plugins/escape");
     await fs.mkdir(evilDir, { recursive: true });
     await fs.writeFile(
-      path.join(evilDir, "apiforge-plugin.json"),
+      path.join(evilDir, "spec2agent-plugin.json"),
       JSON.stringify({
         id: "escape",
         version: "1.0.0",
@@ -267,8 +267,8 @@ describe("TC-23 Optional Wave O3 / O06 — Input Plugins, Output Targets & Clien
     closables.push(() => new Promise<void>((r) => srv.close(() => r())));
     const port = (srv.address() as { port: number }).port;
 
-    const prevLoopback = process.env.APIFORGE_ALLOW_LOOPBACK_FETCH;
-    process.env.APIFORGE_ALLOW_LOOPBACK_FETCH = "1";
+    const prevLoopback = process.env.SPEC2AGENT_ALLOW_LOOPBACK_FETCH;
+    process.env.SPEC2AGENT_ALLOW_LOOPBACK_FETCH = "1";
     try {
       const webConn = new WebUrlConnector([`http://127.0.0.1:${port}/doc.html`], tmpDir);
       const webReport = await runner.runIncrementalSync({ connector: webConn, sourceKey: "web" });
@@ -281,8 +281,8 @@ describe("TC-23 Optional Wave O3 / O06 — Input Plugins, Output Targets & Clien
       expect(rssReport.syncedItems[0]?.title).toBe("API v2 Release");
       expect(rssReport.syncedItems[0]?.snapshotPath).toBeTruthy();
     } finally {
-      if (prevLoopback === undefined) delete process.env.APIFORGE_ALLOW_LOOPBACK_FETCH;
-      else process.env.APIFORGE_ALLOW_LOOPBACK_FETCH = prevLoopback;
+      if (prevLoopback === undefined) delete process.env.SPEC2AGENT_ALLOW_LOOPBACK_FETCH;
+      else process.env.SPEC2AGENT_ALLOW_LOOPBACK_FETCH = prevLoopback;
     }
   });
 
@@ -382,9 +382,9 @@ describe("TC-23 Optional Wave O3 / O06 — Input Plugins, Output Targets & Clien
     ]);
     expect(denied.code).toBe(8);
 
-    // 经 CLI 推送到 Dify + 导出 qdrant 引擎包（环回推送须显式开启 APIFORGE_ALLOW_LOOPBACK_PUSH=1）
-    const prevLoopbackPush = process.env.APIFORGE_ALLOW_LOOPBACK_PUSH;
-    process.env.APIFORGE_ALLOW_LOOPBACK_PUSH = "1";
+    // 经 CLI 推送到 Dify + 导出 qdrant 引擎包（环回推送须显式开启 SPEC2AGENT_ALLOW_LOOPBACK_PUSH=1）
+    const prevLoopbackPush = process.env.SPEC2AGENT_ALLOW_LOOPBACK_PUSH;
+    process.env.SPEC2AGENT_ALLOW_LOOPBACK_PUSH = "1";
     let difyCli!: Awaited<ReturnType<typeof runCapture>>;
     try {
       difyCli = await runCapture([
@@ -435,8 +435,8 @@ describe("TC-23 Optional Wave O3 / O06 — Input Plugins, Output Targets & Clien
       });
       expect(difyDirect.statusCode).toBe(200);
     } finally {
-      if (prevLoopbackPush === undefined) delete process.env.APIFORGE_ALLOW_LOOPBACK_PUSH;
-      else process.env.APIFORGE_ALLOW_LOOPBACK_PUSH = prevLoopbackPush;
+      if (prevLoopbackPush === undefined) delete process.env.SPEC2AGENT_ALLOW_LOOPBACK_PUSH;
+      else process.env.SPEC2AGENT_ALLOW_LOOPBACK_PUSH = prevLoopbackPush;
     }
 
     const siteOut = await new StaticSitePublishPlugin().publish({
@@ -461,7 +461,7 @@ describe("TC-23 Optional Wave O3 / O06 — Input Plugins, Output Targets & Clien
       SELF_MCP_TOOLS.map((t) => t.name).sort(),
     );
 
-    // 2. api-forge package --clients all 端到端产出多端清单与 Parity 报告
+    // 2. spec2agent package --clients all 端到端产出多端清单与 Parity 报告
     const specPath = path.join(tmpDir, "petstore.json");
     await fs.writeFile(
       specPath,

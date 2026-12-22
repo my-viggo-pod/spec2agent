@@ -9,12 +9,12 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "../..");
 
 /**
- * 通过 APIFORGE_SPEC_ROOT 定位 foundation/ir-and-seams 规范文件：
+ * 通过 SPEC2AGENT_SPEC_ROOT 定位 foundation/ir-and-seams 规范文件：
  * 归档前读活跃 Change，归档后自动读取 openspec/specs/
  */
 function resolveIrSpecPath(): string {
   const specRoot =
-    process.env.APIFORGE_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
+    process.env.SPEC2AGENT_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
   const activeChangeSpec = path.join(
     specRoot,
     "openspec/changes/define-canonical-ir-and-seams/specs/foundation/ir-and-seams/spec.md",

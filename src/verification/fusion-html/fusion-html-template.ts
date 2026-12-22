@@ -142,7 +142,7 @@ table.drift-table tr.drift-highlight{outline:2px solid var(--accent);background:
 .drift-list{margin:0;padding-left:16px;color:#b91c1c;}`;
 
 const FUSION_CLIENT_SCRIPT = `(function(){
-  var payloadEl = document.getElementById('apiforge-fusion-payload');
+  var payloadEl = document.getElementById('spec2agent-fusion-payload');
   var payload = payloadEl ? JSON.parse(payloadEl.textContent || '{}') : {};
 
   function activateTab(name){
@@ -388,7 +388,7 @@ export function renderFusionDocumentHtml(params: FusionDocumentTemplateParams): 
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src http: https:;" />
-<title>${escapeHtml(apiTitle)} - ApiForge Fusion Preview</title>
+<title>${escapeHtml(apiTitle)} - Spec2Agent Fusion Preview</title>
 ${scalarCss ? `<style id="scalar-inline-css">${scalarCss.replace(/<\/style/gi, "<\\/style")}</style>` : ""}
 <style>
 ${FUSION_INLINE_CSS}
@@ -454,7 +454,7 @@ ${FUSION_INLINE_CSS}
   </div>
 </section>
 
-<script id="apiforge-fusion-payload" type="application/json">${safeJsonForScript({
+<script id="spec2agent-fusion-payload" type="application/json">${safeJsonForScript({
     spec: localizedSpec,
     mindmap: mindmapTree,
     driftSummary,

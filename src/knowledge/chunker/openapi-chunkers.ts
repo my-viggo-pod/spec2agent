@@ -34,7 +34,7 @@ export function splitOpenApiByEndpoints(
       const text = lines.join("\n");
       const contentHash = computeContentHash(text);
       chunks.push({
-        id: `api-forge::ep::${op.operationId ?? `${method}_${apiPath.replace(/[^a-zA-Z0-9]+/g, "_")}`}::${idx}`,
+        id: `spec2agent::ep::${op.operationId ?? `${method}_${apiPath.replace(/[^a-zA-Z0-9]+/g, "_")}`}::${idx}`,
         text,
         tokenCount: estimateTokens(text),
         chunkType: "endpoint",
@@ -67,7 +67,7 @@ export function splitOpenApiByModels(
   for (const [schemaName, schemaDef] of Object.entries(schemas)) {
     const text = `Model: ${schemaName}\nSchema: ${JSON.stringify(schemaDef, null, 2)}`;
     chunks.push({
-      id: `api-forge::model::${schemaName}::${idx}`,
+      id: `spec2agent::model::${schemaName}::${idx}`,
       text,
       tokenCount: estimateTokens(text),
       chunkType: "model",

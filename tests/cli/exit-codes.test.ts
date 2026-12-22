@@ -65,8 +65,8 @@ describe("ExitCodeRegistry & WireError", () => {
 
   it("serializes WireError into ErrorEnvelope and converts unknown errors to INTERNAL_ERROR", () => {
     const err = new WireError("KB_UNAVAILABLE", "WeKnora-lite is stopped", {
-      hint: "Run api-forge kb sync first",
-      retryArgv: ["api-forge", "kb", "query", "--json"],
+      hint: "Run spec2agent kb sync first",
+      retryArgv: ["spec2agent", "kb", "query", "--json"],
     });
 
     expect(err.toErrorEnvelope()).toEqual({
@@ -75,18 +75,18 @@ describe("ExitCodeRegistry & WireError", () => {
         code: "KB_UNAVAILABLE",
         message: "WeKnora-lite is stopped",
         exit_code: 4,
-        hint: "Run api-forge kb sync first",
+        hint: "Run spec2agent kb sync first",
         retryable: true,
-        retry_argv: ["api-forge", "kb", "query", "--json"],
+        retry_argv: ["spec2agent", "kb", "query", "--json"],
         risk: "medium",
       },
     });
 
-    const unknown = WireError.fromUnknown(new Error("boom"), ["api-forge", "parse"]);
+    const unknown = WireError.fromUnknown(new Error("boom"), ["spec2agent", "parse"]);
     expect(unknown.code).toBe("INTERNAL_ERROR");
     expect(unknown.exitCode).toBe(1);
     expect(unknown.retryable).toBeNull();
-    expect(unknown.toErrorEnvelope().error.retry_argv).toEqual(["api-forge", "parse"]);
+    expect(unknown.toErrorEnvelope().error.retry_argv).toEqual(["spec2agent", "parse"]);
 
     const nonError = WireError.fromUnknown("plain string error");
     expect(nonError.code).toBe("INTERNAL_ERROR");

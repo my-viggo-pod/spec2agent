@@ -67,9 +67,9 @@ export function createTerminalController(mountId, opts = {}) {
       }
     },
     promptStr() {
-      if (ctrl.os === "windows") return ANSI.cyan + "PS C:\\work\\api-forge> " + ANSI.reset;
-      if (ctrl.os === "macos") return ANSI.purple + "api-forge" + ANSI.dim + " % " + ANSI.reset;
-      return ANSI.green + "dev@local" + ANSI.dim + ":~/api-forge$ " + ANSI.reset;
+      if (ctrl.os === "windows") return ANSI.cyan + "PS C:\\work\\spec2agent> " + ANSI.reset;
+      if (ctrl.os === "macos") return ANSI.purple + "spec2agent" + ANSI.dim + " % " + ANSI.reset;
+      return ANSI.green + "dev@local" + ANSI.dim + ":~/spec2agent$ " + ANSI.reset;
     },
     formatPaths(s) {
       if (ctrl.os !== "windows") return s;

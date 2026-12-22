@@ -41,7 +41,7 @@ describe("ProvenanceEnvelope & deterministic hashing", () => {
       artifactId: "art-1",
       sourcePath: "docs/api.md",
       contentHash: computeContentHash("hello"),
-      producer: "api-forge/parser",
+      producer: "spec2agent/parser",
       producedAt: "2026-12-17T12:00:00Z",
       pageOrLineRef: "L1-L20",
     };

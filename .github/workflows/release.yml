@@ -1,4 +1,4 @@
-name: ApiForge Release
+name: Spec2Agent Release
 
 on:
   push:
@@ -44,7 +44,7 @@ jobs:
         run: |
           mkdir -p dist-release
           TGZ_NAME="$(npm pack --silent --pack-destination dist-release | tail -n 1)"
-          node bin/api-forge describe --json > dist-release/cli-manifest.json
+          node bin/spec2agent describe --json > dist-release/cli-manifest.json
           (cd dist-release && sha256sum "$TGZ_NAME" cli-manifest.json > SHA256SUMS.txt)
           echo "tgz=dist-release/$TGZ_NAME" >> "$GITHUB_OUTPUT"
 

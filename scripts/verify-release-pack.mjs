@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Cross-platform offline verification for `npm pack` tarball integrity
-// and unpacked `bin/api-forge` end-to-end CLI smoke suite.
+// and unpacked `bin/spec2agent` end-to-end CLI smoke suite.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -12,7 +12,7 @@ const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(SCRIPT_DIR, "..");
 
 const REQUIRED_TAR_ENTRIES = [
-  "package/bin/api-forge",
+  "package/bin/spec2agent",
   "package/dist/cli/main.js",
   "package/dist/index.js",
   "package/scripts/verify-release-pack.mjs",
@@ -71,7 +71,7 @@ function runCliJson(binPath, args, cwd, label, validate) {
   }
 }
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "apiforge-release-smoke-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "spec2agent-release-smoke-"));
 
 try {
   console.log("[1/4] Packing tarball into temporary directory...");
@@ -108,7 +108,7 @@ try {
     }
   }
 
-  console.log("[3/4] Unpacking tarball and verifying bin/api-forge...");
+  console.log("[3/4] Unpacking tarball and verifying bin/spec2agent...");
   const unpackDir = path.join(tmpDir, "unpacked");
   fs.mkdirSync(unpackDir, { recursive: true });
   const extractRes = runCommand("tar", ["-xzf", tgzPath, "-C", unpackDir], tmpDir);
@@ -121,7 +121,7 @@ try {
     IS_WIN ? "junction" : "dir",
   );
 
-  const binPath = path.join(pkgDir, "bin", "api-forge");
+  const binPath = path.join(pkgDir, "bin", "spec2agent");
   if (!fs.existsSync(binPath)) {
     throw new Error(`Missing unpacked CLI binary: ${binPath}`);
   }

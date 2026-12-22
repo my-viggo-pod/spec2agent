@@ -15,7 +15,7 @@ venv/
 
 # Go / Rust
 bin/*
-!bin/api-forge
+!bin/spec2agent
 target/
 *.exe
 *.out
@@ -25,7 +25,7 @@ target/
 .env
 .env.*
 !.env.example
-.api-forge/
+.spec2agent/
 tmp/
 *.log
 *.sqlite

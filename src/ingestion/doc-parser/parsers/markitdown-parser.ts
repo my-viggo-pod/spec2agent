@@ -11,10 +11,10 @@ import { buildDocumentFromMarkdown, sha256OfFile } from "./shared.js";
 import { createHash } from "node:crypto";
 
 export function resolveMarkitdownPython(): string {
-  const fromEnv = process.env.APIFORGE_MARKITDOWN_PYTHON?.trim();
+  const fromEnv = process.env.SPEC2AGENT_MARKITDOWN_PYTHON?.trim();
   if (fromEnv) return fromEnv;
   const venv = resolveVenvPython(path.join(resolvePackageRoot(), ".tools", "venv-markitdown"));
-  return fs.existsSync(venv) ? venv : resolvePythonBin("APIFORGE_MARKITDOWN_PYTHON").command;
+  return fs.existsSync(venv) ? venv : resolvePythonBin("SPEC2AGENT_MARKITDOWN_PYTHON").command;
 }
 
 export const MARKITDOWN_FORMATS = ["html", "msg", "ipynb", "youtube", "webpage"] as const;
@@ -50,7 +50,7 @@ export class MarkItDownParserStrategy implements ParserStrategy {
       throw new WireError(
         "PARSE_FAILED",
         `MarkItDown worker failed (exit ${res.exitCode}): ${res.stderr.trim().slice(0, 300) || "unknown error"}`,
-        { hint: formatCrossPlatformHint("setup-markitdown-venv", "or set APIFORGE_MARKITDOWN_PYTHON") },
+        { hint: formatCrossPlatformHint("setup-markitdown-venv", "or set SPEC2AGENT_MARKITDOWN_PYTHON") },
       );
     }
     let parsed: { markdown?: unknown };
@@ -69,7 +69,7 @@ export class MarkItDownParserStrategy implements ParserStrategy {
       inputPath: req.inputPath || req.sourceUrl || "",
       format,
       markdown,
-      producer: `api-forge/${this.id}`,
+      producer: `spec2agent/${this.id}`,
       contentHash,
       ...(req.sourceUrl ? { sourceUri: req.sourceUrl } : {}),
     });

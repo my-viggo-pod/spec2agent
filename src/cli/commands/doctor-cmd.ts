@@ -124,7 +124,7 @@ export function runDoctorChecks(options: {
   }
 
   // 4. Optional local toolchains & upstream CLIs
-  const pyResolved = resolvePythonBin("APIFORGE_PYTHON_BIN", { platform, env, existsSync: exists });
+  const pyResolved = resolvePythonBin("SPEC2AGENT_PYTHON_BIN", { platform, env, existsSync: exists });
   const pyCmd = resolveToolCommand([pyResolved.command], { platform, env, existsSync: exists });
   checks.push({
     name: "python",
@@ -132,7 +132,7 @@ export function runDoctorChecks(options: {
     status: pyCmd ? "ok" : "warn",
     detail: pyCmd ? "Python interpreter available" : "Python interpreter not detected on PATH",
     ...(pyCmd ? { path: pyCmd.command } : {}),
-    ...(pyCmd ? {} : { remediation: "Install Python 3.12+ or set APIFORGE_PYTHON_BIN" }),
+    ...(pyCmd ? {} : { remediation: "Install Python 3.12+ or set SPEC2AGENT_PYTHON_BIN" }),
   });
 
   const optionalTools: ReadonlyArray<{ name: string; candidates: readonly string[]; hint: string }> = [
@@ -163,10 +163,10 @@ export function runDoctorChecks(options: {
 
   // 5. Key environment variables (boolean presence ONLY — never expose values!)
   const envKeys = [
-    "APIFORGE_MCP_TOKEN",
-    "APIFORGE_DIFY_KB_TOKEN",
-    "APIFORGE_EMBEDDING_URL",
-    "APIFORGE_DEFAULT_BASE_URL",
+    "SPEC2AGENT_MCP_TOKEN",
+    "SPEC2AGENT_DIFY_KB_TOKEN",
+    "SPEC2AGENT_EMBEDDING_URL",
+    "SPEC2AGENT_DEFAULT_BASE_URL",
   ] as const;
   for (const key of envKeys) {
     const val = getEnvCaseInsensitive(key, env, platform);
@@ -197,7 +197,7 @@ export function runDoctorChecks(options: {
 
 function renderDoctorText(report: DoctorReport): string {
   const lines = [
-    `ApiForge Doctor (${report.platform}, Node v${report.nodeVersion}) — healthy=${String(report.healthy)}`,
+    `Spec2Agent Doctor (${report.platform}, Node v${report.nodeVersion}) — healthy=${String(report.healthy)}`,
     `Summary: ok=${report.summary.ok} | warn=${report.summary.warn} | missing=${report.summary.missing} | fail=${report.summary.fail}`,
     "",
   ];
@@ -233,7 +233,7 @@ export const doctorCommand: CommandDefinition<DoctorReport> = {
       ctx.argv,
       {
         bool: ["--strict"],
-        hint: "Usage: api-forge doctor [--strict] [--json|--ndjson]",
+        hint: "Usage: spec2agent doctor [--strict] [--json|--ndjson]",
       },
       "doctor",
     );
@@ -242,7 +242,7 @@ export const doctorCommand: CommandDefinition<DoctorReport> = {
       throw new WireError(
         "DEPENDENCY_MISSING",
         `Environment baseline check failed (fail=${report.summary.fail})`,
-        { hint: "Run `api-forge doctor` to inspect failing checks and remediation steps" },
+        { hint: "Run `spec2agent doctor` to inspect failing checks and remediation steps" },
       );
     }
     return {

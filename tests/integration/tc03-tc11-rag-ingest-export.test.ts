@@ -44,7 +44,7 @@ function createMemoryStreams() {
 
 describe("TC-03 & TC-11 RAG Export, Ingest, Reparse, Sync & Spec-Code Parity", () => {
   it("exports ChromaDB & JSONL with retrieval hints offline (degraded: bm25) and honors loopback embeddings (TC-03 & TC-11)", async () => {
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-tc03-"));
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-tc03-"));
     tempDirs.push(tmpDir);
 
     const specPath = path.join(tmpDir, "api.json");
@@ -173,7 +173,7 @@ describe("TC-03 & TC-11 RAG Export, Ingest, Reparse, Sync & Spec-Code Parity", (
   });
 
   it("supports idempotent ingest, --reparse config inheritance, domain isolation & kb sync cursors", async () => {
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-ingest-"));
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-ingest-"));
     tempDirs.push(tmpDir);
     const dbPath = path.join(tmpDir, "kb.sqlite");
     const docPath = path.join(tmpDir, "guide.md");
@@ -344,7 +344,7 @@ describe("TC-03 & TC-11 RAG Export, Ingest, Reparse, Sync & Spec-Code Parity", (
   });
 
   it("interoperates with WeKnora-lite /api/v1 protocol over loopback HTTP", async () => {
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-wk-"));
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-wk-"));
     tempDirs.push(tmpDir);
 
     const seenRoutes: string[] = [];
@@ -452,7 +452,7 @@ describe("TC-03 & TC-11 RAG Export, Ingest, Reparse, Sync & Spec-Code Parity", (
 
   it.skipIf(!hasSpecRepo())("matches knowledge/kb-ingest-and-store spec (Spec-Code Parity)", async () => {
     const specRoot =
-      process.env.APIFORGE_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
+      process.env.SPEC2AGENT_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
     const active = path.join(
       specRoot,
       "openspec/changes/add-rag-weknora-ingest-and-export/specs/knowledge/kb-ingest-and-store/spec.md",

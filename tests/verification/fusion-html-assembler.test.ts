@@ -71,7 +71,7 @@ const CODE_SPEC: ApiSpecIR = validateApiSpecIR({
         "x-source-ref": "src/orders.ts:L42",
         "x-callers": ["OrderRouter.mount"],
         "x-callees": ["OrderRepo.findMany"],
-        "x-apiforge-source": "code-only",
+        "x-spec2agent-source": "code-only",
       },
     },
     "/internal/debug": {
@@ -81,7 +81,7 @@ const CODE_SPEC: ApiSpecIR = validateApiSpecIR({
         summary: "Undocumented debug endpoint",
         responses: { "200": { description: "OK" } },
         "x-source-ref": "src/debug.ts:L10",
-        "x-apiforge-source": "code-only",
+        "x-spec2agent-source": "code-only",
       },
     },
   },
@@ -170,7 +170,7 @@ describe("C15 / Issue #25 Fusion IR Drift & Zero-CDN Scalar + Interactive SVG HT
     const fused = fuseDocAndCodeSpecs(doc, code);
     expect(Object.keys(fused.paths)).toEqual(["/orders/{id}"]);
     const op = fused.paths["/orders/{id}"]?.post!;
-    expect(op["x-apiforge-source"]).toBe("fused");
+    expect(op["x-spec2agent-source"]).toBe("fused");
     expect(op["x-source-ref"]).toBe("routes.ts:L12");
 
     const items = detectOperationDriftItems(
@@ -183,29 +183,29 @@ describe("C15 / Issue #25 Fusion IR Drift & Zero-CDN Scalar + Interactive SVG HT
     expect(items.some((i) => i.kind === "response-type-mismatch" && i.severity === "breaking")).toBe(true);
   });
 
-  it("fuses doc and code specs with x-apiforge-source, x-apiforge-drift, and structured drift-items", () => {
+  it("fuses doc and code specs with x-spec2agent-source, x-spec2agent-drift, and structured drift-items", () => {
     const fused = fuseDocAndCodeSpecs(DOC_SPEC, CODE_SPEC);
 
     const ordersGet = fused.paths["/orders"]?.get;
-    expect(ordersGet?.["x-apiforge-source"]).toBe("fused");
+    expect(ordersGet?.["x-spec2agent-source"]).toBe("fused");
     expect(ordersGet?.["x-source-ref"]).toBe("src/orders.ts:L42");
     expect(ordersGet?.["x-callers"]).toEqual(["OrderRouter.mount"]);
-    expect(ordersGet?.["x-apiforge-drift"]).toEqual(
+    expect(ordersGet?.["x-spec2agent-drift"]).toEqual(
       expect.arrayContaining([
         expect.stringContaining("Parameter 'limit' (query) required mismatch"),
         expect.stringContaining("Parameter 'legacyFlag' (query) in doc is missing from code"),
         expect.stringContaining("Parameter 'cursor' (query) in code is undocumented"),
       ]),
     );
-    expect(ordersGet?.["x-apiforge-drift-items"]?.length).toBeGreaterThanOrEqual(3);
+    expect(ordersGet?.["x-spec2agent-drift-items"]?.length).toBeGreaterThanOrEqual(3);
 
     const docOnly = fused.paths["/legacy-doc-only"]?.get;
-    expect(docOnly?.["x-apiforge-source"]).toBe("doc-only");
-    expect(docOnly?.["x-apiforge-drift"]?.[0]).toContain("not found in code");
+    expect(docOnly?.["x-spec2agent-source"]).toBe("doc-only");
+    expect(docOnly?.["x-spec2agent-drift"]?.[0]).toContain("not found in code");
 
     const codeOnly = fused.paths["/internal/debug"]?.post;
-    expect(codeOnly?.["x-apiforge-source"]).toBe("code-only");
-    expect(codeOnly?.["x-apiforge-drift"]?.[0]).toContain("missing from docs");
+    expect(codeOnly?.["x-spec2agent-source"]).toBe("code-only");
+    expect(codeOnly?.["x-spec2agent-drift"]?.[0]).toContain("missing from docs");
   });
 
   it("unwraps MindmapArtifact.root from buildApiMindmap() and loads full Scalar dist/style.css", () => {
@@ -283,7 +283,7 @@ describe("C15 / Issue #25 Fusion IR Drift & Zero-CDN Scalar + Interactive SVG HT
   });
 
   it("runs end-to-end Doc+Code fusion via read-code --doc-spec --with-mindmap -> preview --mindmap and preview --code-spec", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-issue25-e2e-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-issue25-e2e-"));
     tempDirs.push(tmp);
 
     const routesFile = path.join(tmp, "routes.ts");
@@ -408,7 +408,7 @@ describe("C15 / Issue #25 Fusion IR Drift & Zero-CDN Scalar + Interactive SVG HT
   });
 
   it("supports preview CLI --renderer basic and --mindmap flags", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-c15-cli-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-c15-cli-"));
     tempDirs.push(tmp);
     const fused = fuseDocAndCodeSpecs(DOC_SPEC, CODE_SPEC);
     const specFile = path.join(tmp, "fused.json");

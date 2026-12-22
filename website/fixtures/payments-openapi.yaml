@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: Payments API
   version: 2.1.0
-  description: Demo OpenAPI 3.0.3 specification for ApiForge landing page live CLI captures.
+  description: Demo OpenAPI 3.0.3 specification for Spec2Agent landing page live CLI captures.
 servers:
   - url: https://api.example.com/v2
 paths:

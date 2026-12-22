@@ -1,4 +1,4 @@
-name: ApiForge CI
+name: Spec2Agent CI
 
 on:
   push:
@@ -67,8 +67,8 @@ jobs:
 
       - name: Run full test suite
         env:
-          APIFORGE_SPEC_ROOT: ${{ github.workspace }}/.spec-repo
-          APIFORGE_PYTHON_BIN: ${{ runner.environment == 'self-hosted' && '/usr/bin/python3' || '' }}
+          SPEC2AGENT_SPEC_ROOT: ${{ github.workspace }}/.spec-repo
+          SPEC2AGENT_PYTHON_BIN: ${{ runner.environment == 'self-hosted' && '/usr/bin/python3' || '' }}
         run: npm test
 
       - name: Verify release tarball and unpacked CLI binary smoke
@@ -132,7 +132,7 @@ jobs:
 
       - name: Run full test suite
         env:
-          APIFORGE_SPEC_ROOT: ${{ github.workspace }}/.spec-repo
+          SPEC2AGENT_SPEC_ROOT: ${{ github.workspace }}/.spec-repo
         run: npm test
 
       - name: Verify release tarball and unpacked CLI binary smoke

@@ -38,13 +38,13 @@ const SAMPLE_SPEC = {
 
 describe("C17 Upstream Verification Adapters (Redocly / Prism / Schemathesis) & Pages Workflow", () => {
   it("falls back to builtin-lint in auto mode and returns exit code 5 when redocly is explicitly required but missing", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-c17-lint-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-c17-lint-"));
     tempDirs.push(tmp);
     const specFile = path.join(tmp, "openapi.json");
     await fs.writeFile(specFile, JSON.stringify(SAMPLE_SPEC), "utf8");
 
-    const prevRedocly = process.env.APIFORGE_REDOCLY_BIN;
-    process.env.APIFORGE_REDOCLY_BIN = path.join(tmp, "missing-redocly");
+    const prevRedocly = process.env.SPEC2AGENT_REDOCLY_BIN;
+    process.env.SPEC2AGENT_REDOCLY_BIN = path.join(tmp, "missing-redocly");
     try {
       const autoRun = await runCapture([
         "lint",
@@ -85,21 +85,21 @@ describe("C17 Upstream Verification Adapters (Redocly / Prism / Schemathesis) & 
       expect(redoclyRun.code).toBe(5);
       expect(redoclyRun.json.error.code).toBe("DEPENDENCY_MISSING");
     } finally {
-      if (prevRedocly === undefined) delete process.env.APIFORGE_REDOCLY_BIN;
-      else process.env.APIFORGE_REDOCLY_BIN = prevRedocly;
+      if (prevRedocly === undefined) delete process.env.SPEC2AGENT_REDOCLY_BIN;
+      else process.env.SPEC2AGENT_REDOCLY_BIN = prevRedocly;
     }
   });
 
   it("returns exit code 5 (DEPENDENCY_MISSING) when prism or schemathesis is explicitly requested but missing", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-c17-deps-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-c17-deps-"));
     tempDirs.push(tmp);
     const specFile = path.join(tmp, "openapi.json");
     await fs.writeFile(specFile, JSON.stringify(SAMPLE_SPEC), "utf8");
 
-    const prevPrism = process.env.APIFORGE_PRISM_BIN;
-    const prevSt = process.env.APIFORGE_SCHEMATHESIS_BIN;
-    process.env.APIFORGE_PRISM_BIN = path.join(tmp, "missing-prism");
-    process.env.APIFORGE_SCHEMATHESIS_BIN = path.join(tmp, "missing-schemathesis");
+    const prevPrism = process.env.SPEC2AGENT_PRISM_BIN;
+    const prevSt = process.env.SPEC2AGENT_SCHEMATHESIS_BIN;
+    process.env.SPEC2AGENT_PRISM_BIN = path.join(tmp, "missing-prism");
+    process.env.SPEC2AGENT_SCHEMATHESIS_BIN = path.join(tmp, "missing-schemathesis");
     try {
       const prismRun = await runCapture([
         "gen-mock",
@@ -133,10 +133,10 @@ describe("C17 Upstream Verification Adapters (Redocly / Prism / Schemathesis) & 
       expect(stRun.code).toBe(5);
       expect(stRun.json.error.code).toBe("DEPENDENCY_MISSING");
     } finally {
-      if (prevPrism === undefined) delete process.env.APIFORGE_PRISM_BIN;
-      else process.env.APIFORGE_PRISM_BIN = prevPrism;
-      if (prevSt === undefined) delete process.env.APIFORGE_SCHEMATHESIS_BIN;
-      else process.env.APIFORGE_SCHEMATHESIS_BIN = prevSt;
+      if (prevPrism === undefined) delete process.env.SPEC2AGENT_PRISM_BIN;
+      else process.env.SPEC2AGENT_PRISM_BIN = prevPrism;
+      if (prevSt === undefined) delete process.env.SPEC2AGENT_SCHEMATHESIS_BIN;
+      else process.env.SPEC2AGENT_SCHEMATHESIS_BIN = prevSt;
     }
   });
 
@@ -174,7 +174,7 @@ describe("C17 Upstream Verification Adapters (Redocly / Prism / Schemathesis) & 
   });
 
   it("parses redocly JSON problems, non-JSON stderr fallback, prism args, and schemathesis pass/fail via shim binaries", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-c17-shim-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-c17-shim-"));
     tempDirs.push(tmp);
     const specFile = path.join(tmp, "openapi.json");
     await fs.writeFile(specFile, JSON.stringify(SAMPLE_SPEC), "utf8");
@@ -213,11 +213,11 @@ describe("C17 Upstream Verification Adapters (Redocly / Prism / Schemathesis) & 
       'process.stdout.write(`st-args:${process.argv.slice(2).join(" ")}\\n`); process.exit(0);\n',
     );
 
-    const prevRedocly = process.env.APIFORGE_REDOCLY_BIN;
-    const prevPrism = process.env.APIFORGE_PRISM_BIN;
-    const prevSt = process.env.APIFORGE_SCHEMATHESIS_BIN;
+    const prevRedocly = process.env.SPEC2AGENT_REDOCLY_BIN;
+    const prevPrism = process.env.SPEC2AGENT_PRISM_BIN;
+    const prevSt = process.env.SPEC2AGENT_SCHEMATHESIS_BIN;
     try {
-      process.env.APIFORGE_REDOCLY_BIN = redoclyJsonShim;
+      process.env.SPEC2AGENT_REDOCLY_BIN = redoclyJsonShim;
       const lintJsonRes = await runRedoclyLint({
         inputPath: specFile,
         workdir: tmp,
@@ -228,7 +228,7 @@ describe("C17 Upstream Verification Adapters (Redocly / Prism / Schemathesis) & 
       expect(lintJsonRes.errors).toEqual(["no-unused: unused schema"]);
       expect(lintJsonRes.warnings).toEqual(["info-license: missing license"]);
 
-      process.env.APIFORGE_REDOCLY_BIN = redoclyStderrShim;
+      process.env.SPEC2AGENT_REDOCLY_BIN = redoclyStderrShim;
       const lintStderrRes = await runRedoclyLint({
         inputPath: specFile,
         workdir: tmp,
@@ -237,7 +237,7 @@ describe("C17 Upstream Verification Adapters (Redocly / Prism / Schemathesis) & 
       expect(lintStderrRes.valid).toBe(false);
       expect(lintStderrRes.errors).toEqual(["fatal parser failure"]);
 
-      process.env.APIFORGE_PRISM_BIN = prismShim;
+      process.env.SPEC2AGENT_PRISM_BIN = prismShim;
       const prismRes = await runPrismMock({
         inputPath: specFile,
         workdir: tmp,
@@ -249,7 +249,7 @@ describe("C17 Upstream Verification Adapters (Redocly / Prism / Schemathesis) & 
       expect(await fs.realpath(prismRes.args[5]!)).toBe(await fs.realpath(specFile));
       expect(prismRes.stdout).toContain("prism-args:mock -h 127.0.0.1 -p 4123");
 
-      process.env.APIFORGE_SCHEMATHESIS_BIN = stShim;
+      process.env.SPEC2AGENT_SCHEMATHESIS_BIN = stShim;
       const stRes = await runSchemathesisEval({
         inputPath: specFile,
         baseUrl: "http://127.0.0.1:4123",
@@ -258,17 +258,17 @@ describe("C17 Upstream Verification Adapters (Redocly / Prism / Schemathesis) & 
       expect(stRes.passed).toBe(true);
       expect(stRes.stdout).toContain("--url http://127.0.0.1:4123");
     } finally {
-      if (prevRedocly === undefined) delete process.env.APIFORGE_REDOCLY_BIN;
-      else process.env.APIFORGE_REDOCLY_BIN = prevRedocly;
-      if (prevPrism === undefined) delete process.env.APIFORGE_PRISM_BIN;
-      else process.env.APIFORGE_PRISM_BIN = prevPrism;
-      if (prevSt === undefined) delete process.env.APIFORGE_SCHEMATHESIS_BIN;
-      else process.env.APIFORGE_SCHEMATHESIS_BIN = prevSt;
+      if (prevRedocly === undefined) delete process.env.SPEC2AGENT_REDOCLY_BIN;
+      else process.env.SPEC2AGENT_REDOCLY_BIN = prevRedocly;
+      if (prevPrism === undefined) delete process.env.SPEC2AGENT_PRISM_BIN;
+      else process.env.SPEC2AGENT_PRISM_BIN = prevPrism;
+      if (prevSt === undefined) delete process.env.SPEC2AGENT_SCHEMATHESIS_BIN;
+      else process.env.SPEC2AGENT_SCHEMATHESIS_BIN = prevSt;
     }
   });
 
   it("enforces workdir containment and rejects leading-dash or non-http arguments in upstream adapters", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-c17-guard-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-c17-guard-"));
     tempDirs.push(tmp);
     const specFile = path.join(tmp, "openapi.json");
     await fs.writeFile(specFile, JSON.stringify(SAMPLE_SPEC), "utf8");

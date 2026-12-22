@@ -50,7 +50,7 @@ export function searchLocalCandidates(
     throw new WireError(
       "KB_UNAVAILABLE",
       `Knowledge base for domain '${req.domain}' not found (nothing ingested)`,
-      { retryable: true, hint: "Run `api-forge ingest` first" },
+      { retryable: true, hint: "Run `spec2agent ingest` first" },
     );
   }
   try {
@@ -62,7 +62,7 @@ export function searchLocalCandidates(
       throw new WireError(
         "KB_UNAVAILABLE",
         `Knowledge base for domain '${req.domain}' not found (nothing ingested)`,
-        { retryable: true, hint: "Run `api-forge ingest` first" },
+        { retryable: true, hint: "Run `spec2agent ingest` first" },
       );
     }
 

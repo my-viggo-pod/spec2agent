@@ -78,7 +78,7 @@ export class InputPluginRegistry {
       const pluginRoot = assertWithinWorkdir(options.workdir, path.join(safeDir, dirName));
       const manifestPath = assertWithinWorkdir(
         pluginRoot,
-        path.join(pluginRoot, "apiforge-plugin.json"),
+        path.join(pluginRoot, "spec2agent-plugin.json"),
       );
       let raw: string;
       try {

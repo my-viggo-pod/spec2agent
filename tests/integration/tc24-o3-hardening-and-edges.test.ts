@@ -147,7 +147,7 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
   const closables: Array<() => Promise<void>> = [];
 
   beforeEach(async () => {
-    tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-tc24-"));
+    tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-tc24-"));
   });
 
   afterEach(async () => {
@@ -298,7 +298,7 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
       "::169.254.169.254",
       "fec0::1",
       "ff02::1",
-      "nonexistent.invalid.apiforge.local",
+      "nonexistent.invalid.spec2agent.local",
     ]) {
       const verdict = await validateRemoteHostForSsrf(blockedHost);
       expect(verdict.allowed, `expected ${blockedHost} to be blocked`).toBe(false);
@@ -332,8 +332,8 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
     closables.push(() => new Promise<void>((r) => srv.close(() => r())));
     const port = (srv.address() as { port: number }).port;
 
-    const prevPush = process.env.APIFORGE_ALLOW_LOOPBACK_PUSH;
-    delete process.env.APIFORGE_ALLOW_LOOPBACK_PUSH;
+    const prevPush = process.env.SPEC2AGENT_ALLOW_LOOPBACK_PUSH;
+    delete process.env.SPEC2AGENT_ALLOW_LOOPBACK_PUSH;
     try {
       // SEC-02: 未显式传入 usePlugins=true 时默认 fail-closed 拒绝（plugins.enabled_default=false）
       await expect(
@@ -355,7 +355,7 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
         }),
       ).rejects.toMatchObject({ code: "PERMISSION_DENIED" });
 
-      // F-03: 默认禁止 loopback 直推（未经 APIFORGE_ALLOW_LOOPBACK_PUSH=1）
+      // F-03: 默认禁止 loopback 直推（未经 SPEC2AGENT_ALLOW_LOOPBACK_PUSH=1）
       await expect(
         new DifyOutputPlugin().push({
           baseUrl: `http://127.0.0.1:${port}`,
@@ -454,7 +454,7 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
       ).rejects.toMatchObject({ code: "KB_UNAVAILABLE" });
 
       // CLI ragflow & static-site 端到端
-      process.env.APIFORGE_ALLOW_LOOPBACK_PUSH = "1";
+      process.env.SPEC2AGENT_ALLOW_LOOPBACK_PUSH = "1";
       const mdFile = path.join(tmpDir, "rf.md");
       await fs.writeFile(mdFile, "# Guide\n\nGET /v1/ping\n", "utf8");
       const rfCli = await runCapture([
@@ -493,8 +493,8 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
       expect(siteCli.code).toBe(0);
       expect(siteCli.json.data.targetPluginResult.pluginId).toBe("static-site");
     } finally {
-      if (prevPush === undefined) delete process.env.APIFORGE_ALLOW_LOOPBACK_PUSH;
-      else process.env.APIFORGE_ALLOW_LOOPBACK_PUSH = prevPush;
+      if (prevPush === undefined) delete process.env.SPEC2AGENT_ALLOW_LOOPBACK_PUSH;
+      else process.env.SPEC2AGENT_ALLOW_LOOPBACK_PUSH = prevPush;
     }
 
     // F-05 + F-08 + SEC-02: StaticSitePublishPlugin 默认 fail-closed、XSS 转义、CSP、previewHtml 校验与越界拒绝
@@ -563,7 +563,7 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
   });
 
   it("3. Enforces plugin symlink/sandbox guards (F-05, F-07) and connector security/incremental semantics (F-10)", async () => {
-    const outsideDir = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-outside-"));
+    const outsideDir = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-outside-"));
     closables.push(() => fs.rm(outsideDir, { recursive: true, force: true }));
     const outsideScript = path.join(outsideDir, "evil.mjs");
     await fs.writeFile(outsideScript, "export default {};\n", "utf8");
@@ -573,7 +573,7 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
     await fs.mkdir(symPluginDir, { recursive: true });
     await fs.symlink(outsideScript, path.join(symPluginDir, "parser.mjs"));
     await fs.writeFile(
-      path.join(symPluginDir, "apiforge-plugin.json"),
+      path.join(symPluginDir, "spec2agent-plugin.json"),
       JSON.stringify({ id: "bad-sym", version: "1.0.0", kind: "parser", entry: "./parser.mjs" }),
       "utf8",
     );
@@ -631,7 +631,7 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
       "utf8",
     );
     await fs.writeFile(
-      path.join(badShapeDir, "apiforge-plugin.json"),
+      path.join(badShapeDir, "spec2agent-plugin.json"),
       JSON.stringify({ id: "bad-shape", version: "1.0.0", kind: "parser", entry: "./parser.mjs" }),
       "utf8",
     );
@@ -663,8 +663,8 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
     // WebUrlConnector / RssFeedConnector 拒绝非 http 与默认 loopback SSRF
     expect(() => new WebUrlConnector(["file:///etc/passwd"], tmpDir)).toThrow();
     expect(() => new RssFeedConnector("ftp://example.com/feed", tmpDir)).toThrow();
-    const prevFetch = process.env.APIFORGE_ALLOW_LOOPBACK_FETCH;
-    delete process.env.APIFORGE_ALLOW_LOOPBACK_FETCH;
+    const prevFetch = process.env.SPEC2AGENT_ALLOW_LOOPBACK_FETCH;
+    delete process.env.SPEC2AGENT_ALLOW_LOOPBACK_FETCH;
     try {
       const webBlocked = new WebUrlConnector(["http://127.0.0.1:9/doc"], tmpDir);
       await expect(webBlocked.fetchItem("http://127.0.0.1:9/doc")).rejects.toMatchObject({
@@ -675,8 +675,8 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
         code: "PERMISSION_DENIED",
       });
     } finally {
-      if (prevFetch === undefined) delete process.env.APIFORGE_ALLOW_LOOPBACK_FETCH;
-      else process.env.APIFORGE_ALLOW_LOOPBACK_FETCH = prevFetch;
+      if (prevFetch === undefined) delete process.env.SPEC2AGENT_ALLOW_LOOPBACK_FETCH;
+      else process.env.SPEC2AGENT_ALLOW_LOOPBACK_FETCH = prevFetch;
     }
 
     // F-10: ConnectorSyncRunner 毫秒时间戳比较不误跳过 + listItems 抛错后释放锁 + Atom 增量删
@@ -921,7 +921,7 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
     const cursorJson = JSON.parse(
       await fs.readFile(path.join(subsetDir, "cursor-mcp.json"), "utf8"),
     ) as { mcpServers: Record<string, { command: string; args: string[] }> };
-    expect(cursorJson.mcpServers["hardening-api"]?.command).toBe("api-forge");
+    expect(cursorJson.mcpServers["hardening-api"]?.command).toBe("spec2agent");
     expect(Array.isArray(cursorJson.mcpServers["hardening-api"]?.args)).toBe(true);
     await expect(fs.stat(path.join(subsetDir, "vscode-mcp.json"))).rejects.toThrow();
 
@@ -1033,7 +1033,7 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
     for (const s of skills) {
       expect(SELF_MCP_TOOL_BY_NAME.get(s.mcpToolName)?.description).toBe(s.description);
     }
-    const pkgArgv = SELF_MCP_TOOL_BY_NAME.get("apiforge_package")!.toArgv({
+    const pkgArgv = SELF_MCP_TOOL_BY_NAME.get("spec2agent_package")!.toArgv({
       input: "a.json",
       output: "out",
       template: "enterprise",
@@ -1041,7 +1041,7 @@ describe("TC-24 Optional Wave O3 Hardening, Security & Edge-Case Regressions", (
     });
     expect(pkgArgv).toContain("--template=enterprise");
     expect(pkgArgv).toContain("--clients=dify,vscode");
-    const queryArgv = SELF_MCP_TOOL_BY_NAME.get("apiforge_kb_query")!.toArgv({
+    const queryArgv = SELF_MCP_TOOL_BY_NAME.get("spec2agent_kb_query")!.toArgv({
       q: "hello",
       embeddingEngine: "local-onnx",
       retrieval: "planned",

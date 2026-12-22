@@ -9,7 +9,7 @@ const BASE_PROVENANCE = {
   artifactId: "doc-1",
   sourcePath: "specs/users.pdf",
   contentHash: computeContentHash("sample-content"),
-  producer: "api-forge/test",
+  producer: "spec2agent/test",
   producedAt: "2026-12-17T12:00:00Z",
   pageOrLineRef: "p.1",
 };

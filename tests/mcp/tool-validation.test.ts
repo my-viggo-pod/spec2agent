@@ -6,10 +6,10 @@ import {
 } from "../../src/mcp/tool-registry.js";
 
 describe("mcp/tool-registry argument validation", () => {
-  const kbQuerySpec = SELF_MCP_TOOL_BY_NAME.get("apiforge_kb_query")!;
-  const readCodeSpec = SELF_MCP_TOOL_BY_NAME.get("apiforge_read_code")!;
-  const parseSpec = SELF_MCP_TOOL_BY_NAME.get("apiforge_parse")!;
-  const genEvalSpec = SELF_MCP_TOOL_BY_NAME.get("apiforge_gen_eval")!;
+  const kbQuerySpec = SELF_MCP_TOOL_BY_NAME.get("spec2agent_kb_query")!;
+  const readCodeSpec = SELF_MCP_TOOL_BY_NAME.get("spec2agent_read_code")!;
+  const parseSpec = SELF_MCP_TOOL_BY_NAME.get("spec2agent_parse")!;
+  const genEvalSpec = SELF_MCP_TOOL_BY_NAME.get("spec2agent_gen_eval")!;
 
   it("registers all 11 MCP tools with object inputSchema", () => {
     expect(SELF_MCP_TOOLS).toHaveLength(13);

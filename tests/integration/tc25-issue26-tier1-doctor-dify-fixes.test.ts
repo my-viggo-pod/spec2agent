@@ -28,7 +28,7 @@ afterEach(async () => {
 });
 
 describe("TC-25 Issue #26: Tier-1 clients, doctor, Dify score normalization, and pipeline fixes", () => {
-  it("runs api-forge doctor offline, detects Node version, and never leaks env secret values", async () => {
+  it("runs spec2agent doctor offline, detects Node version, and never leaks env secret values", async () => {
     const secretValue = "sk-super-secret-do-not-leak-999";
     const report = runDoctorChecks({
       platform: "linux",
@@ -60,7 +60,7 @@ describe("TC-25 Issue #26: Tier-1 clients, doctor, Dify score normalization, and
   });
 
   it("emits claude-mcp.json, github-mcp.json, API_BASE_URL, and dynamic skills-batch clients", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-tc25-pkg-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-tc25-pkg-"));
     tempDirs.push(tmp);
     const specPath = path.join(tmp, "api.json");
     await fs.writeFile(
@@ -127,7 +127,7 @@ describe("TC-25 Issue #26: Tier-1 clients, doctor, Dify score normalization, and
     const manifest = buildDescribeManifest(createDefaultDispatcher());
     expect(manifest.mcpTools).toHaveLength(13);
     expect(manifest.mcpTools.map((t) => t.name)).toEqual(
-      expect.arrayContaining(["apiforge_lint", "apiforge_doctor"]),
+      expect.arrayContaining(["spec2agent_lint", "spec2agent_doctor"]),
     );
 
     const mcpCmd = manifest.commands.find((c) => c.name === "mcp");
@@ -243,7 +243,7 @@ describe("TC-25 Issue #26: Tier-1 clients, doctor, Dify score normalization, and
       inputPath: "/tmp/spec.xml",
       format: "xml",
       markdown: "# API\n\nGET /v1/users/me\nDELETE /v1/users/{id}\n",
-      producer: "api-forge/test",
+      producer: "spec2agent/test",
       contentHash: `sha256:${"b".repeat(64)}`,
     });
     expect(doc.extractedEndpoints?.length).toBeGreaterThanOrEqual(2);
@@ -306,7 +306,7 @@ describe("TC-25 Issue #26: Tier-1 clients, doctor, Dify score normalization, and
       await mockSrv.close();
     }
 
-    const evalDir = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-tc25-eval-"));
+    const evalDir = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-tc25-eval-"));
     tempDirs.push(evalDir);
     await generatePytestSuite(bundle, { outputDir: evalDir, target: "mock" });
     const conftest = await fs.readFile(path.join(evalDir, "conftest.py"), "utf8");

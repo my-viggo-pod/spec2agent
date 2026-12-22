@@ -79,7 +79,7 @@ export async function runSmokeLoop(options: RunSmokeOptions): Promise<SmokeRepor
         status: "started",
         detail: { attempt, maxRetries },
       });
-      const py = resolvePythonBin("APIFORGE_PYTHON_BIN");
+      const py = resolvePythonBin("SPEC2AGENT_PYTHON_BIN");
       const res = await runner.run({
         command: py.command,
         args: [...py.args, "-m", "pytest", "-q", "--tb=short", options.suiteDir],
@@ -89,8 +89,8 @@ export async function runSmokeLoop(options: RunSmokeOptions): Promise<SmokeRepor
         killGraceMs: 1_500,
         envAllowlist: ["PATH", "LANG", "LC_ALL", "HOME"],
         envOverrides: {
-          APIFORGE_BASE_URL: baseUrl,
-          APIFORGE_TARGET: options.target,
+          SPEC2AGENT_BASE_URL: baseUrl,
+          SPEC2AGENT_TARGET: options.target,
         },
       });
       const combined = `${res.stdout}\n${res.stderr}`;

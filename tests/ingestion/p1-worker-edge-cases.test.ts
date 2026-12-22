@@ -41,7 +41,7 @@ describe("F-21 P1 Worker & Parser Edge Cases", () => {
   let tmpDir: string;
 
   beforeEach(async () => {
-    tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-f21-"));
+    tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-f21-"));
   });
 
   afterEach(async () => {
@@ -266,7 +266,7 @@ describe("F-21 P1 Worker & Parser Edge Cases", () => {
 
     it.skipIf(process.platform === "win32")("strips OPENAI_API_KEY in real subprocess execution via SubprocessRunner allowlist", async () => {
       const prevOpenAi = process.env.OPENAI_API_KEY;
-      const prevPython = process.env.APIFORGE_MARKITDOWN_PYTHON;
+      const prevPython = process.env.SPEC2AGENT_MARKITDOWN_PYTHON;
       const fakePython = path.join(tmpDir, "echo-env.sh");
       await fs.writeFile(
         fakePython,
@@ -278,7 +278,7 @@ describe("F-21 P1 Worker & Parser Edge Cases", () => {
         { mode: 0o755 },
       );
       process.env.OPENAI_API_KEY = "sk-secret-must-be-stripped-12345";
-      process.env.APIFORGE_MARKITDOWN_PYTHON = fakePython;
+      process.env.SPEC2AGENT_MARKITDOWN_PYTHON = fakePython;
       try {
         const strategy = new MarkItDownParserStrategy(new SubprocessRunner());
         const out = await strategy.parse({
@@ -292,8 +292,8 @@ describe("F-21 P1 Worker & Parser Edge Cases", () => {
       } finally {
         if (prevOpenAi === undefined) delete process.env.OPENAI_API_KEY;
         else process.env.OPENAI_API_KEY = prevOpenAi;
-        if (prevPython === undefined) delete process.env.APIFORGE_MARKITDOWN_PYTHON;
-        else process.env.APIFORGE_MARKITDOWN_PYTHON = prevPython;
+        if (prevPython === undefined) delete process.env.SPEC2AGENT_MARKITDOWN_PYTHON;
+        else process.env.SPEC2AGENT_MARKITDOWN_PYTHON = prevPython;
       }
     });
   });

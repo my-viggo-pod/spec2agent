@@ -35,7 +35,7 @@ afterEach(async () => {
   ]);
 });
 
-async function mkTmp(prefix = "apiforge-harden-"): Promise<string> {
+async function mkTmp(prefix = "spec2agent-harden-"): Promise<string> {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), prefix));
   tempDirs.push(dir);
   return dir;
@@ -87,7 +87,7 @@ const PET_SPEC = validateApiSpecIR({
 
 describe("Wave H1-H4 Security, Pattern & Test-Gap Hardening Regressions", () => {
   it("Self-MCP SSE transport enforces Bearer auth, handles session lifecycle, 404/400/413, and executes real tools", async () => {
-    const tmp = await mkTmp("apiforge-sse-");
+    const tmp = await mkTmp("spec2agent-sse-");
     const specPath = path.join(tmp, "pet.json");
     await fs.writeFile(specPath, JSON.stringify(PET_SPEC), "utf8");
 
@@ -142,7 +142,7 @@ describe("Wave H1-H4 Security, Pattern & Test-Gap Hardening Regressions", () => 
     expect(listed.tools.map((t) => t.name).sort()).toEqual(SELF_MCP_TOOLS.map((t) => t.name).sort());
 
     const prevRes = await client.callTool({
-      name: "apiforge_preview",
+      name: "spec2agent_preview",
       arguments: { input: "pet.json", output: "preview-out" },
     });
     expect(prevRes.isError).toBeFalsy();
@@ -152,7 +152,7 @@ describe("Wave H1-H4 Security, Pattern & Test-Gap Hardening Regressions", () => 
 
     // 未知工具名应被拒绝（SDK v2 McpServer 返回 isError 或抛出 -32602）
     try {
-      const unknownTool = await client.callTool({ name: "apiforge_unknown", arguments: {} });
+      const unknownTool = await client.callTool({ name: "spec2agent_unknown", arguments: {} });
       expect(unknownTool.isError).toBe(true);
     } catch (err) {
       expect(String(err)).toMatch(/not found|-32602|INVALID_ARGUMENT/i);
@@ -172,7 +172,7 @@ describe("Wave H1-H4 Security, Pattern & Test-Gap Hardening Regressions", () => 
   });
 
   it("Self-MCP preserves ExecutionHook seam and blocks '--'/'--dry-run' injection & cross-tool workdir escapes", async () => {
-    const tmp = await mkTmp("apiforge-mcp-sec-");
+    const tmp = await mkTmp("spec2agent-mcp-sec-");
     await fs.writeFile(path.join(tmp, "guide.md"), "# Guide\n\nGET /v1/ping\n", "utf8");
     await fs.writeFile(path.join(tmp, "pet.json"), JSON.stringify(PET_SPEC), "utf8");
 
@@ -198,7 +198,7 @@ describe("Wave H1-H4 Security, Pattern & Test-Gap Hardening Regressions", () => 
     expect(JSON.parse(ok.stdout).data.hookInjected).toBe(true);
 
     // 2. 经 tool-registry 构造的 "--dry-run" 或 "--" 不得劫持 dryRun 或剥离 --workdir
-    const parseTool = SELF_MCP_TOOLS.find((t) => t.name === "apiforge_parse")!;
+    const parseTool = SELF_MCP_TOOLS.find((t) => t.name === "spec2agent_parse")!;
     const hijackDryRun = await dispatchToolCaptured(
       dispatcher,
       parseTool.toArgv({ input: "guide.md", preferEngine: "--dry-run" }),
@@ -209,7 +209,7 @@ describe("Wave H1-H4 Security, Pattern & Test-Gap Hardening Regressions", () => 
     expect(hijackEnv.data.dryRun).toBeUndefined();
     expect(hijackEnv.data.engineId).toBe("native-markdown");
 
-    const pkgTool = SELF_MCP_TOOLS.find((t) => t.name === "apiforge_package")!;
+    const pkgTool = SELF_MCP_TOOLS.find((t) => t.name === "spec2agent_package")!;
     const dashDashEscape = await dispatchToolCaptured(
       dispatcher,
       pkgTool.toArgv({ input: "/etc/passwd", output: "/tmp/pwn", name: "--" }),
@@ -219,22 +219,22 @@ describe("Wave H1-H4 Security, Pattern & Test-Gap Hardening Regressions", () => 
     expect(JSON.parse(dashDashEscape.stderr).error.code).toBe("PERMISSION_DENIED");
 
     // 3. 跨工具非 input 路径越界均被 workdir 拦截
-    const kbTool = SELF_MCP_TOOLS.find((t) => t.name === "apiforge_kb_query")!;
+    const kbTool = SELF_MCP_TOOLS.find((t) => t.name === "spec2agent_kb_query")!;
     expect((await dispatchToolCaptured(dispatcher, kbTool.toArgv({ q: "hi", db: "/etc/passwd" }), tmp)).exitCode).toBe(8);
 
-    const previewTool = SELF_MCP_TOOLS.find((t) => t.name === "apiforge_preview")!;
+    const previewTool = SELF_MCP_TOOLS.find((t) => t.name === "spec2agent_preview")!;
     expect((await dispatchToolCaptured(dispatcher, previewTool.toArgv({ input: "pet.json", category: "../escape.json" }), tmp)).exitCode).toBe(8);
 
-    const readCodeTool = SELF_MCP_TOOLS.find((t) => t.name === "apiforge_read_code")!;
+    const readCodeTool = SELF_MCP_TOOLS.find((t) => t.name === "spec2agent_read_code")!;
     expect((await dispatchToolCaptured(dispatcher, readCodeTool.toArgv({ entry: ".", outDir: "/tmp/escape-out" }), tmp)).exitCode).toBe(8);
 
-    const evalTool = SELF_MCP_TOOLS.find((t) => t.name === "apiforge_gen_eval")!;
+    const evalTool = SELF_MCP_TOOLS.find((t) => t.name === "spec2agent_gen_eval")!;
     expect((await dispatchToolCaptured(dispatcher, evalTool.toArgv({ input: "pet.json", output: "/tmp/escape-eval" }), tmp)).exitCode).toBe(8);
   });
 
   it("AST extractors (TS, Python, Go) block symlink escapes outside --workdir and handle zero-arg Go funcs", async () => {
-    const outside = await mkTmp("apiforge-outside-");
-    const workdir = await mkTmp("apiforge-work-");
+    const outside = await mkTmp("spec2agent-outside-");
+    const workdir = await mkTmp("spec2agent-work-");
 
     await fs.writeFile(path.join(outside, "secret.ts"), "export function TopSecretOutsideLeak(): string { return 'leak'; }\n", "utf8");
     await fs.writeFile(path.join(outside, "secret.py"), "def TopSecretOutsideLeak() -> str:\n    return 'leak'\n", "utf8");
@@ -340,7 +340,7 @@ describe("Wave H1-H4 Security, Pattern & Test-Gap Hardening Regressions", () => 
   });
 
   it("WeKnoraLiteDriver, createRagEngineDriver, LoopbackEmbeddingStrategy, LocalSqliteFtsDriver & runRecallTest negative paths", async () => {
-    const tmp = await mkTmp("apiforge-kb-edge-");
+    const tmp = await mkTmp("spec2agent-kb-edge-");
 
     // WeKnoraLiteDriver SSRF 校验
     expect(() => new WeKnoraLiteDriver({ workdir: tmp, baseUrl: "https://evil.example.com" })).toThrow(/loopback/i);
@@ -382,8 +382,8 @@ describe("Wave H1-H4 Security, Pattern & Test-Gap Hardening Regressions", () => 
     closables.push(() => wk.close());
     const reparsed = await wk.reparse("../escape/id", new NoopBm25EmbeddingStrategy(), new AdaptiveChunkingStrategy());
     expect(reparsed.docId).toBe("/api/v1/knowledge/..%2Fescape%2Fid/reparse");
-    const secretsRaw = JSON.parse(await fs.readFile(path.join(tmp, ".apiforge-weknora/.secrets.json"), "utf8"));
-    expect(secretsRaw.jwtSecret).not.toBe("apiforge-lite-local-jwt-secret-32chars!");
+    const secretsRaw = JSON.parse(await fs.readFile(path.join(tmp, ".spec2agent-weknora/.secrets.json"), "utf8"));
+    expect(secretsRaw.jwtSecret).not.toBe("spec2agent-lite-local-jwt-secret-32chars!");
     expect(secretsRaw.jwtSecret.length).toBe(64);
 
     // LoopbackEmbeddingStrategy：Ollama 格式、HTTP 503 降级 bm25 与禁止降级抛 KB_UNAVAILABLE

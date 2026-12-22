@@ -108,7 +108,7 @@ describe("staged real-time --ndjson telemetry (Issue #21 Slice 2)", () => {
   });
 
   it("emits staged telemetry for parse --ndjson while keeping parse --json clean", async () => {
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-ndjson-parse-"));
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-ndjson-parse-"));
     try {
       const mdPath = path.join(tmpDir, "api.md");
       await fs.writeFile(mdPath, "# Demo API\n\n## GET /v1/ping\nReturns pong.\n", "utf8");
@@ -145,7 +145,7 @@ describe("staged real-time --ndjson telemetry (Issue #21 Slice 2)", () => {
   });
 
   it("emits staged telemetry for read-code --ndjson", async () => {
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-ndjson-readcode-"));
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-ndjson-readcode-"));
     try {
       const tsPath = path.join(tmpDir, "routes.ts");
       await fs.writeFile(

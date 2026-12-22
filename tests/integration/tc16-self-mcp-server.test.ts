@@ -14,7 +14,7 @@ import { runCapture } from "../helpers-cli.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "../..");
-const BIN_PATH = path.join(REPO_ROOT, "bin/api-forge");
+const BIN_PATH = path.join(REPO_ROOT, "bin/spec2agent");
 const tempDirs: string[] = [];
 
 afterEach(async () => {
@@ -30,9 +30,9 @@ function parseToolEnvelope(res: Record<string, unknown>): Record<string, any> {
   return JSON.parse(items[0]!.text);
 }
 
-describe("TC-16 ApiForge Self MCP Server & CLI-MCP Tool Parity", () => {
-  it("runs all 8 real MCP tools end-to-end over stdio (bin/api-forge mcp) and enforces workdir isolation", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-tc16-"));
+describe("TC-16 Spec2Agent Self MCP Server & CLI-MCP Tool Parity", () => {
+  it("runs all 8 real MCP tools end-to-end over stdio (bin/spec2agent mcp) and enforces workdir isolation", async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-tc16-"));
     tempDirs.push(tmp);
 
     // 准备真实输入：Markdown 文档、TS 源码、OpenAPI 文件，并预先入库一条知识供 kb_query 实测
@@ -52,7 +52,7 @@ describe("TC-16 ApiForge Self MCP Server & CLI-MCP Tool Parity", () => {
       "utf8",
     );
 
-    // 入库一条记录供 apiforge_kb_query 查询
+    // 入库一条记录供 spec2agent_kb_query 查询
     const ing = await runCapture(["ingest", "--workdir", tmp, "--source", mdFile, "--domain", "api", "--json"]);
     expect(ing.code).toBe(0);
 
@@ -69,25 +69,25 @@ describe("TC-16 ApiForge Self MCP Server & CLI-MCP Tool Parity", () => {
       const toolNames = list.tools.map((t) => t.name).sort();
       expect(toolNames).toEqual(
         [
-          "apiforge_doctor",
-          "apiforge_export_rag",
-          "apiforge_gen_eval",
-          "apiforge_gen_mock",
-          "apiforge_ingest",
-          "apiforge_kb_query",
-          "apiforge_kb_recall_test",
-          "apiforge_kb_sync",
-          "apiforge_lint",
-          "apiforge_package",
-          "apiforge_parse",
-          "apiforge_preview",
-          "apiforge_read_code",
+          "spec2agent_doctor",
+          "spec2agent_export_rag",
+          "spec2agent_gen_eval",
+          "spec2agent_gen_mock",
+          "spec2agent_ingest",
+          "spec2agent_kb_query",
+          "spec2agent_kb_recall_test",
+          "spec2agent_kb_sync",
+          "spec2agent_lint",
+          "spec2agent_package",
+          "spec2agent_parse",
+          "spec2agent_preview",
+          "spec2agent_read_code",
         ].sort(),
       );
 
-      // 1. apiforge_parse
+      // 1. spec2agent_parse
       const parseRes = await client.callTool({
-        name: "apiforge_parse",
+        name: "spec2agent_parse",
         arguments: { input: "guide.md", emit: "openapi", output: "out-parse" },
       });
       expect(parseRes.isError).toBeFalsy();
@@ -95,9 +95,9 @@ describe("TC-16 ApiForge Self MCP Server & CLI-MCP Tool Parity", () => {
       expect(parseEnv.ok).toBe(true);
       expect(parseEnv.data.document.sourceFormat).toBe("markdown");
 
-      // 2. apiforge_read_code
+      // 2. spec2agent_read_code
       const rcRes = await client.callTool({
-        name: "apiforge_read_code",
+        name: "spec2agent_read_code",
         arguments: { entry: "src-app", lang: "ts", emit: "all", outDir: "out-code" },
       });
       expect(rcRes.isError).toBeFalsy();
@@ -106,9 +106,9 @@ describe("TC-16 ApiForge Self MCP Server & CLI-MCP Tool Parity", () => {
       expect(rcEnv.data.apiSpec.paths["/v1/ping"]?.get).toBeDefined();
       const openapiFile = path.join("out-code", "openapi.json");
 
-      // 3. apiforge_export_rag
+      // 3. spec2agent_export_rag
       const ragRes = await client.callTool({
-        name: "apiforge_export_rag",
+        name: "spec2agent_export_rag",
         arguments: { input: openapiFile, output: "out-rag", emit: "both", domain: "api" },
       });
       expect(ragRes.isError).toBeFalsy();
@@ -116,9 +116,9 @@ describe("TC-16 ApiForge Self MCP Server & CLI-MCP Tool Parity", () => {
       expect(ragEnv.ok).toBe(true);
       expect(ragEnv.data.degraded).toBe("bm25");
 
-      // 4. apiforge_kb_query
+      // 4. spec2agent_kb_query
       const kbRes = await client.callTool({
-        name: "apiforge_kb_query",
+        name: "spec2agent_kb_query",
         arguments: { q: "pong", domain: "api", topK: 3 },
       });
       expect(kbRes.isError).toBeFalsy();
@@ -126,17 +126,17 @@ describe("TC-16 ApiForge Self MCP Server & CLI-MCP Tool Parity", () => {
       expect(kbEnv.ok).toBe(true);
       expect(kbEnv.data.hits.length).toBeGreaterThan(0);
 
-      // 5. apiforge_gen_mock
+      // 5. spec2agent_gen_mock
       const mockRes = await client.callTool({
-        name: "apiforge_gen_mock",
+        name: "spec2agent_gen_mock",
         arguments: { input: openapiFile, output: "out-mock" },
       });
       expect(mockRes.isError).toBeFalsy();
       expect(parseToolEnvelope(mockRes).data.mockSetsPerEndpoint).toBe(3);
 
-      // 6. apiforge_gen_eval (含真实 pytest smoke 闭环)
+      // 6. spec2agent_gen_eval (含真实 pytest smoke 闭环)
       const evalRes = await client.callTool({
-        name: "apiforge_gen_eval",
+        name: "spec2agent_gen_eval",
         arguments: {
           input: openapiFile,
           output: "out-eval",
@@ -150,18 +150,18 @@ describe("TC-16 ApiForge Self MCP Server & CLI-MCP Tool Parity", () => {
       expect(evalEnv.ok).toBe(true);
       expect(evalEnv.data.smoke.passed).toBe(true);
 
-      // 7. apiforge_preview
+      // 7. spec2agent_preview
       const prevRes = await client.callTool({
-        name: "apiforge_preview",
+        name: "spec2agent_preview",
         arguments: { input: openapiFile, output: "out-preview", lang: "zh" },
       });
       expect(prevRes.isError).toBeFalsy();
       expect(parseToolEnvelope(prevRes).data.assertionsPassed).toBe(true);
       expect(fsSync.existsSync(path.join(tmp, "out-preview/preview.html"))).toBe(true);
 
-      // 8. apiforge_package
+      // 8. spec2agent_package
       const pkgRes = await client.callTool({
-        name: "apiforge_package",
+        name: "spec2agent_package",
         arguments: { input: openapiFile, output: "out-pkg" },
       });
       expect(pkgRes.isError).toBeFalsy();
@@ -169,7 +169,7 @@ describe("TC-16 ApiForge Self MCP Server & CLI-MCP Tool Parity", () => {
 
       // 9. 路径逃逸必须被拦截（PERMISSION_DENIED / 8 + isError: true）
       const escRes = await client.callTool({
-        name: "apiforge_parse",
+        name: "spec2agent_parse",
         arguments: { input: "/etc/passwd" },
       });
       expect(escRes.isError).toBe(true);
@@ -183,7 +183,7 @@ describe("TC-16 ApiForge Self MCP Server & CLI-MCP Tool Parity", () => {
   }, 30_000);
 
   it("enforces AUTH_REQUIRED (exit 8) without token and HTTP 401/Bearer auth on Streamable HTTP", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-tc16-http-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-tc16-http-"));
     tempDirs.push(tmp);
     const specFile = path.join(tmp, "api.json");
     await fs.writeFile(
@@ -201,20 +201,20 @@ describe("TC-16 ApiForge Self MCP Server & CLI-MCP Tool Parity", () => {
     );
 
     // 1. 非 stdio 缺失 token 启动即返回 AUTH_REQUIRED (exit 8)
-    const prevToken = process.env.APIFORGE_MCP_TOKEN;
-    delete process.env.APIFORGE_MCP_TOKEN;
+    const prevToken = process.env.SPEC2AGENT_MCP_TOKEN;
+    delete process.env.SPEC2AGENT_MCP_TOKEN;
     try {
       const noTok = await runCapture(["mcp", "--workdir", tmp, "--transport", "http", "--json"]);
       expect(noTok.code).toBe(8);
       expect(noTok.stdout).toBe("");
       expect(noTok.json.error.code).toBe("AUTH_REQUIRED");
     } finally {
-      if (prevToken !== undefined) process.env.APIFORGE_MCP_TOKEN = prevToken;
+      if (prevToken !== undefined) process.env.SPEC2AGENT_MCP_TOKEN = prevToken;
     }
 
     // 2. 启动 127.0.0.1 Streamable HTTP MCP Server 并验证 401 拒绝与有效 Bearer 通行
     const dispatcher = createDefaultDispatcher();
-    const token = "apiforge-test-secret-token";
+    const token = "spec2agent-test-secret-token";
     const srv = await startSelfMcpHttpServer({
       dispatcher,
       workdir: tmp,
@@ -246,7 +246,7 @@ describe("TC-16 ApiForge Self MCP Server & CLI-MCP Tool Parity", () => {
         const list = await client.listTools();
         expect(list.tools).toHaveLength(13);
         const call = await client.callTool({
-          name: "apiforge_preview",
+          name: "spec2agent_preview",
           arguments: { input: "api.json", output: "http-prev" },
         });
         expect(call.isError).toBeFalsy();
@@ -278,14 +278,14 @@ describe("TC-16 ApiForge Self MCP Server & CLI-MCP Tool Parity", () => {
     ];
     expect(allDeps.some((d) => /redis/i.test(d))).toBe(false);
 
-    const specRoot = process.env.APIFORGE_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
+    const specRoot = process.env.SPEC2AGENT_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
     const active = path.join(
       specRoot,
       "openspec/changes/add-self-mcp-server/specs/assets/self-mcp-server/spec.md",
     );
     const main = path.join(specRoot, "openspec/specs/assets/self-mcp-server/spec.md");
     const text = await fs.readFile(fsSync.existsSync(main) ? main : active, "utf8");
-    for (const kw of ["apiforge_parse", "apiforge_read_code", "apiforge_gen_eval", "127.0.0.1", "AUTH_REQUIRED", "Redis"]) {
+    for (const kw of ["spec2agent_parse", "spec2agent_read_code", "spec2agent_gen_eval", "127.0.0.1", "AUTH_REQUIRED", "Redis"]) {
       expect(text).toContain(kw);
     }
   });

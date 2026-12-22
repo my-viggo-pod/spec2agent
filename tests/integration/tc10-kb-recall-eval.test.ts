@@ -84,7 +84,7 @@ describe("C09 cascade attribution", () => {
 
 describe("TC-10 kb recall-test CLI", () => {
   it("reports metrics, missed items, attribution; read-only; Chinese QA; ingest auto-trigger", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-tc10-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-tc10-"));
     tempDirs.push(tmp);
     const doc = path.join(tmp, "design.md");
     await fs.writeFile(doc, "# 设计\n\n## 检索\n\n向量检索不可用时降级到全文检索。\n\n## 渲染\n\nzebra renderer draws layout.\n", "utf8");
@@ -103,7 +103,7 @@ describe("TC-10 kb recall-test CLI", () => {
     expect(ing.json.data.recallTest.totalQueries).toBe(2);
     expect(ing.json.data.recallTest.metrics.hitRate).toBe(0.5);
 
-    const dbFile = path.join(tmp, ".api-forge/kb/apiforge-kb.sqlite");
+    const dbFile = path.join(tmp, ".spec2agent/kb/spec2agent-kb.sqlite");
     const hashBefore = crypto.createHash("sha256").update(await fs.readFile(dbFile)).digest("hex");
 
     const r = await runCapture(["kb", "recall-test", "--workdir", tmp, "--domain", "design", "--dataset", dataset, "--with-attribution", "--json"]);
@@ -138,7 +138,7 @@ describe("TC-10 kb recall-test CLI", () => {
   });
 
   it.skipIf(!hasSpecRepo())("matches knowledge/kb-recall-eval spec (Spec-Code Parity)", async () => {
-    const specRoot = process.env.APIFORGE_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
+    const specRoot = process.env.SPEC2AGENT_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
     const active = path.join(specRoot, "openspec/changes/add-rag-recall-evaluation/specs/knowledge/kb-recall-eval/spec.md");
     const main = path.join(specRoot, "openspec/specs/knowledge/kb-recall-eval/spec.md");
     const text = await fs.readFile(fsSync.existsSync(main) ? main : active, "utf8");

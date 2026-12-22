@@ -36,7 +36,7 @@ function createMemoryStreams() {
 
 describe("TC-04 Skill/MCP Auto-Packager & Spec-Code Parity", () => {
   it("packages target OpenAPI into SKILL.md, mcp-server.json, and skills-batch.json offline (E2E read-code -> package)", async () => {
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-tc04-"));
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-tc04-"));
     tempDirs.push(tmpDir);
 
     const srcFile = path.join(tmpDir, "payments.ts");
@@ -155,7 +155,7 @@ describe("TC-04 Skill/MCP Auto-Packager & Spec-Code Parity", () => {
   });
 
   it("rejects invalid OpenAPI specs with exit 2 and blocks workdir escapes with exit 8", async () => {
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-tc04-err-"));
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-tc04-err-"));
     tempDirs.push(tmpDir);
     const badFile = path.join(tmpDir, "bad.json");
     await fs.writeFile(badFile, JSON.stringify({ notOpenApi: true }), "utf8");
@@ -182,7 +182,7 @@ describe("TC-04 Skill/MCP Auto-Packager & Spec-Code Parity", () => {
 
   it.skipIf(!hasSpecRepo())("matches assets/skill-mcp-packager spec (Spec-Code Parity)", async () => {
     const specRoot =
-      process.env.APIFORGE_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
+      process.env.SPEC2AGENT_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
     const active = path.join(
       specRoot,
       "openspec/changes/add-skill-mcp-packager/specs/assets/skill-mcp-packager/spec.md",

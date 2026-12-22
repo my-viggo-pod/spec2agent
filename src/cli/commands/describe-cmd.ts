@@ -149,7 +149,7 @@ const NON_MCP_COMMAND_FLAGS: Readonly<Record<string, readonly FlagDescriptor[]>>
       name: "--auth-token",
       type: "string",
       required: false,
-      description: "Bearer token for HTTP/SSE authentication (falls back to APIFORGE_MCP_TOKEN)",
+      description: "Bearer token for HTTP/SSE authentication (falls back to SPEC2AGENT_MCP_TOKEN)",
     },
   ],
   "kb serve-dify": [
@@ -266,11 +266,11 @@ function readPackageMeta(): { name: string; version: string } {
       version?: unknown;
     };
     return {
-      name: typeof parsed.name === "string" && parsed.name ? parsed.name : "api-forge",
+      name: typeof parsed.name === "string" && parsed.name ? parsed.name : "spec2agent",
       version: typeof parsed.version === "string" && parsed.version ? parsed.version : "0.1.0",
     };
   } catch {
-    return { name: "api-forge", version: "0.1.0" };
+    return { name: "spec2agent", version: "0.1.0" };
   }
 }
 
@@ -413,7 +413,7 @@ export function createDescribeCommand(
     implemented: true,
     mutatingOrIo: false,
     handler(ctx: CommandContext): CommandHandlerResult<DescribeManifest> {
-      const parsed = parseFlags(ctx.argv, { value: ["--command"], hint: "Usage: api-forge describe [--command <name>] [--json|--ndjson]" }, "describe");
+      const parsed = parseFlags(ctx.argv, { value: ["--command"], hint: "Usage: spec2agent describe [--command <name>] [--json|--ndjson]" }, "describe");
       const filterCommand = parsed.values.get("--command");
       const manifest = buildDescribeManifest(dispatcher, filterCommand);
       return {

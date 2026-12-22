@@ -23,7 +23,7 @@ export function buildMcpServerConfigArtifact(params: {
     baseUrl: params.baseUrl,
     mcpServers: {
       [params.slug]: {
-        command: "api-forge",
+        command: "spec2agent",
         args: ["mcp", "--transport", "stdio"],
         env: {
           API_BASE_URL: params.baseUrl,
@@ -67,7 +67,7 @@ export function buildSkillsBatchManifest(params: {
       : ["claude", "codex", "cursor"];
   return {
     schemaVersion: "1.0",
-    format: "apiforge-skills-batch",
+    format: "spec2agent-skills-batch",
     generatedAt: new Date().toISOString(),
     items: [
       {

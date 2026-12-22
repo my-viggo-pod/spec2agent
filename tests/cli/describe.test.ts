@@ -41,7 +41,7 @@ describe("CLI introspection `describe` command (Issue #21 Slice 3)", () => {
     expect(envelope.command).toBe("describe");
 
     const manifest = DescribeManifestSchema.parse(envelope.data);
-    expect(manifest.name).toBe("api-forge");
+    expect(manifest.name).toBe("spec2agent");
     expect(manifest.platforms).toEqual(["darwin", "linux", "win32"]);
 
     // Global flags
@@ -93,7 +93,7 @@ describe("CLI introspection `describe` command (Issue #21 Slice 3)", () => {
       expect.arrayContaining(["--input", "--url", "--emit", "--ocr", "--output"]),
     );
     expect(manifest.mcpTools).toHaveLength(1);
-    expect(manifest.mcpTools[0]?.name).toBe("apiforge_parse");
+    expect(manifest.mcpTools[0]?.name).toBe("spec2agent_parse");
 
     const errStreams = createMemoryStreams();
     const errCode = await runCli(["describe", "--command", "does-not-exist", "--json"], errStreams);

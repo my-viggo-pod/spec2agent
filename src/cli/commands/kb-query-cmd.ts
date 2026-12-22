@@ -68,7 +68,7 @@ export function parseKbQueryArgs(argv: readonly string[]): KbQueryArgs {
   const dbPath = f.values.get("--db");
   const embeddingModelId = f.values.get("--embedding");
   const embeddingEndpoint =
-    f.values.get("--embedding-url") ?? process.env.APIFORGE_EMBEDDING_URL?.trim();
+    f.values.get("--embedding-url") ?? process.env.SPEC2AGENT_EMBEDDING_URL?.trim();
   const embeddingEngine = parseEnumFlag<EmbeddingEngineKind>(
     f.values.get("--embedding-engine"),
     "--embedding-engine",

@@ -95,7 +95,7 @@ function parseExportRagArgs(argv: readonly string[]): ExportRagCliArgs {
         "--use-plugins",
       ],
       aliases: { "-i": "--input", "-o": "--output" },
-      hint: "Usage: api-forge export-rag --input <path> [--emit chroma|jsonl|both] [--output <dir>] [--domain <domain>] [--strategy <tier>] [--chunker adaptive|module] [--embedding-engine auto|noop|loopback|local-onnx] [--use-plugins --target-engine <engine>|--target-plugin dify|ragflow|static-site] [--parent-child] [--with-retrieval-hints] [--preview-chunks] [--materialize-chroma]",
+      hint: "Usage: spec2agent export-rag --input <path> [--emit chroma|jsonl|both] [--output <dir>] [--domain <domain>] [--strategy <tier>] [--chunker adaptive|module] [--embedding-engine auto|noop|loopback|local-onnx] [--use-plugins --target-engine <engine>|--target-plugin dify|ragflow|static-site] [--parent-child] [--with-retrieval-hints] [--preview-chunks] [--materialize-chroma]",
     },
     "export-rag",
   );
@@ -110,7 +110,7 @@ function parseExportRagArgs(argv: readonly string[]): ExportRagCliArgs {
   const domain = f.values.get("--domain");
   const embeddingModelId = f.values.get("--embedding");
   const embeddingEndpoint =
-    f.values.get("--embedding-url") ?? process.env.APIFORGE_EMBEDDING_URL?.trim();
+    f.values.get("--embedding-url") ?? process.env.SPEC2AGENT_EMBEDDING_URL?.trim();
   const embeddingEngine = parseEnumFlag<EmbeddingEngineKind>(
     f.values.get("--embedding-engine"),
     "--embedding-engine",
@@ -161,7 +161,7 @@ function parseExportRagArgs(argv: readonly string[]): ExportRagCliArgs {
   const storeId = validateStoreId(rawStoreId ?? "default");
   const targetUrl = f.values.get("--target-url");
   const targetToken =
-    f.values.get("--target-token") ?? process.env.APIFORGE_TARGET_TOKEN?.trim() ?? undefined;
+    f.values.get("--target-token") ?? process.env.SPEC2AGENT_TARGET_TOKEN?.trim() ?? undefined;
   const datasetId = f.values.get("--dataset-id");
 
   // 写盘前前置校验目标插件必填参数，避免失败后遗留半成品目录

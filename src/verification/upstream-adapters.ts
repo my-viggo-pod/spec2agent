@@ -170,7 +170,7 @@ export async function runRedoclyLint(options: {
     return runBuiltinOpenApiLint(spec);
   }
 
-  const redoclyCmd = findUpstreamCommand(["redocly"], "APIFORGE_REDOCLY_BIN", options.workdir);
+  const redoclyCmd = findUpstreamCommand(["redocly"], "SPEC2AGENT_REDOCLY_BIN", options.workdir);
   if (!redoclyCmd) {
     if (options.engine === "redocly" || options.strict) {
       throw new WireError(
@@ -234,7 +234,7 @@ export async function runPrismMock(options: {
 }): Promise<PrismMockRunResult> {
   const safeInput = assertWithinWorkdir(options.workdir, options.inputPath);
   const host = assertSafeCliArg(options.host ?? "127.0.0.1", "host");
-  const prismCmd = findUpstreamCommand(["prism"], "APIFORGE_PRISM_BIN", options.workdir);
+  const prismCmd = findUpstreamCommand(["prism"], "SPEC2AGENT_PRISM_BIN", options.workdir);
   if (!prismCmd) {
     throw new WireError(
       "DEPENDENCY_MISSING",
@@ -276,7 +276,7 @@ export async function runSchemathesisEval(options: {
   const safeBaseUrl = assertSafeHttpBaseUrl(options.baseUrl, "baseUrl");
   const stCmd = findUpstreamCommand(
     ["schemathesis", "st"],
-    "APIFORGE_SCHEMATHESIS_BIN",
+    "SPEC2AGENT_SCHEMATHESIS_BIN",
     options.workdir,
   );
   if (!stCmd) {

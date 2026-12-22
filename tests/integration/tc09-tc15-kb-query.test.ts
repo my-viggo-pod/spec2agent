@@ -27,7 +27,7 @@ afterEach(async () => {
 });
 
 async function mkTmp(): Promise<string> {
-  const d = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-tc09-"));
+  const d = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-tc09-"));
   tempDirs.push(d);
   return d;
 }
@@ -121,7 +121,7 @@ describe("TC-09 / TC-15 kb query CLI", () => {
 
   it("uses vector path when stored embeddings + query embedding exist (no degraded)", async () => {
     const tmp = await mkTmp();
-    const db = path.join(tmp, ".api-forge/kb/v.sqlite");
+    const db = path.join(tmp, ".spec2agent/kb/v.sqlite");
     const driver = new LocalSqliteFtsDriver(db, tmp);
     const emb: EmbeddingStrategy = {
       id: "fake",
@@ -158,7 +158,7 @@ describe("TC-09 / TC-15 kb query CLI", () => {
         seen.push(`${req.method} ${req.url}`);
         res.writeHead(200, { "Content-Type": "application/json" });
         if (req.url === "/api/v1/auth/login") return void res.end(JSON.stringify({ token: "t" }));
-        if (req.url === "/api/v1/knowledge-bases") return void res.end(JSON.stringify({ data: [{ id: "kb1", name: "apiforge-api" }] }));
+        if (req.url === "/api/v1/knowledge-bases") return void res.end(JSON.stringify({ data: [{ id: "kb1", name: "spec2agent-api" }] }));
         if (req.url === "/api/v1/knowledge-search") {
           expect(JSON.parse(body).knowledge_base_id).toBe("kb1");
           return void res.end(JSON.stringify({ data: [
@@ -182,7 +182,7 @@ describe("TC-09 / TC-15 kb query CLI", () => {
   });
 
   it.skipIf(!hasSpecRepo())("matches knowledge/kb-query-routing spec (Spec-Code Parity)", async () => {
-    const specRoot = process.env.APIFORGE_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
+    const specRoot = process.env.SPEC2AGENT_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
     const active = path.join(specRoot, "openspec/changes/add-rag-query-routing-and-bm25/specs/knowledge/kb-query-routing/spec.md");
     const main = path.join(specRoot, "openspec/specs/knowledge/kb-query-routing/spec.md");
     const text = await fs.readFile(fsSync.existsSync(main) ? main : active, "utf8");

@@ -45,7 +45,7 @@ export function buildClientImportManifests(params: {
   const unique = [...new Set(params.clients)];
   const files: ClientManifestFile[] = [];
   const serverEntry = params.mcpArtifact.mcpServers[params.slug] ?? {
-    command: "api-forge",
+    command: "spec2agent",
     args: ["mcp", "--transport", "stdio"],
     env: { API_BASE_URL: params.baseUrl },
   };

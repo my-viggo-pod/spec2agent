@@ -24,7 +24,7 @@ function resolveOcrPython(repoRoot: string): { command: string; args: readonly s
   if (fs.existsSync(venvPy)) {
     return { command: venvPy, args: [] };
   }
-  return resolvePlatformPythonBin("APIFORGE_PYTHON_BIN");
+  return resolvePlatformPythonBin("SPEC2AGENT_PYTHON_BIN");
 }
 
 export interface PaddleOcrBackendOptions {
@@ -58,7 +58,7 @@ export class PaddleOcrSubprocessBackend implements OcrBackend {
       return [];
     }
 
-    const envCmd = process.env.APIFORGE_OCR_CMD?.trim();
+    const envCmd = process.env.SPEC2AGENT_OCR_CMD?.trim();
     const repoRoot = resolvePackageRoot();
     let command: string;
     let args: string[];
@@ -89,7 +89,7 @@ export class PaddleOcrSubprocessBackend implements OcrBackend {
         "PARSE_FAILED",
         `Local OCR worker failed (exit ${res.exitCode}): ${res.stderr.trim() || "missing PaddleOCR runtime"}`,
         {
-          hint: formatCrossPlatformHint("setup-paddleocr-venv", "or set APIFORGE_OCR_CMD, or pass --ocr off for text-only extraction"),
+          hint: formatCrossPlatformHint("setup-paddleocr-venv", "or set SPEC2AGENT_OCR_CMD, or pass --ocr off for text-only extraction"),
         },
       );
     }

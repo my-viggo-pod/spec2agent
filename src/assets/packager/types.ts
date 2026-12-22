@@ -95,7 +95,7 @@ export interface McpServerConfigArtifact {
 
 export interface SkillsBatchManifest {
   readonly schemaVersion: "1.0";
-  readonly format: "apiforge-skills-batch";
+  readonly format: "spec2agent-skills-batch";
   readonly generatedAt: string;
   readonly items: ReadonlyArray<{
     readonly id: string;

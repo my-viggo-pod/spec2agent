@@ -19,7 +19,7 @@ afterEach(async () => {
 
 describe("ParserEngineRegistry", () => {
   it("resolves preferred -> type-default -> builtin fallback chain", async () => {
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-reg-"));
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-reg-"));
     tempDirs.push(tmpDir);
     const csvPath = path.join(tmpDir, "endpoints.csv");
     await fs.writeFile(csvPath, "method,path\nGET,/users\n", "utf8");
@@ -68,7 +68,7 @@ describe("ParserEngineRegistry", () => {
   });
 
   it("detects %PDF- magic header even when extension is omitted", async () => {
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-magic-"));
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-magic-"));
     tempDirs.push(tmpDir);
     const noExt = path.join(tmpDir, "raw_blob");
     await fs.writeFile(noExt, "%PDF-1.4\n%%EOF\n", "utf8");

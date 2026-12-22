@@ -40,9 +40,9 @@ export const ApiSpecOperationSchema = z
     "x-callers": z.array(z.string()).optional(),
     "x-callees": z.array(z.string()).optional(),
     "x-source-ref": z.string().min(1).optional(),
-    "x-apiforge-source": ApiSpecSourceKindSchema.optional(),
-    "x-apiforge-drift": z.array(z.string()).optional(),
-    "x-apiforge-drift-items": z.array(ApiSpecDriftItemSchema).optional(),
+    "x-spec2agent-source": ApiSpecSourceKindSchema.optional(),
+    "x-spec2agent-drift": z.array(z.string()).optional(),
+    "x-spec2agent-drift-items": z.array(ApiSpecDriftItemSchema).optional(),
   })
   .loose();
 

@@ -63,7 +63,7 @@ function parseIngestArgs(argv: readonly string[]): IngestCliArgs {
   const rawChunkTypes = parseCsvFlag(f.values.get("--chunk-types"));
   const embeddingModelId = f.values.get("--embedding");
   const embeddingEndpoint =
-    f.values.get("--embedding-url") ?? process.env.APIFORGE_EMBEDDING_URL?.trim();
+    f.values.get("--embedding-url") ?? process.env.SPEC2AGENT_EMBEDDING_URL?.trim();
   const embeddingEngine = parseEnumFlag<EmbeddingEngineKind>(
     f.values.get("--embedding-engine"),
     "--embedding-engine",

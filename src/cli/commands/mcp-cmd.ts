@@ -25,7 +25,7 @@ export function createMcpCommand(
   return {
     name: "mcp",
     description:
-      "Start ApiForge self MCP v2 server (stdio by default, or Bearer-protected 127.0.0.1 HTTP/SSE; supports --tool-mode individual|dynamic)",
+      "Start Spec2Agent self MCP v2 server (stdio by default, or Bearer-protected 127.0.0.1 HTTP/SSE; supports --tool-mode individual|dynamic)",
     implemented: true,
     mutatingOrIo: true,
     wave: "Wave 3 (C14)",
@@ -81,7 +81,7 @@ export function createMcpCommand(
       const port =
         parseIntFlag(f.values.get("--port"), "--port", { min: 0, max: 65535 }) ?? DEFAULT_MCP_PORT;
       const authToken =
-        f.values.get("--auth-token") ?? process.env.APIFORGE_MCP_TOKEN?.trim();
+        f.values.get("--auth-token") ?? process.env.SPEC2AGENT_MCP_TOKEN?.trim();
 
       const running = await startSelfMcpHttpServer({
         dispatcher,
@@ -106,7 +106,7 @@ export function createMcpCommand(
           tools: exposedTools,
         },
         textRenderer: (d) =>
-          `ApiForge MCP (${String(d.transport)}, mode=${String(d.toolMode)}) stopped (${String(d.url)})`,
+          `Spec2Agent MCP (${String(d.transport)}, mode=${String(d.toolMode)}) stopped (${String(d.url)})`,
         ndjsonRenderer: (d): readonly NdjsonRecord[] => [
           { type: "summary", payload: d },
         ],

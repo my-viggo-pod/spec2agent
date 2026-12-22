@@ -28,7 +28,7 @@ export { verifyBearerToken };
 function sendUnauthorized(res: ServerResponse): void {
   res.writeHead(401, {
     "Content-Type": "application/json; charset=utf-8",
-    "WWW-Authenticate": 'Bearer realm="api-forge-mcp"',
+    "WWW-Authenticate": 'Bearer realm="spec2agent-mcp"',
   });
   res.end(
     JSON.stringify({
@@ -95,9 +95,9 @@ export async function startSelfMcpHttpServer(
   if (!authToken) {
     throw new WireError(
       "AUTH_REQUIRED",
-      `MCP '${options.transport}' transport requires a Bearer token via --auth-token or APIFORGE_MCP_TOKEN`,
+      `MCP '${options.transport}' transport requires a Bearer token via --auth-token or SPEC2AGENT_MCP_TOKEN`,
       {
-        hint: "Pass --auth-token <secret> or set APIFORGE_MCP_TOKEN, or use default --transport stdio",
+        hint: "Pass --auth-token <secret> or set SPEC2AGENT_MCP_TOKEN, or use default --transport stdio",
       },
     );
   }

@@ -76,7 +76,7 @@ function makeFakeRunner(
 
 describe("verification/smoke-runner", () => {
   it("rejects --target live without --base-url and out-of-range maxRetries", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-smoke-arg-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-smoke-arg-"));
     tempDirs.push(tmp);
     const { runner } = makeFakeRunner(() => ({
       exitCode: 0,
@@ -112,7 +112,7 @@ describe("verification/smoke-runner", () => {
   });
 
   it("retries failed pytest run, parses FAILED lines, and exits early when a subsequent attempt passes", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-smoke-retry-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-smoke-retry-"));
     tempDirs.push(tmp);
 
     const { runner, calls } = makeFakeRunner((_req, idx) => {
@@ -154,13 +154,13 @@ describe("verification/smoke-runner", () => {
     ]);
     expect(report.attempts[1]!.passed).toBe(true);
     expect(calls[0]!.envOverrides).toEqual({
-      APIFORGE_BASE_URL: "http://127.0.0.1:4000",
-      APIFORGE_TARGET: "live",
+      SPEC2AGENT_BASE_URL: "http://127.0.0.1:4000",
+      SPEC2AGENT_TARGET: "live",
     });
   });
 
   it("throws GATE_BLOCKED (exit code 6) when retries are exhausted in smoke gate mode", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-smoke-block-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-smoke-block-"));
     tempDirs.push(tmp);
 
     const { runner, calls } = makeFakeRunner(() => ({
@@ -193,12 +193,12 @@ describe("verification/smoke-runner", () => {
   });
 
   it("returns non-blocking report in gateMode=off and starts/closes managed local mock server when baseUrl is omitted", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-smoke-off-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-smoke-off-"));
     tempDirs.push(tmp);
 
     let observedUrl = "";
     const { runner } = makeFakeRunner(async (req) => {
-      observedUrl = req.envOverrides?.APIFORGE_BASE_URL ?? "";
+      observedUrl = req.envOverrides?.SPEC2AGENT_BASE_URL ?? "";
       const res = await fetch(`${observedUrl}/health`);
       expect(res.status).toBe(200);
       return {

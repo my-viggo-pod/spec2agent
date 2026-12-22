@@ -68,7 +68,7 @@ export function splitByHeadings(
     const subPieces = splitTextByTokenBudget(block.content, maxTokens, overlapTokens);
     for (const sub of subPieces) {
       chunks.push({
-        id: `api-forge::heading::${idx}`,
+        id: `spec2agent::heading::${idx}`,
         text: sub.text,
         tokenCount: estimateTokens(sub.text),
         chunkType,
@@ -106,7 +106,7 @@ export function splitByFunctions(
     const subPieces = splitTextByTokenBudget(block, maxTokens, overlapTokens);
     for (const sub of subPieces) {
       chunks.push({
-        id: `api-forge::func::${idx}`,
+        id: `spec2agent::func::${idx}`,
         text: sub.text,
         tokenCount: estimateTokens(sub.text),
         chunkType: "func",
@@ -134,7 +134,7 @@ export function splitRecursively(
 ): ChunkRecord[] {
   const pieces = splitTextByTokenBudget(text, maxTokens, overlapTokens);
   return pieces.map((piece, idx) => ({
-    id: `api-forge::rec::${idx}`,
+    id: `spec2agent::rec::${idx}`,
     text: piece.text,
     tokenCount: estimateTokens(piece.text),
     chunkType,
@@ -162,11 +162,11 @@ export function splitParentChild(
 
   for (let pIdx = 0; pIdx < parents.length; pIdx += 1) {
     const parent = parents[pIdx]!;
-    const parentId = `api-forge::parent::${pIdx}`;
+    const parentId = `spec2agent::parent::${pIdx}`;
     const children = splitTextByTokenBudget(parent.text, childMaxTokens, 48);
     for (const child of children) {
       allChunks.push({
-        id: `api-forge::child::${seq}`,
+        id: `spec2agent::child::${seq}`,
         text: child.text,
         tokenCount: estimateTokens(child.text),
         chunkType,

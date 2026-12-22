@@ -3,36 +3,36 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>api-forge — Local Compiler for API Intelligence, SQLite RAG &amp; MCP Tools</title>
+  <title>spec2agent — Local Compiler for API Intelligence, SQLite RAG &amp; MCP Tools</title>
   <meta name="description" content="Open-source local-first CLI toolchain for API intelligence. Compile OpenAPI specs, PDF/Office docs, and TS/Python/Go code into a SQLite FTS5 knowledge base, zero-CDN offline docs, mocks, and MCP v2 / SKILL.md agent tools." />
-  <meta name="keywords" content="api-forge, OpenAPI compiler, local RAG, SQLite FTS5, MCP server generator, SKILL.md, Claude Code MCP, Cursor MCP, Scalar offline docs, API mock generator, open source CLI" />
+  <meta name="keywords" content="spec2agent, OpenAPI compiler, local RAG, SQLite FTS5, MCP server generator, SKILL.md, Claude Code MCP, Cursor MCP, Scalar offline docs, API mock generator, open source CLI" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <meta name="theme-color" content="#000000" />
-  <link rel="canonical" href="https://my-viggo-pod.github.io/api-forge/" />
-  <link rel="alternate" hreflang="en" href="https://my-viggo-pod.github.io/api-forge/?lang=en" />
-  <link rel="alternate" hreflang="zh-CN" href="https://my-viggo-pod.github.io/api-forge/?lang=zh" />
-  <link rel="alternate" hreflang="x-default" href="https://my-viggo-pod.github.io/api-forge/" />
+  <link rel="canonical" href="https://my-viggo-pod.github.io/spec2agent/" />
+  <link rel="alternate" hreflang="en" href="https://my-viggo-pod.github.io/spec2agent/?lang=en" />
+  <link rel="alternate" hreflang="zh-CN" href="https://my-viggo-pod.github.io/spec2agent/?lang=zh" />
+  <link rel="alternate" hreflang="x-default" href="https://my-viggo-pod.github.io/spec2agent/" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 
   <!-- Open Graph / Social Card -->
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="api-forge" />
-  <meta property="og:url" content="https://my-viggo-pod.github.io/api-forge/" />
-  <meta property="og:title" content="api-forge — The local compiler for API intelligence" />
+  <meta property="og:site_name" content="spec2agent" />
+  <meta property="og:url" content="https://my-viggo-pod.github.io/spec2agent/" />
+  <meta property="og:title" content="spec2agent — The local compiler for API intelligence" />
   <meta property="og:description" content="Turn OpenAPI specs, docs, and source code into a SQLite FTS5 knowledge base, offline interactive docs, mocks, and MCP v2 agent tools — zero cloud, zero Docker." />
-  <meta property="og:image" content="https://my-viggo-pod.github.io/api-forge/og-image.png" />
+  <meta property="og:image" content="https://my-viggo-pod.github.io/spec2agent/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="api-forge local compiler for API intelligence: 16 CLI commands, 14+ formats, 11 MCP v2 tools, zero cloud dependencies" />
+  <meta property="og:image:alt" content="spec2agent local compiler for API intelligence: 16 CLI commands, 14+ formats, 11 MCP v2 tools, zero cloud dependencies" />
   <meta property="og:locale" content="en_US" />
   <meta property="og:locale:alternate" content="zh_CN" />
 
   <!-- Twitter / X Card -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="api-forge — The local compiler for API intelligence" />
+  <meta name="twitter:title" content="spec2agent — The local compiler for API intelligence" />
   <meta name="twitter:description" content="Compile OpenAPI specs, docs, and source code into SQLite FTS5 RAG, zero-CDN offline docs, mocks, and MCP v2 tools — 100% locally." />
-  <meta name="twitter:image" content="https://my-viggo-pod.github.io/api-forge/og-image.png" />
-  <meta name="twitter:image:alt" content="api-forge Swiss blueprint preview card" />
+  <meta name="twitter:image" content="https://my-viggo-pod.github.io/spec2agent/og-image.png" />
+  <meta name="twitter:image:alt" content="spec2agent Swiss blueprint preview card" />
 
   <!-- Structured Data (SoftwareApplication + FAQPage) -->
   <script type="application/ld+json">
@@ -41,16 +41,16 @@
     "@graph": [
       {
         "@type": "SoftwareApplication",
-        "name": "api-forge",
-        "alternateName": "ApiForge",
+        "name": "spec2agent",
+        "alternateName": "Spec2Agent",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Linux, macOS, Windows",
         "softwareVersion": "0.1.0",
         "softwareRequirements": "Node.js >= 22.13",
         "description": "Local-first CLI compiler for API intelligence. Parse OpenAPI specs, documents, and TS/JS/Python/Go source code into a SQLite FTS5 knowledge base, zero-CDN offline Scalar docs, deterministic mocks, pytest suites, and MCP v2 / SKILL.md agent tools.",
-        "url": "https://my-viggo-pod.github.io/api-forge/",
-        "downloadUrl": "https://github.com/my-viggo-pod/api-forge/releases",
-        "codeRepository": "https://github.com/my-viggo-pod/api-forge",
+        "url": "https://my-viggo-pod.github.io/spec2agent/",
+        "downloadUrl": "https://github.com/my-viggo-pod/spec2agent/releases",
+        "codeRepository": "https://github.com/my-viggo-pod/spec2agent",
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -70,10 +70,10 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "Does api-forge require Docker, a vector database, or cloud API keys?",
+            "name": "Does spec2agent require Docker, a vector database, or cloud API keys?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. api-forge runs 100% locally on Node.js 22+ using native SQLite and FTS5 for full-text and hybrid retrieval. No Docker containers, external vector databases, or cloud LLM keys are required."
+              "text": "No. spec2agent runs 100% locally on Node.js 22+ using native SQLite and FTS5 for full-text and hybrid retrieval. No Docker containers, external vector databases, or cloud LLM keys are required."
             }
           },
           {
@@ -86,10 +86,10 @@
           },
           {
             "@type": "Question",
-            "name": "Which AI coding assistants and agent frameworks work with api-forge?",
+            "name": "Which AI coding assistants and agent frameworks work with spec2agent?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "The package command generates Anthropic SKILL.md, mcp-server.json, and ready-to-import configs for Claude Code, Cursor, Codex, and Dify. You can also attach api-forge's built-in 11-tool MCP v2 server via stdio, HTTP, or SSE."
+              "text": "The package command generates Anthropic SKILL.md, mcp-server.json, and ready-to-import configs for Claude Code, Cursor, Codex, and Dify. You can also attach spec2agent's built-in 11-tool MCP v2 server via stdio, HTTP, or SSE."
             }
           },
           {
@@ -120,16 +120,16 @@
       <div class="flex items-center gap-4">
         <a href="./index.html" data-internal-page="./index.html" class="flex items-center gap-2 py-2 pr-1 text-[var(--ink-white)] transition-opacity hover:opacity-80 whitespace-nowrap">
           <span class="inline-flex h-2 w-2 rounded-full bg-[var(--accent-purple)]"></span>
-          <span class="font-mono-code text-[15px] font-semibold tracking-tight text-white">api-forge</span>
+          <span class="font-mono-code text-[15px] font-semibold tracking-tight text-white">spec2agent</span>
           <span class="hidden rounded border border-white/[0.09] px-1.5 py-0.5 font-mono-code text-[10px] leading-none text-[var(--text-muted)] sm:inline-block">v0.1.0</span>
         </a>
 
         <nav aria-label="Primary navigation" class="hidden items-center gap-4 ml-1 md:flex lg:gap-5 lg:ml-2">
           <a href="./index.html" data-internal-page="./index.html" data-i18n="nav.overview" class="hdr-nav-item active py-1.5 text-[15px] font-medium whitespace-nowrap">Overview</a>
           <a href="./playground.html" data-internal-page="./playground.html" data-i18n="nav.playground" class="hdr-nav-item py-1.5 text-[15px] font-medium whitespace-nowrap">Playground</a>
-          <a href="https://github.com/my-viggo-pod/api-forge/blob/master/README.md" target="_blank" rel="noopener noreferrer" data-gh-doc="readme" data-i18n="nav.docs" class="hdr-nav-item py-1.5 text-[15px] font-medium whitespace-nowrap">Docs</a>
-          <a href="https://github.com/my-viggo-pod/api-forge/releases" target="_blank" rel="noopener noreferrer" data-i18n="nav.releases" class="hdr-nav-item py-1.5 text-[15px] font-medium whitespace-nowrap">Releases</a>
-          <a href="https://github.com/my-viggo-pod/api-forge" target="_blank" rel="noopener noreferrer" aria-label="api-forge GitHub repository"
+          <a href="https://github.com/my-viggo-pod/spec2agent/blob/master/README.md" target="_blank" rel="noopener noreferrer" data-gh-doc="readme" data-i18n="nav.docs" class="hdr-nav-item py-1.5 text-[15px] font-medium whitespace-nowrap">Docs</a>
+          <a href="https://github.com/my-viggo-pod/spec2agent/releases" target="_blank" rel="noopener noreferrer" data-i18n="nav.releases" class="hdr-nav-item py-1.5 text-[15px] font-medium whitespace-nowrap">Releases</a>
+          <a href="https://github.com/my-viggo-pod/spec2agent" target="_blank" rel="noopener noreferrer" aria-label="spec2agent GitHub repository"
              class="hdr-nav-item inline-flex items-center gap-1.5 py-1.5 text-[15px] font-medium whitespace-nowrap">
             <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden="true" class="h-4 w-4">
               <path d="M7.49933 0.25C3.49635 0.25 0.25 3.49593 0.25 7.50024C0.25 10.703 2.32715 13.4206 5.2081 14.3797C5.57084 14.446 5.70302 14.2222 5.70302 14.0299C5.70302 13.8576 5.69679 13.4019 5.69323 12.797C3.67661 13.235 3.25112 11.825 3.25112 11.825C2.92132 10.9874 2.44599 10.7644 2.44599 10.7644C1.78773 10.3149 2.49584 10.3238 2.49584 10.3238C3.22353 10.375 3.60629 11.0711 3.60629 11.0711C4.25298 12.1788 5.30335 11.8588 5.71638 11.6732C5.78225 11.205 5.96962 10.8854 6.17658 10.7043C4.56675 10.5209 2.87415 9.89918 2.87415 7.12104C2.87415 6.32925 3.15677 5.68257 3.62053 5.17563C3.54576 4.99226 3.29697 4.25521 3.69174 3.25691C3.69174 3.25691 4.30015 3.06196 5.68522 3.99973C6.26337 3.83906 6.8838 3.75895 7.50022 3.75583C8.1162 3.75895 8.73619 3.83906 9.31523 3.99973C10.6994 3.06196 11.3069 3.25691 11.3069 3.25691C11.7026 4.25521 11.4538 4.99226 11.3795 5.17563C11.8441 5.68257 12.1245 6.32925 12.1245 7.12104C12.1245 9.9063 10.4292 10.5192 8.81452 10.6985C9.07444 10.9224 9.30633 11.3648 9.30633 12.0413C9.30633 13.0102 9.29742 13.7922 9.29742 14.0299C9.29742 14.2239 9.42828 14.4496 9.79591 14.3788C12.6746 13.4179 14.75 10.7025 14.75 7.50024C14.75 3.49593 11.5036 0.25 7.49933 0.25Z" fill="currentColor" fill-rule="evenodd" clip-rule="evenodd"></path>
@@ -171,7 +171,7 @@
         <!-- Onlook-style split Download button + platform dropdown -->
         <div class="relative">
           <div class="inline-flex items-center rounded-md">
-            <a href="https://github.com/my-viggo-pod/api-forge/releases" target="_blank" rel="noopener noreferrer"
+            <a href="https://github.com/my-viggo-pod/spec2agent/releases" target="_blank" rel="noopener noreferrer"
                class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-l-md bg-[#f4f4f6] px-3.5 text-sm font-semibold text-[#09090b] transition-colors hover:bg-white whitespace-nowrap">
               <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -234,7 +234,7 @@
 
             <div class="my-1.5 border-t border-white/[0.08]"></div>
 
-            <a role="menuitem" href="https://github.com/my-viggo-pod/api-forge/releases" target="_blank" rel="noopener noreferrer" class="nav-dropdown-item">
+            <a role="menuitem" href="https://github.com/my-viggo-pod/spec2agent/releases" target="_blank" rel="noopener noreferrer" class="nav-dropdown-item">
               <span data-i18n="dl.releases" class="text-sm text-[var(--ink-soft)]">All Releases on GitHub ↗</span>
             </a>
             <a role="menuitem" href="./playground.html" data-internal-page="./playground.html" class="nav-dropdown-item">
@@ -262,7 +262,7 @@
           </p>
 
           <div class="mt-10 flex flex-wrap items-center justify-center gap-4">
-            <a href="https://github.com/my-viggo-pod/api-forge/releases" target="_blank" rel="noopener noreferrer"
+            <a href="https://github.com/my-viggo-pod/spec2agent/releases" target="_blank" rel="noopener noreferrer"
                class="inline-flex h-12 items-center gap-2 rounded-xl bg-[#f4f4f6] px-7 text-base font-semibold text-[#09090b] transition hover:bg-white">
               <span data-i18n="hero.ctaDownload">Download Release</span>
               <span aria-hidden="true">↗</span>
@@ -276,7 +276,7 @@
           <div class="mx-auto mt-8 flex max-w-2xl items-center justify-between gap-3 rounded-xl border border-white/[0.1] bg-[#08080c]/95 px-4 py-3 font-mono-code text-[13px] text-[var(--ink-body)]">
             <div class="flex min-w-0 items-center gap-2.5">
               <span class="select-none font-semibold text-[var(--accent-purple)]">$</span>
-              <span data-overflow-tip class="truncate">git clone https://github.com/my-viggo-pod/api-forge.git &amp;&amp; cd api-forge &amp;&amp; npm ci &amp;&amp; npm run build</span>
+              <span data-overflow-tip class="truncate">git clone https://github.com/my-viggo-pod/spec2agent.git &amp;&amp; cd spec2agent &amp;&amp; npm ci &amp;&amp; npm run build</span>
             </div>
             <button type="button" id="copyHeroCmdBtn" data-i18n="common.copy"
                     class="shrink-0 rounded-lg border border-white/[0.12] bg-black px-3.5 py-1.5 text-xs font-medium text-[var(--ink-soft)] transition hover:border-white/[0.26] hover:text-white">
@@ -285,7 +285,7 @@
           </div>
 
           <div class="mt-5">
-            <a href="https://github.com/my-viggo-pod/api-forge/blob/master/README.md" target="_blank" rel="noopener noreferrer" data-gh-doc="readme"
+            <a href="https://github.com/my-viggo-pod/spec2agent/blob/master/README.md" target="_blank" rel="noopener noreferrer" data-gh-doc="readme"
                data-i18n="hero.ctaDocs"
                class="inline-flex items-center gap-1 text-sm font-medium text-[var(--text-secondary)] transition hover:text-[var(--ink-white)]">
               Read Documentation ↗
@@ -311,7 +311,7 @@
 
           <div class="term-frame">
             <div class="term-chrome-bar chrome-linux items-center justify-between border-b border-white/[0.07] bg-white/[0.03] px-4 py-2.5 text-xs text-[var(--text-secondary)]">
-              <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-sm bg-[var(--chrome-green)]"></span><span class="font-mono-code text-[var(--text-primary)]">Terminator · bash — ~/workspace/api-forge</span></div>
+              <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-sm bg-[var(--chrome-green)]"></span><span class="font-mono-code text-[var(--text-primary)]">Terminator · bash — ~/workspace/spec2agent</span></div>
               <span id="heroTermStatus" class="font-mono-code text-[11px]">READY · 2.5x</span>
             </div>
             <div class="term-chrome-bar chrome-macos items-center justify-between border-b border-white/[0.08] bg-white/[0.035] px-4 py-2.5 text-xs text-[var(--text-secondary)]">
@@ -333,8 +333,8 @@
 
         <noscript>
           <div class="mx-auto mt-8 max-w-2xl rounded-xl border border-white/[0.1] bg-[var(--surface-1)] p-4 font-mono-code text-sm text-[var(--ink-body)]">
-            JavaScript is disabled. Install api-forge locally:
-            <code>git clone https://github.com/my-viggo-pod/api-forge.git &amp;&amp; cd api-forge &amp;&amp; npm ci &amp;&amp; npm run build</code>
+            JavaScript is disabled. Install spec2agent locally:
+            <code>git clone https://github.com/my-viggo-pod/spec2agent.git &amp;&amp; cd spec2agent &amp;&amp; npm ci &amp;&amp; npm run build</code>
           </div>
         </noscript>
       </div>
@@ -346,7 +346,7 @@
         <div class="mb-14 flex flex-col justify-between gap-6 sm:mb-16 lg:flex-row lg:items-end">
           <div class="max-w-3xl">
             <h2 id="caps-heading" data-i18n="caps.title" class="display-h2 text-[var(--ink-white)]">
-              Everything api-forge can do, in one local toolchain.
+              Everything spec2agent can do, in one local toolchain.
             </h2>
             <p data-i18n="caps.lead" class="mt-5 text-base leading-relaxed text-[#b5b8c4] sm:text-lg">
               Six core workflows that take raw API docs and codebases all the way to searchable knowledge, offline previews, mocks, and AI agent tools. Click any command to try it live.
@@ -409,7 +409,7 @@
                 <span data-i18n="caps.c4.highlight" class="bento-callout">11 Built-in MCP v2 Tools · SKILL.md · Claude / Cursor / Codex</span>
               </div>
               <p data-i18n="caps.c4.desc" class="bento-body-lg mt-5 text-[#b8bbc7]">
-                Compile OpenAPI specs into SKILL.md, mcp-server.json, and client configs for Claude Code, Cursor, Codex, and Dify—or run ApiForge's built-in 11-tool MCP server.
+                Compile OpenAPI specs into SKILL.md, mcp-server.json, and client configs for Claude Code, Cursor, Codex, and Dify—or run Spec2Agent's built-in 11-tool MCP server.
               </p>
             </div>
             <div class="mt-8 flex flex-wrap items-center gap-2 border-t border-white/[0.08] pt-6 font-mono-code text-xs sm:text-[13px]">
@@ -463,7 +463,7 @@
               Local-first by construction.
             </h2>
             <p data-i18n="deploy.subtitle" class="mt-5 text-base leading-relaxed text-[#b5b8c4] sm:text-lg">
-              From an engineer's laptop to air-gapped networks, ApiForge keeps source code, specs, and SQLite indexes strictly inside your boundary.
+              From an engineer's laptop to air-gapped networks, Spec2Agent keeps source code, specs, and SQLite indexes strictly inside your boundary.
             </p>
           </div>
           <div class="flex flex-wrap gap-2 font-mono-code text-xs text-[var(--text-secondary)]">
@@ -530,11 +530,11 @@
           <div class="divide-y divide-white/[0.09] border-y border-white/[0.09]">
             <details class="faq-item py-7" open>
               <summary class="flex items-center justify-between gap-6 text-lg font-semibold text-[var(--ink-white)] sm:text-xl">
-                <span data-i18n="faq.q1">Does api-forge require Docker, a vector database, or cloud API keys?</span>
+                <span data-i18n="faq.q1">Does spec2agent require Docker, a vector database, or cloud API keys?</span>
                 <span class="faq-plus shrink-0 font-mono-code text-xl text-[var(--text-muted)]" aria-hidden="true">+</span>
               </summary>
               <p data-i18n="faq.a1" class="mt-4 pr-8 text-base leading-7 text-[#b5b8c4]">
-                No. api-forge runs 100% locally on Node.js 22+ using native SQLite and FTS5 for full-text and hybrid retrieval. No Docker containers, external vector databases, or cloud LLM keys are required.
+                No. spec2agent runs 100% locally on Node.js 22+ using native SQLite and FTS5 for full-text and hybrid retrieval. No Docker containers, external vector databases, or cloud LLM keys are required.
               </p>
             </details>
             <details class="faq-item py-7">
@@ -548,11 +548,11 @@
             </details>
             <details class="faq-item py-7">
               <summary class="flex items-center justify-between gap-6 text-lg font-semibold text-[var(--ink-white)] sm:text-xl">
-                <span data-i18n="faq.q3">Which AI coding assistants and agent frameworks work with api-forge?</span>
+                <span data-i18n="faq.q3">Which AI coding assistants and agent frameworks work with spec2agent?</span>
                 <span class="faq-plus shrink-0 font-mono-code text-xl text-[var(--text-muted)]" aria-hidden="true">+</span>
               </summary>
               <p data-i18n="faq.a3" class="mt-4 pr-8 text-base leading-7 text-[#b5b8c4]">
-                The package command generates Anthropic SKILL.md, mcp-server.json, and ready-to-import configs for Claude Code, Cursor, Codex, and Dify. You can also attach api-forge's built-in 11-tool MCP v2 server via stdio, HTTP, or SSE.
+                The package command generates Anthropic SKILL.md, mcp-server.json, and ready-to-import configs for Claude Code, Cursor, Codex, and Dify. You can also attach spec2agent's built-in 11-tool MCP v2 server via stdio, HTTP, or SSE.
               </p>
             </details>
             <details class="faq-item py-7">
@@ -578,7 +578,7 @@
             Download the latest release from GitHub, try all 16 commands interactively in the CLI Playground, or browse the source repository.
           </p>
           <div class="mt-10 flex flex-wrap items-center justify-center gap-4">
-            <a href="https://github.com/my-viggo-pod/api-forge/releases" target="_blank" rel="noopener noreferrer"
+            <a href="https://github.com/my-viggo-pod/spec2agent/releases" target="_blank" rel="noopener noreferrer"
                class="inline-flex h-12 items-center gap-2 rounded-xl bg-[#f4f4f6] px-7 text-base font-semibold text-[#09090b] transition hover:bg-white">
               <span data-i18n="cta.download">Download on GitHub Releases</span>
               <span aria-hidden="true">↗</span>
@@ -599,17 +599,17 @@
         <div class="md:col-span-5">
           <a href="./index.html" data-internal-page="./index.html" class="inline-flex items-center gap-2.5 transition-opacity hover:opacity-80">
             <span class="inline-flex h-2 w-2 rounded-full bg-[var(--accent-purple)]"></span>
-            <span class="font-mono-code text-[15px] font-medium text-white">api-forge</span>
+            <span class="font-mono-code text-[15px] font-medium text-white">spec2agent</span>
           </a>
           <p data-i18n="footer.tagline" class="mt-4 max-w-sm text-sm leading-relaxed text-[var(--text-secondary)]">
             Local-first API intelligence and knowledge toolchain. Turn specs and source code into agent-ready tools with zero cloud dependency.
           </p>
           <div class="mt-6 flex items-center gap-3">
-            <a href="https://github.com/my-viggo-pod/api-forge" target="_blank" rel="noopener noreferrer"
+            <a href="https://github.com/my-viggo-pod/spec2agent" target="_blank" rel="noopener noreferrer"
                class="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-white/[0.03] px-3.5 py-1.5 text-xs text-[var(--ink-body)] hover:border-[var(--border-strong)] hover:text-white">
               <span>GitHub</span><span aria-hidden="true">↗</span>
             </a>
-            <a href="https://github.com/my-viggo-pod/api-forge/releases" target="_blank" rel="noopener noreferrer"
+            <a href="https://github.com/my-viggo-pod/spec2agent/releases" target="_blank" rel="noopener noreferrer"
                class="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-white/[0.03] px-3.5 py-1.5 text-xs text-[var(--ink-body)] hover:border-[var(--border-strong)] hover:text-white">
               <span data-i18n="footer.releasesPill">Releases</span><span aria-hidden="true">↗</span>
             </a>
@@ -623,16 +623,16 @@
             <a href="#capabilities-section" data-i18n="footer.capabilities" class="block text-[var(--text-secondary)] transition hover:text-white">Core Capabilities</a>
             <a href="#faq-section" data-i18n="footer.faq" class="block text-[var(--text-secondary)] transition hover:text-white">FAQ</a>
             <a href="./playground.html" data-internal-page="./playground.html" data-i18n="footer.playground" class="block text-[var(--text-secondary)] transition hover:text-white">CLI Playground</a>
-            <a href="https://github.com/my-viggo-pod/api-forge/blob/master/README.md" target="_blank" rel="noopener noreferrer" data-gh-doc="readme" data-i18n="footer.docs" class="block text-[var(--text-secondary)] transition hover:text-white">Documentation ↗</a>
-            <a href="https://github.com/my-viggo-pod/api-forge/releases" target="_blank" rel="noopener noreferrer" data-i18n="footer.download" class="block text-[var(--text-secondary)] transition hover:text-white">Download Releases ↗</a>
+            <a href="https://github.com/my-viggo-pod/spec2agent/blob/master/README.md" target="_blank" rel="noopener noreferrer" data-gh-doc="readme" data-i18n="footer.docs" class="block text-[var(--text-secondary)] transition hover:text-white">Documentation ↗</a>
+            <a href="https://github.com/my-viggo-pod/spec2agent/releases" target="_blank" rel="noopener noreferrer" data-i18n="footer.download" class="block text-[var(--text-secondary)] transition hover:text-white">Download Releases ↗</a>
           </div>
         </div>
 
         <div class="md:col-span-3">
           <div data-i18n="footer.colDev" class="font-mono-code text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">Developers</div>
           <div class="mt-5 space-y-3.5 text-sm">
-            <a href="https://github.com/my-viggo-pod/api-forge/blob/master/README.md#quick-start" target="_blank" rel="noopener noreferrer" data-gh-doc="quickstart" data-i18n="footer.quickstart" class="block text-[var(--text-secondary)] transition hover:text-white">Quick Start &amp; README ↗</a>
-            <a href="https://github.com/my-viggo-pod/api-forge/blob/master/README.md#mcp-server" target="_blank" rel="noopener noreferrer" data-gh-doc="mcp" data-i18n="footer.mcpTools" class="block text-[var(--text-secondary)] transition hover:text-white">MCP v2 Tools (11) ↗</a>
+            <a href="https://github.com/my-viggo-pod/spec2agent/blob/master/README.md#quick-start" target="_blank" rel="noopener noreferrer" data-gh-doc="quickstart" data-i18n="footer.quickstart" class="block text-[var(--text-secondary)] transition hover:text-white">Quick Start &amp; README ↗</a>
+            <a href="https://github.com/my-viggo-pod/spec2agent/blob/master/README.md#mcp-server" target="_blank" rel="noopener noreferrer" data-gh-doc="mcp" data-i18n="footer.mcpTools" class="block text-[var(--text-secondary)] transition hover:text-white">MCP v2 Tools (11) ↗</a>
             <a href="./playground.html" data-internal-page="./playground.html" data-i18n="footer.cliRef" class="block text-[var(--text-secondary)] transition hover:text-white">Interactive CLI Playground</a>
           </div>
         </div>
@@ -640,16 +640,16 @@
         <div class="md:col-span-2">
           <div data-i18n="footer.colOss" class="font-mono-code text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">Open Source</div>
           <div class="mt-5 space-y-3.5 text-sm">
-            <a href="https://github.com/my-viggo-pod/api-forge" target="_blank" rel="noopener noreferrer" data-i18n="footer.repo" class="block text-[var(--text-secondary)] transition hover:text-white">Repository ↗</a>
-            <a href="https://github.com/my-viggo-pod/api-forge/issues" target="_blank" rel="noopener noreferrer" data-i18n="footer.issues" class="block text-[var(--text-secondary)] transition hover:text-white">Issues ↗</a>
-            <a href="https://github.com/my-viggo-pod/api-forge/pulls" target="_blank" rel="noopener noreferrer" data-i18n="footer.prs" class="block text-[var(--text-secondary)] transition hover:text-white">Pull Requests ↗</a>
-            <a href="https://github.com/my-viggo-pod/api-forge/releases" target="_blank" rel="noopener noreferrer" data-i18n="footer.changelog" class="block text-[var(--text-secondary)] transition hover:text-white">Releases ↗</a>
+            <a href="https://github.com/my-viggo-pod/spec2agent" target="_blank" rel="noopener noreferrer" data-i18n="footer.repo" class="block text-[var(--text-secondary)] transition hover:text-white">Repository ↗</a>
+            <a href="https://github.com/my-viggo-pod/spec2agent/issues" target="_blank" rel="noopener noreferrer" data-i18n="footer.issues" class="block text-[var(--text-secondary)] transition hover:text-white">Issues ↗</a>
+            <a href="https://github.com/my-viggo-pod/spec2agent/pulls" target="_blank" rel="noopener noreferrer" data-i18n="footer.prs" class="block text-[var(--text-secondary)] transition hover:text-white">Pull Requests ↗</a>
+            <a href="https://github.com/my-viggo-pod/spec2agent/releases" target="_blank" rel="noopener noreferrer" data-i18n="footer.changelog" class="block text-[var(--text-secondary)] transition hover:text-white">Releases ↗</a>
           </div>
         </div>
       </div>
 
       <div class="mt-16 flex flex-col items-start justify-between gap-4 border-t border-[var(--border-subtle)] pt-6 text-sm text-[var(--text-muted)] sm:flex-row sm:items-center">
-        <div data-i18n="footer.copyright">© 2026 api-forge · Open-Source Local-First Toolchain · Node.js &gt;= 22.13</div>
+        <div data-i18n="footer.copyright">© 2026 spec2agent · Open-Source Local-First Toolchain · Node.js &gt;= 22.13</div>
         <div class="flex items-center gap-3">
           <button type="button" data-set-lang="en" class="lang-foot-btn text-white">English</button>
           <span>·</span>

@@ -23,7 +23,7 @@ afterEach(async () => {
 
 describe("TC-02 TypeScript/JS Code Intelligence & Spec-Code Parity", () => {
   it("fuses TS AST with controllable MCP graph server (HANDLES/HTTP_CALLS/IMPLEMENTS + trace_path) and writes mindmap", async () => {
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-tc02-"));
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-tc02-"));
     tempDirs.push(tmpDir);
 
     const projectDir = path.join(tmpDir, "sample-app");
@@ -127,7 +127,7 @@ describe("TC-02 TypeScript/JS Code Intelligence & Spec-Code Parity", () => {
   });
 
   it("degrades cleanly to AST-only with meta.degraded = no_call_graph when CBM binary is unreachable", async () => {
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-tc02-deg-"));
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-tc02-deg-"));
     tempDirs.push(tmpDir);
     const tsFile = path.join(tmpDir, "api.ts");
     await fs.writeFile(
@@ -141,8 +141,8 @@ describe("TC-02 TypeScript/JS Code Intelligence & Spec-Code Parity", () => {
       "utf8",
     );
 
-    const prevBin = process.env.APIFORGE_CBM_BIN;
-    process.env.APIFORGE_CBM_BIN = path.join(tmpDir, "nonexistent-cbm-mcp");
+    const prevBin = process.env.SPEC2AGENT_CBM_BIN;
+    process.env.SPEC2AGENT_CBM_BIN = path.join(tmpDir, "nonexistent-cbm-mcp");
     let stdout = "";
     let stderr = "";
     try {
@@ -172,14 +172,14 @@ describe("TC-02 TypeScript/JS Code Intelligence & Spec-Code Parity", () => {
       expect(envelope.meta.degraded).toBe("no_call_graph");
       expect(envelope.data.apiSpec.paths["/health"]?.get?.operationId).toBe("getHealth");
     } finally {
-      if (prevBin === undefined) delete process.env.APIFORGE_CBM_BIN;
-      else process.env.APIFORGE_CBM_BIN = prevBin;
+      if (prevBin === undefined) delete process.env.SPEC2AGENT_CBM_BIN;
+      else process.env.SPEC2AGENT_CBM_BIN = prevBin;
     }
   });
 
   it.skipIf(!hasSpecRepo())("matches ingestion/code-intelligence spec (Spec-Code Parity)", async () => {
     const specRoot =
-      process.env.APIFORGE_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
+      process.env.SPEC2AGENT_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
     const active = path.join(
       specRoot,
       "openspec/changes/add-code-intel-ts-and-graph/specs/ingestion/code-intelligence/spec.md",

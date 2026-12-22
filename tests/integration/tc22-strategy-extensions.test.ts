@@ -151,7 +151,7 @@ describe("TC-22 Optional Wave O3 / O05 — 6 Strategy Extensions & Local RAG Inc
   let tmpDir: string;
 
   beforeEach(async () => {
-    tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-tc22-"));
+    tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-tc22-"));
   });
 
   afterEach(async () => {

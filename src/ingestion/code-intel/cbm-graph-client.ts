@@ -457,7 +457,7 @@ function buildCallGraphIr(safeRoot: string, projectName: string, graph: CbmGraph
       artifactId: `cg-${contentHash.slice("sha256:".length, "sha256:".length + 12)}`,
       sourcePath: safeRoot,
       contentHash,
-      producer: "api-forge/cbm-graph-client",
+      producer: "spec2agent/cbm-graph-client",
       producedAt: new Date().toISOString(),
       pageOrLineRef: `project:${projectName}`,
     },
@@ -469,7 +469,7 @@ export async function queryCbmGraphEnrichment(
 ): Promise<GraphEnrichmentResult> {
   const command =
     opts.cbmCommand ??
-    process.env.APIFORGE_CBM_BIN?.trim() ??
+    process.env.SPEC2AGENT_CBM_BIN?.trim() ??
     resolveDefaultCbmBin();
   const safeRoot = assertWithinWorkdir(opts.workdir, opts.rootDir);
 
@@ -490,7 +490,7 @@ export async function queryCbmGraphEnrichment(
     stderr: "pipe",
   });
   const client = new Client(
-    { name: "api-forge-code-intel", version: "0.1.0" },
+    { name: "spec2agent-code-intel", version: "0.1.0" },
     { capabilities: {} },
   );
   const withTimeout = createTimeoutRunner(opts.timeoutMs ?? 15_000);

@@ -95,7 +95,7 @@ export class MediaMetadataParserStrategy implements ParserStrategy {
       inputPath: req.inputPath,
       format: req.detectedFormat,
       markdown,
-      producer: `api-forge/${this.id}`,
+      producer: `spec2agent/${this.id}`,
       contentHash,
       classification: "unstructured",
     });

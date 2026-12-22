@@ -194,7 +194,7 @@ export class ModuleAggregatedChunkingStrategy implements ChunkingStrategy {
       const eps = groupEndpoints.get(mod) ?? [];
       for (const text of parts) {
         chunks.push({
-          id: `api-forge::module::${mod}::${idx}`,
+          id: `spec2agent::module::${mod}::${idx}`,
           text,
           tokenCount: estimateTokens(text),
           chunkType: "endpoint",
@@ -220,7 +220,7 @@ export class ModuleAggregatedChunkingStrategy implements ChunkingStrategy {
       const modelParts = this.packEntriesWithinBudget(modelHeader, modelEntries, maxModuleTokens);
       for (const modelText of modelParts) {
         chunks.push({
-          id: `api-forge::module::models::${idx}`,
+          id: `spec2agent::module::models::${idx}`,
           text: modelText,
           tokenCount: estimateTokens(modelText),
           chunkType: "model",

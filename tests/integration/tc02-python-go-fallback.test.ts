@@ -21,7 +21,7 @@ afterEach(async () => {
 
 describe("TC-02 Python/Go AST & Non-Native Graph Fallback", () => {
   it("extracts Python AST with .pyi stub precedence and FastAPI/Flask route decorators", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-tc02-py-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-tc02-py-"));
     tempDirs.push(tmp);
     const svc = path.join(tmp, "py-svc");
     await fs.mkdir(svc, { recursive: true });
@@ -102,7 +102,7 @@ describe("TC-02 Python/Go AST & Non-Native Graph Fallback", () => {
   });
 
   it("extracts Go AST exported structs (JSON tags), functions, and HTTP routes", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-tc02-go-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-tc02-go-"));
     tempDirs.push(tmp);
     const svc = path.join(tmp, "go-svc");
     await fs.mkdir(svc, { recursive: true });
@@ -168,7 +168,7 @@ describe("TC-02 Python/Go AST & Non-Native Graph Fallback", () => {
   });
 
   it("falls back to codebase-memory-mcp graph with degraded='ast_fallback_graph' for non-native languages", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-tc02-rs-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-tc02-rs-"));
     tempDirs.push(tmp);
     const rustDir = path.join(tmp, "rust-svc");
     await fs.mkdir(rustDir, { recursive: true });
@@ -226,8 +226,8 @@ describe("TC-02 Python/Go AST & Non-Native Graph Fallback", () => {
     expect(res.callGraph?.edges.some((e) => e.type === "HANDLES")).toBe(true);
 
     // 通过 CLI 验证 meta.degraded === data.degraded === "ast_fallback_graph"
-    const prevBin = process.env.APIFORGE_CBM_BIN;
-    process.env.APIFORGE_CBM_BIN = "/nonexistent-cbm";
+    const prevBin = process.env.SPEC2AGENT_CBM_BIN;
+    process.env.SPEC2AGENT_CBM_BIN = "/nonexistent-cbm";
     try {
       const cliRes = await runCapture([
         "read-code",
@@ -243,13 +243,13 @@ describe("TC-02 Python/Go AST & Non-Native Graph Fallback", () => {
       expect(cliRes.json.data.degraded).toBe("ast_fallback_graph");
       expect(cliRes.json.meta.degraded).toBe("ast_fallback_graph");
     } finally {
-      if (prevBin === undefined) delete process.env.APIFORGE_CBM_BIN;
-      else process.env.APIFORGE_CBM_BIN = prevBin;
+      if (prevBin === undefined) delete process.env.SPEC2AGENT_CBM_BIN;
+      else process.env.SPEC2AGENT_CBM_BIN = prevBin;
     }
   });
 
   it.skipIf(!hasSpecRepo())("matches ingestion/code-intelligence spec for Python/Go/fallback (Spec-Code Parity)", async () => {
-    const specRoot = process.env.APIFORGE_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
+    const specRoot = process.env.SPEC2AGENT_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
     const active = path.join(
       specRoot,
       "openspec/changes/add-code-intel-python-go/specs/ingestion/code-intelligence/spec.md",

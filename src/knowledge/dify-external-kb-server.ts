@@ -77,7 +77,7 @@ export async function startDifyExternalKbServer(
   if (!token) {
     throw new WireError(
       "AUTH_REQUIRED",
-      "Dify External KB server requires --auth-token or APIFORGE_DIFY_KB_TOKEN",
+      "Dify External KB server requires --auth-token or SPEC2AGENT_DIFY_KB_TOKEN",
     );
   }
   const host = assertSafeBindHost(
@@ -109,7 +109,7 @@ export async function startDifyExternalKbServer(
     if (method === "GET" && pathname === "/health") {
       sendJson(res, 200, {
         status: "ok",
-        service: "api-forge-dify-kb",
+        service: "spec2agent-dify-kb",
         driver: options.driver.id,
       });
       return;

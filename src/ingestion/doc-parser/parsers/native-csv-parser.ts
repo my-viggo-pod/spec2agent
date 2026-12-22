@@ -95,7 +95,7 @@ export class NativeCsvBuiltinParserStrategy implements ParserStrategy {
         artifactId: docId,
         sourcePath: req.inputPath,
         contentHash,
-        producer: `api-forge/${this.id}`,
+        producer: `spec2agent/${this.id}`,
         producedAt: new Date().toISOString(),
         pageOrLineRef: `L1-L${Math.max(1, lines.length)}`,
       },

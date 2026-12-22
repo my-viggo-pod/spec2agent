@@ -11,7 +11,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Copy install command button
   const copyBtn = document.getElementById("copyHeroCmdBtn");
-  const INSTALL_CMD = "git clone https://github.com/my-viggo-pod/api-forge.git && cd api-forge && npm ci && npm run build";
+  const INSTALL_CMD = "git clone https://github.com/my-viggo-pod/spec2agent.git && cd spec2agent && npm ci && npm run build";
   if (copyBtn) {
     copyBtn.addEventListener("click", async () => {
       try {
@@ -29,25 +29,25 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const HERO_SCENES = {
     cli: {
-      cmd: "api-forge ingest " + (HERO_OUTPUTS.ingest?.args || "--source payments-openapi.yaml --domain api"),
+      cmd: "spec2agent ingest " + (HERO_OUTPUTS.ingest?.args || "--source payments-openapi.yaml --domain api"),
       stages: ["parse", "chunk", "index(sqlite-fts5)"],
       lines: (HERO_OUTPUTS.ingest?.textLines || []).map((l) => ANSI.green + l + ANSI.reset),
       exitCode: HERO_OUTPUTS.ingest?.exitCode ?? 0
     },
     cicd: {
-      cmd: "api-forge gen-eval " + (HERO_OUTPUTS["gen-eval"]?.args || "--input payments-openapi.yaml --output ./out/eval"),
+      cmd: "spec2agent gen-eval " + (HERO_OUTPUTS["gen-eval"]?.args || "--input payments-openapi.yaml --output ./out/eval"),
       stages: ["load_spec", "mock_gen", "generate(pytest)"],
       lines: (HERO_OUTPUTS["gen-eval"]?.textLines || []).map((l) => ANSI.cyan + l + ANSI.reset),
       exitCode: HERO_OUTPUTS["gen-eval"]?.exitCode ?? 0
     },
     harness: {
-      cmd: "api-forge mcp " + (HERO_OUTPUTS.mcp?.args || "--transport stdio --tool-mode individual --dry-run"),
+      cmd: "spec2agent mcp " + (HERO_OUTPUTS.mcp?.args || "--transport stdio --tool-mode individual --dry-run"),
       stages: ["mcp_v2", "register_11_tools"],
       lines: (HERO_OUTPUTS.mcp?.textLines || []).map((l) => ANSI.purple + l + ANSI.reset),
       exitCode: HERO_OUTPUTS.mcp?.exitCode ?? 0
     },
     rag: {
-      cmd: "api-forge kb query " + (HERO_OUTPUTS["kb query"]?.args || '--q "refund idempotency" --domain api'),
+      cmd: "spec2agent kb query " + (HERO_OUTPUTS["kb query"]?.args || '--q "refund idempotency" --domain api'),
       stages: ["fts5_bm25", "rrf_rank", "attach_citations"],
       lines: (HERO_OUTPUTS["kb query"]?.textLines || []).map((l) => ANSI.soft + l + ANSI.reset),
       exitCode: HERO_OUTPUTS["kb query"]?.exitCode ?? 0

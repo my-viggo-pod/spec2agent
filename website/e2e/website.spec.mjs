@@ -86,7 +86,7 @@ async function run() {
   const pw = await loadPlaywright();
   const useVirtual = Boolean(process.env.USE_VIRTUAL_ORIGIN);
   const { server, baseUrl } = useVirtual
-    ? { server: null, baseUrl: "https://apiforge.local" }
+    ? { server: null, baseUrl: "https://spec2agent.local" }
     : await startStaticServer(DIST_DIR);
 
   const launchOpts = { headless: true, args: ["--no-sandbox", "--disable-setuid-sandbox"] };
@@ -111,7 +111,7 @@ async function run() {
     browser = await pw.chromium.launch(launchOpts);
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     if (useVirtual) {
-      await context.route("https://apiforge.local/**", async (route) => {
+      await context.route("https://spec2agent.local/**", async (route) => {
         const u = new URL(route.request().url());
         const rel = u.pathname === "/" ? "/index.html" : u.pathname;
         const full = path.join(DIST_DIR, rel);
@@ -235,7 +235,7 @@ async function run() {
       await page.waitForTimeout(300);
       const title = await page.locator("#pgActiveCmdTitle").textContent();
       const h1 = await page.locator("h1").first().textContent();
-      assert.equal(title.trim(), "api-forge read-code", `Expected read-code active, got ${title}`);
+      assert.equal(title.trim(), "spec2agent read-code", `Expected read-code active, got ${title}`);
       assert.ok(/[\u4e00-\u9fff]/.test(h1), `Expected Chinese playground heading from ?lang=zh, got ${h1}`);
       assert.equal(pageErrors.length, 0, `Page errors on playground.html: ${pageErrors.join("; ")}`);
     });

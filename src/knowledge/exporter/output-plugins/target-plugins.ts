@@ -81,7 +81,7 @@ async function assertSafeTargetUrl(
     );
   }
   const allowLoopback =
-    options.allowLoopback === true || process.env.APIFORGE_ALLOW_LOOPBACK_PUSH === "1";
+    options.allowLoopback === true || process.env.SPEC2AGENT_ALLOW_LOOPBACK_PUSH === "1";
   const verdict = await validateRemoteHostForSsrf(parsed.hostname, { allowLoopback });
   if (!verdict.allowed || !verdict.resolvedAddress || !verdict.resolvedFamily) {
     throw new WireError(
@@ -200,7 +200,7 @@ function assertOfflineSafePreviewHtml(html: string): string {
 
 /**
  * O06 C3 Dify RAG 平台直推插件（dify #10 延伸）：
- * 将 ApiForge 切分块直接推送至 Dify Dataset API（带 SSRF 防护与 Bearer 认证）
+ * 将 Spec2Agent 切分块直接推送至 Dify Dataset API（带 SSRF 防护与 Bearer 认证）
  */
 export class DifyOutputPlugin {
   public readonly id = "dify" as const;
@@ -230,7 +230,7 @@ export class DifyOutputPlugin {
         indexing_technique: "high_quality",
         process_rule: { mode: "automatic" },
         metadata: {
-          source: "api-forge",
+          source: "spec2agent",
           chunkCount: options.chunks.length,
         },
       },
@@ -240,7 +240,7 @@ export class DifyOutputPlugin {
 
 /**
  * O06 C3 RAGFlow 平台直推插件：
- * 将 ApiForge 切分块直接推送至 RAGFlow Dataset API（带 SSRF 防护与 Bearer 认证）
+ * 将 Spec2Agent 切分块直接推送至 RAGFlow Dataset API（带 SSRF 防护与 Bearer 认证）
  */
 export class RagflowOutputPlugin {
   public readonly id = "ragflow" as const;
@@ -319,7 +319,7 @@ export class StaticSitePublishPlugin {
             "</head>",
             "<body>",
             `<h1>${escapeHtml(options.title)}</h1>`,
-            `<p>Published offline by ApiForge (${options.chunks.length} chunks).</p>`,
+            `<p>Published offline by Spec2Agent (${options.chunks.length} chunks).</p>`,
             ...options.chunks.map(
               (c) =>
                 `<article><h2>${escapeHtml(c.endpoint ?? c.id)} <small>[${escapeHtml(c.chunkType)}]</small></h2><pre>${escapeHtml(c.text)}</pre></article>`,

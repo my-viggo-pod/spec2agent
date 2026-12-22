@@ -15,7 +15,7 @@ afterEach(async () => {
 
 describe("verification/eval-generator", () => {
   it("generates conftest.py with default baseUrl and per-tag pytest suites covering happy/error/boundary/schema", async () => {
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-evalgen-"));
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-evalgen-"));
     tempDirs.push(tmpDir);
 
     const bundle: MockBundle = {

@@ -67,7 +67,7 @@ export async function runOpenApiMcpGenerator(
   const safeOutput = assertWithinWorkdir(req.workdir, req.outputDir);
   const safeServerName = assertSafeArgValue(req.serverName, "serverName");
   const safeBaseUrl = req.baseUrl !== undefined ? assertSafeBaseUrl(req.baseUrl) : undefined;
-  const binName = req.command?.trim() || process.env.APIFORGE_OPENAPI_MCP_GEN_BIN?.trim() || "openapi-mcp-generator";
+  const binName = req.command?.trim() || process.env.SPEC2AGENT_OPENAPI_MCP_GEN_BIN?.trim() || "openapi-mcp-generator";
   const resolvedCmd = resolveGeneratorCommand(binName);
   if (!resolvedCmd) {
     throw new WireError(

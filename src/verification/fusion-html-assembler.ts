@@ -84,14 +84,14 @@ function extractDriftEntries(
     for (const method of HTTP_METHODS) {
       const op = item[method];
       if (!op) continue;
-      const source: ApiSpecSourceKind | "unknown" = op["x-apiforge-source"] ?? "unknown";
+      const source: ApiSpecSourceKind | "unknown" = op["x-spec2agent-source"] ?? "unknown";
       if (source === "doc-only") docOnly += 1;
       else if (source === "code-only") codeOnly += 1;
       else if (source === "fused") fused += 1;
       else unknown += 1;
 
-      const drifts = op["x-apiforge-drift"] ?? [];
-      const driftItems = op["x-apiforge-drift-items"] ?? [];
+      const drifts = op["x-spec2agent-drift"] ?? [];
+      const driftItems = op["x-spec2agent-drift-items"] ?? [];
       if (drifts.length > 0 || driftItems.length > 0) withDrift += 1;
 
       const operationId =

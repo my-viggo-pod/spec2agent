@@ -1,4 +1,4 @@
-// ApiForge Control Plane 公共模块导出入口
+// Spec2Agent Control Plane 公共模块导出入口
 export {
   ExitCodeRegistry,
   WireError,

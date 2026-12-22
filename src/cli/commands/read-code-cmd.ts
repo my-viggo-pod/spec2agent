@@ -35,7 +35,7 @@ function parseReadCodeArgs(argv: readonly string[]): ReadCodeCliArgs {
     {
       value: ["--entry", "--lang", "--emit", "--doc-spec", "--out", "--out-dir"],
       bool: ["--with-call-graph", "--no-call-graph", "--with-mindmap"],
-      hint: "Usage: api-forge read-code --entry <path> [--doc-spec <openapi>] [--lang ts|js|python|go|auto|other] [--emit openapi|md|all] [--with-call-graph|--no-call-graph] [--with-mindmap] [--out <file>] [--out-dir <dir>]",
+      hint: "Usage: spec2agent read-code --entry <path> [--doc-spec <openapi>] [--lang ts|js|python|go|auto|other] [--emit openapi|md|all] [--with-call-graph|--no-call-graph] [--with-mindmap] [--out <file>] [--out-dir <dir>]",
     },
     "read-code",
   );
@@ -43,7 +43,7 @@ function parseReadCodeArgs(argv: readonly string[]): ReadCodeCliArgs {
   const entryPath = f.values.get("--entry");
   if (!entryPath || entryPath.trim().length === 0) {
     throw new WireError("INVALID_ARGUMENT", "Missing required --entry <path>", {
-      hint: "Usage: api-forge read-code --entry src/main.ts --json",
+      hint: "Usage: spec2agent read-code --entry src/main.ts --json",
     });
   }
 

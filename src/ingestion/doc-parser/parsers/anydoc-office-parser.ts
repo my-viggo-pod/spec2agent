@@ -39,7 +39,7 @@ function getAnydocWorkerCandidatePath(): string {
 }
 
 function hasAnydocBackend(): boolean {
-  const customCmd = process.env.APIFORGE_ANYDOC_CMD?.trim();
+  const customCmd = process.env.SPEC2AGENT_ANYDOC_CMD?.trim();
   if (customCmd && customCmd.length > 0) {
     return true;
   }
@@ -55,7 +55,7 @@ function resolveAnydocWorkerPath(): string {
     "PARSE_FAILED",
     "Compiled anydoc worker not found; run 'npm run build' first",
     {
-      hint: "Run `npm run build` in the api-forge workspace to emit dist/ingestion/doc-parser/workers/anydoc-worker.js",
+      hint: "Run `npm run build` in the spec2agent workspace to emit dist/ingestion/doc-parser/workers/anydoc-worker.js",
     },
   );
 }
@@ -77,7 +77,7 @@ export class AnydocOfficeParserStrategy implements ParserStrategy {
     if (!OFFICE_FORMAT_SET.has(detectedFormat)) {
       return false;
     }
-    // 未编译 anydoc worker 且未显式配置 APIFORGE_ANYDOC_CMD 时，将 csv 交由内置 NativeCsvBuiltinParserStrategy 降级处理
+    // 未编译 anydoc worker 且未显式配置 SPEC2AGENT_ANYDOC_CMD 时，将 csv 交由内置 NativeCsvBuiltinParserStrategy 降级处理
     if (detectedFormat === "csv" && !hasAnydocBackend()) {
       return false;
     }
@@ -85,7 +85,7 @@ export class AnydocOfficeParserStrategy implements ParserStrategy {
   }
 
   public async parse(req: ParseRequest): Promise<ParserStrategyOutput> {
-    const customCmd = process.env.APIFORGE_ANYDOC_CMD?.trim();
+    const customCmd = process.env.SPEC2AGENT_ANYDOC_CMD?.trim();
     const command = customCmd && customCmd.length > 0 ? customCmd : process.execPath;
     const args =
       customCmd && customCmd.length > 0
@@ -142,7 +142,7 @@ export class AnydocOfficeParserStrategy implements ParserStrategy {
         artifactId: docId,
         sourcePath: req.inputPath,
         contentHash,
-        producer: `api-forge/${this.id}`,
+        producer: `spec2agent/${this.id}`,
         producedAt: new Date().toISOString(),
         pageOrLineRef: `L1-L${Math.max(1, markdown.split(/\r?\n/).length)}`,
       },

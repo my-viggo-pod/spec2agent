@@ -76,7 +76,7 @@ describe("CommandDispatcher & global flags", () => {
   });
 
   it("blocks paths escaping --workdir with PERMISSION_DENIED (exit code 8)", async () => {
-    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "apiforge-wd-"));
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "spec2agent-wd-"));
     try {
       const { dispatcher, read } = createTestDispatcher();
       const outcome = await dispatcher.dispatch([
@@ -94,7 +94,7 @@ describe("CommandDispatcher & global flags", () => {
       expect(JSON.parse(read().stderr).error.exit_code).toBe(8);
 
       // 同时验证符号链接逃逸会被 assertWithinWorkdir 拦截
-      const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), "apiforge-out-"));
+      const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), "spec2agent-out-"));
       try {
         const linkPath = path.join(tmpRoot, "symlink-out");
         fs.symlinkSync(outsideDir, linkPath, process.platform === "win32" ? "junction" : "dir");
@@ -110,7 +110,7 @@ describe("CommandDispatcher & global flags", () => {
   });
 
   it("executes --dry-run without mutating filesystem or invoking handler", async () => {
-    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "apiforge-dry-"));
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "spec2agent-dry-"));
     try {
       const { dispatcher, read } = createTestDispatcher();
       let handlerCalled = false;
@@ -175,7 +175,7 @@ describe("CommandDispatcher & global flags", () => {
   });
 
   it("blocks dangling symlinks, null bytes, and attached/expanded path flags escaping workdir", async () => {
-    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "apiforge-dangling-"));
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "spec2agent-dangling-"));
     try {
       const danglingLink = path.join(tmpRoot, "dangling-out");
       fs.symlinkSync(path.join(os.tmpdir(), "nonexistent-outside-target-12345.json"), danglingLink);

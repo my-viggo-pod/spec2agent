@@ -45,12 +45,12 @@ export const kbServeDifyCommand: CommandDefinition<Record<string, unknown>> = {
     );
 
     const authToken =
-      f.values.get("--auth-token")?.trim() || process.env.APIFORGE_DIFY_KB_TOKEN?.trim() || "";
+      f.values.get("--auth-token")?.trim() || process.env.SPEC2AGENT_DIFY_KB_TOKEN?.trim() || "";
     if (!authToken) {
       throw new WireError(
         "AUTH_REQUIRED",
-        "Missing --auth-token (or APIFORGE_DIFY_KB_TOKEN) for kb serve-dify",
-        { hint: "Pass --auth-token <secret> or set APIFORGE_DIFY_KB_TOKEN" },
+        "Missing --auth-token (or SPEC2AGENT_DIFY_KB_TOKEN) for kb serve-dify",
+        { hint: "Pass --auth-token <secret> or set SPEC2AGENT_DIFY_KB_TOKEN" },
       );
     }
 
@@ -63,7 +63,7 @@ export const kbServeDifyCommand: CommandDefinition<Record<string, unknown>> = {
     const dbPath = f.values.get("--db");
     const embeddingModelId = f.values.get("--embedding");
     const embeddingEndpoint =
-      f.values.get("--embedding-url") ?? process.env.APIFORGE_EMBEDDING_URL?.trim();
+      f.values.get("--embedding-url") ?? process.env.SPEC2AGENT_EMBEDDING_URL?.trim();
     const embeddingEngine = parseEnumFlag<EmbeddingEngineKind>(
       f.values.get("--embedding-engine"),
       "--embedding-engine",

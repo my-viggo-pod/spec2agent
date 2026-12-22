@@ -164,7 +164,7 @@ function buildMinimalPdf(
 
 function resolveDocParserSpecPath(): string {
   const specRoot =
-    process.env.APIFORGE_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
+    process.env.SPEC2AGENT_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
   const candidates = [
     path.join(
       specRoot,
@@ -182,7 +182,7 @@ function resolveDocParserSpecPath(): string {
 
 describe("TC-01 PDF smart classification, selective OCR & Spec-Code Parity", () => {
   it.skipIf(!hasPdfInspectorBins)("classifies text/scanned/mixed PDFs with real pdf-inspector and selectively routes OCR", async () => {
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-tc01-"));
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-tc01-"));
     tempDirs.push(tmpDir);
 
     // 验证二进制已编译就绪
@@ -325,7 +325,7 @@ describe("TC-01 PDF smart classification, selective OCR & Spec-Code Parity", () 
   });
 
   it.skipIf(!hasPdfInspectorBins)("rejects missing OCR runtime cleanly with actionable PARSE_FAILED when --ocr force runs without paddleocr", async () => {
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-noocr-"));
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-noocr-"));
     tempDirs.push(tmpDir);
     const pdfPath = path.join(tmpDir, "sample.pdf");
     await fs.writeFile(pdfPath, buildMinimalPdf([{ kind: "empty-scan" }]));
@@ -348,7 +348,7 @@ describe("TC-01 PDF smart classification, selective OCR & Spec-Code Parity", () 
 
   it.skipIf(!hasSpecRepo())("matches core 7 format families in ingestion/doc-parser spec (Spec-Code Parity)", async () => {
     const specRoot =
-      process.env.APIFORGE_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
+      process.env.SPEC2AGENT_SPEC_ROOT ?? path.resolve(REPO_ROOT, "../api-forge-spec");
     const activeSpec = path.join(
       specRoot,
       "openspec/changes/add-doc-parser-core/specs/ingestion/doc-parser/spec.md",

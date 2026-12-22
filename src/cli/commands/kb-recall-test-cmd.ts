@@ -48,7 +48,7 @@ export const kbRecallTestCommand: CommandDefinition<RecallReport> = {
     const records = loadQaDataset(ctx.assertPathWithinWorkdir(dataset));
     const dbRaw = f.values.get("--db");
     const modelId = f.values.get("--embedding");
-    const endpoint = f.values.get("--embedding-url") ?? process.env.APIFORGE_EMBEDDING_URL?.trim();
+    const endpoint = f.values.get("--embedding-url") ?? process.env.SPEC2AGENT_EMBEDDING_URL?.trim();
     const embeddingEngine = parseEnumFlag<EmbeddingEngineKind>(
       f.values.get("--embedding-engine"),
       "--embedding-engine",

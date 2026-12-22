@@ -119,7 +119,7 @@ describe("EnvelopeFormatter", () => {
       error: new WireError("NOT_IMPLEMENTED", "parse is scheduled for Wave 1", {
         hint: "Use --dry-run to inspect the planned execution",
       }),
-      retryArgv: ["api-forge", "parse", "--json"],
+      retryArgv: ["spec2agent", "parse", "--json"],
     });
 
     const { stdout, stderr } = read();
@@ -133,7 +133,7 @@ describe("EnvelopeFormatter", () => {
         exit_code: 9,
         hint: "Use --dry-run to inspect the planned execution",
         retryable: false,
-        retry_argv: ["api-forge", "parse", "--json"],
+        retry_argv: ["spec2agent", "parse", "--json"],
         risk: "low",
       },
     });

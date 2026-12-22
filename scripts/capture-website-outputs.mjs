@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Runs real `bin/api-forge` commands against `website/fixtures/` and captures
+ * Runs real `bin/spec2agent` commands against `website/fixtures/` and captures
  * genuine text, JSON, and NDJSON outputs into `website/data/captured-cli-outputs.json`.
  *
  * Usage:
@@ -14,11 +14,11 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
-const BIN_PATH = path.join(REPO_ROOT, "bin", "api-forge");
+const BIN_PATH = path.join(REPO_ROOT, "bin", "spec2agent");
 const FIXTURES_DIR = path.join(REPO_ROOT, "website", "fixtures");
 const OUT_FILE = path.join(REPO_ROOT, "website", "data", "captured-cli-outputs.json");
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "apiforge-site-capture-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "spec2agent-site-capture-"));
 const workDir = path.join(tmpDir, "work");
 fs.mkdirSync(workDir, { recursive: true });
 
@@ -31,7 +31,7 @@ function sanitize(str) {
   if (!str) return "";
   return str
     .replaceAll(workDir, ".")
-    .replaceAll(tmpDir, "/tmp/apiforge-capture")
+    .replaceAll(tmpDir, "/tmp/spec2agent-capture")
     .replaceAll(REPO_ROOT, ".")
     .replace(/"traceId":"[0-9a-f-]+"/g, '"traceId":"captured-trace-0001"')
     .replace(/"traceId":\s*"[0-9a-f-]+"/g, '"traceId": "captured-trace-0001"')
@@ -88,119 +88,119 @@ try {
   // 1. parse
   results["parse"] = captureCommand(
     "parse",
-    "api-forge parse --input payments-openapi.yaml --emit ir --output ./out/parse",
+    "spec2agent parse --input payments-openapi.yaml --emit ir --output ./out/parse",
     ["parse", "--input", "payments-openapi.yaml", "--emit", "ir", "--output", "./out/parse"]
   );
 
   // 2. read-code
   results["read-code"] = captureCommand(
     "read-code",
-    "api-forge read-code --entry payments.ts --lang ts --emit all --with-call-graph --with-mindmap --out-dir ./out/code",
+    "spec2agent read-code --entry payments.ts --lang ts --emit all --with-call-graph --with-mindmap --out-dir ./out/code",
     ["read-code", "--entry", "payments.ts", "--lang", "ts", "--emit", "all", "--with-call-graph", "--with-mindmap", "--out-dir", "./out/code"]
   );
 
   // 3. export-rag
   results["export-rag"] = captureCommand(
     "export-rag",
-    "api-forge export-rag --input payments-openapi.yaml --output ./out/rag --emit both --domain api",
+    "spec2agent export-rag --input payments-openapi.yaml --output ./out/rag --emit both --domain api",
     ["export-rag", "--input", "payments-openapi.yaml", "--output", "./out/rag", "--emit", "both", "--domain", "api"]
   );
 
   // 4. ingest
   results["ingest"] = captureCommand(
     "ingest",
-    "api-forge ingest --source payments-openapi.yaml --domain api --driver local-sqlite --db ./out/kb.sqlite",
+    "spec2agent ingest --source payments-openapi.yaml --domain api --driver local-sqlite --db ./out/kb.sqlite",
     ["ingest", "--source", "payments-openapi.yaml", "--domain", "api", "--driver", "local-sqlite", "--db", "./out/kb.sqlite"]
   );
 
   // 5. kb sync
   results["kb sync"] = captureCommand(
     "kb sync",
-    "api-forge kb sync --target ./out/kb-sync --domain api --driver local-sqlite --db ./out/kb.sqlite",
+    "spec2agent kb sync --target ./out/kb-sync --domain api --driver local-sqlite --db ./out/kb.sqlite",
     ["kb", "sync", "--target", "./out/kb-sync", "--domain", "api", "--driver", "local-sqlite", "--db", "./out/kb.sqlite"]
   );
 
   // 6. kb query
   results["kb query"] = captureCommand(
     "kb query",
-    'api-forge kb query --q "refund idempotency" --domain api --driver local-sqlite --db ./out/kb.sqlite --top-k 3',
+    'spec2agent kb query --q "refund idempotency" --domain api --driver local-sqlite --db ./out/kb.sqlite --top-k 3',
     ["kb", "query", "--q", "refund idempotency", "--domain", "api", "--driver", "local-sqlite", "--db", "./out/kb.sqlite", "--top-k", "3"]
   );
 
   // 7. kb recall-test
   results["kb recall-test"] = captureCommand(
     "kb recall-test",
-    "api-forge kb recall-test --dataset payments-qa.jsonl --domain api --driver local-sqlite --db ./out/kb.sqlite --with-attribution",
+    "spec2agent kb recall-test --dataset payments-qa.jsonl --domain api --driver local-sqlite --db ./out/kb.sqlite --with-attribution",
     ["kb", "recall-test", "--dataset", "payments-qa.jsonl", "--domain", "api", "--driver", "local-sqlite", "--db", "./out/kb.sqlite", "--with-attribution"]
   );
 
   // 8. kb serve-dify (dry-run validation — safe & non-blocking)
   results["kb serve-dify"] = captureCommand(
     "kb serve-dify",
-    "api-forge kb serve-dify --host 127.0.0.1 --port 3810 --driver local-sqlite --db ./out/kb.sqlite --dry-run",
+    "spec2agent kb serve-dify --host 127.0.0.1 --port 3810 --driver local-sqlite --db ./out/kb.sqlite --dry-run",
     ["kb", "serve-dify", "--host", "127.0.0.1", "--port", "3810", "--driver", "local-sqlite", "--db", "./out/kb.sqlite", "--dry-run"]
   );
 
   // 9. package
   results["package"] = captureCommand(
     "package",
-    "api-forge package --input payments-openapi.yaml --output ./out/assets --name payments-api --clients claude,cursor,codex,dify",
+    "spec2agent package --input payments-openapi.yaml --output ./out/assets --name payments-api --clients claude,cursor,codex,dify",
     ["package", "--input", "payments-openapi.yaml", "--output", "./out/assets", "--name", "payments-api", "--clients", "claude,cursor,codex,dify"]
   );
 
   // 10. preview
   results["preview"] = captureCommand(
     "preview",
-    "api-forge preview --input payments-openapi.yaml --output ./out/preview --renderer scalar --lang en",
+    "spec2agent preview --input payments-openapi.yaml --output ./out/preview --renderer scalar --lang en",
     ["preview", "--input", "payments-openapi.yaml", "--output", "./out/preview", "--renderer", "scalar", "--lang", "en"]
   );
 
   // 11. lint
   results["lint"] = captureCommand(
     "lint",
-    "api-forge lint --input payments-openapi.yaml --engine builtin",
+    "spec2agent lint --input payments-openapi.yaml --engine builtin",
     ["lint", "--input", "payments-openapi.yaml", "--engine", "builtin"]
   );
 
   // 12. gen-mock
   results["gen-mock"] = captureCommand(
     "gen-mock",
-    "api-forge gen-mock --input payments-openapi.yaml --output ./out/mock --strategy semantic",
+    "spec2agent gen-mock --input payments-openapi.yaml --output ./out/mock --strategy semantic",
     ["gen-mock", "--input", "payments-openapi.yaml", "--output", "./out/mock", "--strategy", "semantic"]
   );
 
   // 13. gen-eval (generation mode, portable without external live server)
   results["gen-eval"] = captureCommand(
     "gen-eval",
-    "api-forge gen-eval --input payments-openapi.yaml --output ./out/eval --target mock",
+    "spec2agent gen-eval --input payments-openapi.yaml --output ./out/eval --target mock",
     ["gen-eval", "--input", "payments-openapi.yaml", "--output", "./out/eval", "--target", "mock"]
   );
 
   // 14. mcp (dry-run validation — safe & non-blocking)
   results["mcp"] = captureCommand(
     "mcp",
-    "api-forge mcp --transport stdio --tool-mode individual --dry-run",
+    "spec2agent mcp --transport stdio --tool-mode individual --dry-run",
     ["mcp", "--transport", "stdio", "--tool-mode", "individual", "--dry-run"]
   );
 
   // 15. exit-codes
   results["exit-codes"] = captureCommand(
     "exit-codes",
-    "api-forge exit-codes",
+    "spec2agent exit-codes",
     ["exit-codes"]
   );
 
   // 16. publish (real exit code 9 NOT_IMPLEMENTED)
   results["publish"] = captureCommand(
     "publish",
-    "api-forge publish",
+    "spec2agent publish",
     ["publish"]
   );
 
   // 17. describe (bonus introspection command)
   results["describe"] = captureCommand(
     "describe",
-    "api-forge describe",
+    "spec2agent describe",
     ["describe"]
   );
 
@@ -219,7 +219,7 @@ try {
   };
   fs.writeFileSync(OUT_FILE, JSON.stringify(payload, null, 2) + "\n", "utf8");
 
-  console.log(`Captured ${Object.keys(results).length} real bin/api-forge outputs -> ${path.relative(REPO_ROOT, OUT_FILE)}`);
+  console.log(`Captured ${Object.keys(results).length} real bin/spec2agent outputs -> ${path.relative(REPO_ROOT, OUT_FILE)}`);
   for (const [k, v] of Object.entries(results)) {
     console.log(`  [${v.exitCode}] ${k.padEnd(15)} text=${v.text.length}B json=${v.json.length}B ndjson=${v.ndjson.length}B`);
   }

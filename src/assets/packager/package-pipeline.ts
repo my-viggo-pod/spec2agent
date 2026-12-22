@@ -45,7 +45,7 @@ function loadApiSpecFileSyncText(raw: string, filePath: string): ApiSpecIR {
 export const DEFAULT_PACKAGE_BASE_URL = "http://127.0.0.1:3000";
 
 function resolveDefaultBaseUrl(spec: ApiSpecIR, overrideUrl?: string): string {
-  let candidate = process.env.APIFORGE_DEFAULT_BASE_URL?.trim() || DEFAULT_PACKAGE_BASE_URL;
+  let candidate = process.env.SPEC2AGENT_DEFAULT_BASE_URL?.trim() || DEFAULT_PACKAGE_BASE_URL;
   if (overrideUrl && overrideUrl.trim().length > 0) {
     candidate = overrideUrl.trim();
   } else {

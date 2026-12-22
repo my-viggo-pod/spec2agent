@@ -10,9 +10,9 @@ import {
 
 describe("SubprocessRunner isolation & timeout lifecycle", () => {
   it("passes only allowlisted environment variables and overrides", async () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "apiforge-sub-env-"));
-    const prevSecret = process.env.APIFORGE_SECRET_HOST_VAR;
-    process.env.APIFORGE_SECRET_HOST_VAR = "top-secret-value";
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "spec2agent-sub-env-"));
+    const prevSecret = process.env.SPEC2AGENT_SECRET_HOST_VAR;
+    process.env.SPEC2AGENT_SECRET_HOST_VAR = "top-secret-value";
 
     try {
       const runner = new SubprocessRunner();
@@ -20,7 +20,7 @@ describe("SubprocessRunner isolation & timeout lifecycle", () => {
         command: process.execPath,
         args: [
           "-e",
-          "process.stdout.write(JSON.stringify({ secret: process.env.APIFORGE_SECRET_HOST_VAR ?? null, custom: process.env.ALLOWED_EXTRA ?? null, hasPath: Boolean(process.env.PATH) }))",
+          "process.stdout.write(JSON.stringify({ secret: process.env.SPEC2AGENT_SECRET_HOST_VAR ?? null, custom: process.env.ALLOWED_EXTRA ?? null, hasPath: Boolean(process.env.PATH) }))",
         ],
         workdir: tmpDir,
         envOverrides: { ALLOWED_EXTRA: "ok" },
@@ -34,16 +34,16 @@ describe("SubprocessRunner isolation & timeout lifecycle", () => {
       });
     } finally {
       if (prevSecret === undefined) {
-        delete process.env.APIFORGE_SECRET_HOST_VAR;
+        delete process.env.SPEC2AGENT_SECRET_HOST_VAR;
       } else {
-        process.env.APIFORGE_SECRET_HOST_VAR = prevSecret;
+        process.env.SPEC2AGENT_SECRET_HOST_VAR = prevSecret;
       }
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
 
   it("rejects working directory outside --workdir with PERMISSION_DENIED (exit 8)", async () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "apiforge-sub-wd-"));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "spec2agent-sub-wd-"));
     const runner = new SubprocessRunner();
 
     try {
@@ -64,7 +64,7 @@ describe("SubprocessRunner isolation & timeout lifecycle", () => {
   });
 
   it("sends SIGTERM then escalates to SIGKILL when worker ignores SIGTERM, throwing WORKER_TIMEOUT (exit 7)", async () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "apiforge-sub-to-"));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "spec2agent-sub-to-"));
     const runner = new SubprocessRunner();
 
     try {
@@ -92,7 +92,7 @@ describe("SubprocessRunner isolation & timeout lifecycle", () => {
   });
 
   it("supports clean termination on SIGTERM and still reports WORKER_TIMEOUT (exit 7)", async () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "apiforge-sub-term-"));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "spec2agent-sub-term-"));
     const runner = new SubprocessRunner();
 
     try {
@@ -114,7 +114,7 @@ describe("SubprocessRunner isolation & timeout lifecycle", () => {
   });
 
   it("handles stdin piping, non-zero exit codes, ENOENT, maxOutputBytes caps, and loader env denylist", async () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "apiforge-sub-extra-"));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "spec2agent-sub-extra-"));
     const runner = new SubprocessRunner();
 
     try {
@@ -154,7 +154,7 @@ describe("SubprocessRunner isolation & timeout lifecycle", () => {
       // 4. ENOENT 派生失败
       await expect(
         runner.run({
-          command: "nonexistent-apiforge-binary-xyz",
+          command: "nonexistent-spec2agent-binary-xyz",
           workdir: tmpDir,
         }),
       ).rejects.toThrow(/Failed to spawn/);

@@ -27,7 +27,7 @@ afterEach(async () => {
   ]);
 });
 
-async function mkTempDir(prefix = "apiforge-tc01x-"): Promise<string> {
+async function mkTempDir(prefix = "spec2agent-tc01x-"): Promise<string> {
   const d = await fs.mkdtemp(path.join(os.tmpdir(), prefix));
   tempDirs.push(d);
   return d;
@@ -100,7 +100,7 @@ describe("TC-01 extended formats 8-15 (self-contained offline)", () => {
     expect(html.json.data.engineId).toBe("markitdown");
     expect(html.json.data.markdown).toContain("Payments API");
     const prov = html.json.data.document.provenance;
-    expect(prov.snapshotPath).toMatch(/\.api-forge[\\/]snapshots[\\/].+\.html$/);
+    expect(prov.snapshotPath).toMatch(/\.spec2agent[\\/]snapshots[\\/].+\.html$/);
     expect(fsSync.existsSync(prov.snapshotPath)).toBe(true);
     expect(prov.sourceUri).toMatch(/^file:\/\//);
 
@@ -160,7 +160,7 @@ describe("TC-01 extended formats 8-15 (self-contained offline)", () => {
   });
 
   it("zip entries flow back through the parser; enforces depth<=3, rejects traversal/symlink/too-many-entries/corrupt zip", async () => {
-    const d = await mkTempDir("apiforge-zip-");
+    const d = await mkTempDir("spec2agent-zip-");
     const script = `
 import io, zipfile
 
@@ -273,7 +273,7 @@ with open("corrupt.zip", "wb") as f:
     }
 
     // 即使显式放行本地环回，重定向到云元数据依然必须被逐跳拦截
-    process.env.APIFORGE_ALLOW_LOOPBACK_FETCH = "1";
+    process.env.SPEC2AGENT_ALLOW_LOOPBACK_FETCH = "1";
     try {
       const redir = await runCapture(["parse", "--workdir", d, "--url", `http://127.0.0.1:${port}/redir-meta`, "--json"]);
       expect(redir.code).toBe(8);
@@ -283,7 +283,7 @@ with open("corrupt.zip", "wb") as f:
       expect(err502.code).toBe(3);
       expect(err502.json.error.code).toBe("PARSE_FAILED");
     } finally {
-      delete process.env.APIFORGE_ALLOW_LOOPBACK_FETCH;
+      delete process.env.SPEC2AGENT_ALLOW_LOOPBACK_FETCH;
     }
   });
 
@@ -297,7 +297,7 @@ with open("corrupt.zip", "wb") as f:
     servers.push(server);
     const url = `http://127.0.0.1:${(server.address() as { port: number }).port}/doc.html`;
 
-    process.env.APIFORGE_ALLOW_LOOPBACK_FETCH = "1";
+    process.env.SPEC2AGENT_ALLOW_LOOPBACK_FETCH = "1";
     try {
       const r = await runCapture(["parse", "--workdir", d, "--url", url, "--enhance", "--json"]);
       expect(r.code).toBe(0);
@@ -315,14 +315,14 @@ with open("corrupt.zip", "wb") as f:
       expect(q.code).toBe(0);
       expect(q.json.data.citations[0].snapshotUrl).toMatch(/^file:\/\/.*\.html$/);
     } finally {
-      delete process.env.APIFORGE_ALLOW_LOOPBACK_FETCH;
+      delete process.env.SPEC2AGENT_ALLOW_LOOPBACK_FETCH;
     }
   });
 
   it("missing MarkItDown runtime gives actionable PARSE_FAILED", async () => {
     const d = await mkTempDir();
     await fs.writeFile(path.join(d, "page.html"), "<html><body><h1>Hi</h1></body></html>", "utf8");
-    process.env.APIFORGE_MARKITDOWN_PYTHON = resolvePythonBin().command;
+    process.env.SPEC2AGENT_MARKITDOWN_PYTHON = resolvePythonBin().command;
     try {
       const r = await runCapture(["parse", "--workdir", d, "--input", "page.html", "--json"]);
       if (!python3HasMarkitdown()) {
@@ -331,7 +331,7 @@ with open("corrupt.zip", "wb") as f:
         expect(r.json.error.hint).toContain("setup-markitdown-venv");
       }
     } finally {
-      delete process.env.APIFORGE_MARKITDOWN_PYTHON;
+      delete process.env.SPEC2AGENT_MARKITDOWN_PYTHON;
     }
   });
 

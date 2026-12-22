@@ -6,10 +6,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
 
 /**
- * 解析同级 api-forge-spec 仓库根目录（优先 APIFORGE_SPEC_ROOT 环境变量，默认 ../api-forge-spec）。
+ * 解析同级 api-forge-spec 仓库根目录（优先 SPEC2AGENT_SPEC_ROOT 环境变量，默认 ../api-forge-spec）。
  */
 export function resolveSpecRoot(): string {
-  return process.env.APIFORGE_SPEC_ROOT?.trim() || path.resolve(REPO_ROOT, "../api-forge-spec");
+  return process.env.SPEC2AGENT_SPEC_ROOT?.trim() || path.resolve(REPO_ROOT, "../api-forge-spec");
 }
 
 /**

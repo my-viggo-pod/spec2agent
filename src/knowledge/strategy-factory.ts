@@ -38,7 +38,7 @@ export function resolveEmbeddingStrategy(options: {
     if (!options.embeddingEndpoint || !options.embeddingModelId) {
       throw new WireError(
         "INVALID_ARGUMENT",
-        "--embedding-engine loopback requires both --embedding-url (or APIFORGE_EMBEDDING_URL) and --embedding <modelId>",
+        "--embedding-engine loopback requires both --embedding-url (or SPEC2AGENT_EMBEDDING_URL) and --embedding <modelId>",
       );
     }
     return new LoopbackEmbeddingStrategy({

@@ -70,14 +70,14 @@ describe("cross-platform runtime abstraction (Issue #21 Slice 1)", () => {
 
   it("resolves Python executable with env override and win32 py -3 fallback", () => {
     expect(
-      resolvePythonBin("APIFORGE_PYTHON_BIN", {
+      resolvePythonBin("SPEC2AGENT_PYTHON_BIN", {
         platform: "win32",
-        env: { APIFORGE_PYTHON_BIN: "C:\\custom\\python.exe" },
+        env: { SPEC2AGENT_PYTHON_BIN: "C:\\custom\\python.exe" },
       }),
     ).toEqual({ command: "C:\\custom\\python.exe", args: [] });
 
     expect(
-      resolvePythonBin("APIFORGE_PYTHON_BIN", {
+      resolvePythonBin("SPEC2AGENT_PYTHON_BIN", {
         platform: "win32",
         env: { Path: "C:\\Windows" },
         existsSync: (p) => p === "C:\\Windows\\py.exe",
@@ -85,7 +85,7 @@ describe("cross-platform runtime abstraction (Issue #21 Slice 1)", () => {
     ).toEqual({ command: "C:\\Windows\\py.exe", args: ["-3"] });
 
     expect(
-      resolvePythonBin("APIFORGE_PYTHON_BIN", {
+      resolvePythonBin("SPEC2AGENT_PYTHON_BIN", {
         platform: "linux",
         env: {},
       }),

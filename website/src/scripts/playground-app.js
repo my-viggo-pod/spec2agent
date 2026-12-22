@@ -127,8 +127,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function getReadmeUrl(lang) {
     return lang === "zh"
-      ? "https://raw.githubusercontent.com/my-viggo-pod/api-forge/master/README.zh-CN.md"
-      : "https://raw.githubusercontent.com/my-viggo-pod/api-forge/master/README.md";
+      ? "https://raw.githubusercontent.com/my-viggo-pod/spec2agent/master/README.zh-CN.md"
+      : "https://raw.githubusercontent.com/my-viggo-pod/spec2agent/master/README.md";
   }
 
   async function renderDocs() {
@@ -137,8 +137,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     const url = getReadmeUrl(lang);
     if (docsSourceEl) {
       docsSourceEl.href = lang === "zh"
-        ? "https://github.com/my-viggo-pod/api-forge/blob/master/README.zh-CN.md"
-        : "https://github.com/my-viggo-pod/api-forge/blob/master/README.md";
+        ? "https://github.com/my-viggo-pod/spec2agent/blob/master/README.zh-CN.md"
+        : "https://github.com/my-viggo-pod/spec2agent/blob/master/README.md";
     }
 
     if (!readmeCache[lang]) {
@@ -154,10 +154,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       const item = COMMAND_CATALOG.find((c) => c.id === activeCmdId) || COMMAND_CATALOG[0];
       const cap = CAPTURED[activeCmdId] || {};
       docsBodyEl.innerHTML = `
-        <h2><code>api-forge ${escapeHtml(item.cmd)}</code></h2>
+        <h2><code>spec2agent ${escapeHtml(item.cmd)}</code></h2>
         <p>${escapeHtml(getCmdDesc(item))}</p>
-        <pre><code>api-forge ${escapeHtml(item.cmd)} ${escapeHtml(cap.args || "")}</code></pre>
-        <p class="text-[var(--text-muted)]"><a href="${lang === "zh" ? "https://github.com/my-viggo-pod/api-forge/blob/master/README.zh-CN.md" : "https://github.com/my-viggo-pod/api-forge/blob/master/README.md"}" target="_blank" rel="noopener noreferrer">${lang === "zh" ? "在 GitHub 查看完整中文文档 ↗" : "Open full README on GitHub ↗"}</a></p>
+        <pre><code>spec2agent ${escapeHtml(item.cmd)} ${escapeHtml(cap.args || "")}</code></pre>
+        <p class="text-[var(--text-muted)]"><a href="${lang === "zh" ? "https://github.com/my-viggo-pod/spec2agent/blob/master/README.zh-CN.md" : "https://github.com/my-viggo-pod/spec2agent/blob/master/README.md"}" target="_blank" rel="noopener noreferrer">${lang === "zh" ? "在 GitHub 查看完整中文文档 ↗" : "Open full README on GitHub ↗"}</a></p>
       `;
       return;
     }
@@ -173,7 +173,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function buildFullCmd(cmdId) {
     const cap = CAPTURED[cmdId] || {};
-    let full = `api-forge ${cmdId}`;
+    let full = `spec2agent ${cmdId}`;
     if (cap.args) full += " " + cap.args;
     if (pgTerm.format === "json") full += " --json";
     if (pgTerm.format === "ndjson") full += " --ndjson";
@@ -200,7 +200,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       el.classList.toggle("active", el.getAttribute("data-cmd-id") === activeCmdId);
     });
 
-    if (activeTitleEl) activeTitleEl.textContent = "api-forge " + item.cmd;
+    if (activeTitleEl) activeTitleEl.textContent = "spec2agent " + item.cmd;
     if (activeDescEl) activeDescEl.textContent = getCmdDesc(item);
     if (activeArgsEl) activeArgsEl.textContent = cap.args || (getLang() === "zh" ? "（无需必填参数）" : "(no required flags)");
     if (activeExitEl) activeExitEl.textContent = "exit " + (pgTerm.dryRun ? 0 : (cap.exitCode ?? 0));
@@ -323,14 +323,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (manualForm && manualInput) {
     manualForm.addEventListener("submit", (e) => {
       e.preventDefault();
-      const raw = manualInput.value.trim().replace(/^api-forge\s+/, "");
+      const raw = manualInput.value.trim().replace(/^spec2agent\s+/, "");
       if (!raw) return;
       const found = COMMAND_CATALOG.find((c) => raw === c.id || raw.startsWith(c.id + " "));
       if (found) {
         runCommand(found.id);
       } else if (pgTerm) {
         pgTerm.runAnimated(
-          "api-forge " + raw,
+          "spec2agent " + raw,
           ["parse_argv"],
           [ANSI.red + `Error [INVALID_ARGUMENT] (exit 2): Unknown command '${raw}'` + ANSI.reset],
           2
@@ -365,7 +365,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   activeCmdId = initialMatch ? initialMatch.id : "parse";
 
   if (pgTerm) pgTerm.setOs("linux");
-  window.__APIFORGE_SELECT_CMD__ = (cmdId) => {
+  window.__SPEC2AGENT_SELECT_CMD__ = (cmdId) => {
     const match = COMMAND_CATALOG.find((c) => c.id === cmdId);
     runCommand(match ? match.id : activeCmdId, { syncUrl: false });
   };

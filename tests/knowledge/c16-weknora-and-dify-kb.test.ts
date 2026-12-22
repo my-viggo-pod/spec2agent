@@ -25,16 +25,16 @@ afterEach(async () => {
 
 describe("C16 WeKnora-lite v0.9.1 Delegation, PDF Specialist Guardrail & Dify External KB", () => {
   it("resolves weknora-lite when URL is configured and falls back cleanly when preferred binary is absent", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-c16-drv-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-c16-drv-"));
     tempDirs.push(tmp);
 
-    const prevPrefer = process.env.APIFORGE_PREFER_WEKNORA_LITE;
-    const prevBin = process.env.APIFORGE_WEKNORA_LITE_BIN;
-    const prevUrl = process.env.APIFORGE_WEKNORA_LITE_URL;
+    const prevPrefer = process.env.SPEC2AGENT_PREFER_WEKNORA_LITE;
+    const prevBin = process.env.SPEC2AGENT_WEKNORA_LITE_BIN;
+    const prevUrl = process.env.SPEC2AGENT_WEKNORA_LITE_URL;
     try {
-      delete process.env.APIFORGE_WEKNORA_LITE_URL;
-      process.env.APIFORGE_WEKNORA_LITE_BIN = path.join(tmp, "nonexistent-weknora-lite");
-      process.env.APIFORGE_PREFER_WEKNORA_LITE = "1";
+      delete process.env.SPEC2AGENT_WEKNORA_LITE_URL;
+      process.env.SPEC2AGENT_WEKNORA_LITE_BIN = path.join(tmp, "nonexistent-weknora-lite");
+      process.env.SPEC2AGENT_PREFER_WEKNORA_LITE = "1";
 
       const fallback = resolveRagEngineDriver({ driver: "auto", workdir: tmp });
       expect(fallback.kind).toBe("local-sqlite");
@@ -48,12 +48,12 @@ describe("C16 WeKnora-lite v0.9.1 Delegation, PDF Specialist Guardrail & Dify Ex
       expect(explicit.kind).toBe("weknora-lite");
       expect(explicit.upstreamVersion).toBe(WEKNORA_LITE_RECOMMENDED_VERSION);
     } finally {
-      if (prevPrefer === undefined) delete process.env.APIFORGE_PREFER_WEKNORA_LITE;
-      else process.env.APIFORGE_PREFER_WEKNORA_LITE = prevPrefer;
-      if (prevBin === undefined) delete process.env.APIFORGE_WEKNORA_LITE_BIN;
-      else process.env.APIFORGE_WEKNORA_LITE_BIN = prevBin;
-      if (prevUrl === undefined) delete process.env.APIFORGE_WEKNORA_LITE_URL;
-      else process.env.APIFORGE_WEKNORA_LITE_URL = prevUrl;
+      if (prevPrefer === undefined) delete process.env.SPEC2AGENT_PREFER_WEKNORA_LITE;
+      else process.env.SPEC2AGENT_PREFER_WEKNORA_LITE = prevPrefer;
+      if (prevBin === undefined) delete process.env.SPEC2AGENT_WEKNORA_LITE_BIN;
+      else process.env.SPEC2AGENT_WEKNORA_LITE_BIN = prevBin;
+      if (prevUrl === undefined) delete process.env.SPEC2AGENT_WEKNORA_LITE_URL;
+      else process.env.SPEC2AGENT_WEKNORA_LITE_URL = prevUrl;
     }
   });
 
@@ -87,7 +87,7 @@ describe("C16 WeKnora-lite v0.9.1 Delegation, PDF Specialist Guardrail & Dify Ex
   });
 
   it("serves Dify External Knowledge Base POST /retrieval with Bearer auth and single-domain isolation", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-c16-dify-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-c16-dify-"));
     tempDirs.push(tmp);
     const dbPath = path.join(tmp, "kb.sqlite");
     const driver = new LocalSqliteFtsDriver(dbPath, tmp);
@@ -186,7 +186,7 @@ describe("C16 WeKnora-lite v0.9.1 Delegation, PDF Specialist Guardrail & Dify Ex
   });
 
   it("enforces Dify KB HTTP security guards: bind host, DNS rebinding Origin, rate limit, body cap, 400/404, and 500 redaction", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-c16-sec-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-c16-sec-"));
     tempDirs.push(tmp);
     const dbPath = path.join(tmp, "kb.sqlite");
     const driver = new LocalSqliteFtsDriver(dbPath, tmp);
@@ -320,7 +320,7 @@ describe("C16 WeKnora-lite v0.9.1 Delegation, PDF Specialist Guardrail & Dify Ex
   });
 
   it("fails closed on missing auth token or non-loopback host, and shuts down cleanly on SIGTERM via CLI", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-c16-cli-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-c16-cli-"));
     tempDirs.push(tmp);
 
     const noToken = await runCapture(["kb", "serve-dify", "--workdir", tmp, "--json"]);

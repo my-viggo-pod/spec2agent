@@ -10,7 +10,7 @@ import {
 } from "../markdown-structurer.js";
 import type { ParseRequest, ParserStrategy, ParserStrategyOutput } from "../types.js";
 
-const STRUCTURED_LOG_EXTS = new Set([".ini", ".conf", ".log", ".apiforge-doc"]);
+const STRUCTURED_LOG_EXTS = new Set([".ini", ".conf", ".log", ".spec2agent-doc"]);
 const MAX_STRUCTURED_LOG_BYTES = 10 * 1024 * 1024;
 
 /**
@@ -93,7 +93,7 @@ export class StructuredConfigLogParserStrategy implements ParserStrategy {
         artifactId: docId,
         sourcePath: req.inputPath,
         contentHash,
-        producer: `api-forge/${this.id}`,
+        producer: `spec2agent/${this.id}`,
         producedAt: new Date().toISOString(),
         pageOrLineRef: `L1-L${Math.max(1, lines.length)}`,
       },

@@ -27,7 +27,7 @@ export async function extractPythonAst(
     throw new WireError("INVALID_INPUT", `Entry path does not exist: '${entryPath}'`);
   }
 
-  const py = resolvePythonBin("APIFORGE_PYTHON_BIN");
+  const py = resolvePythonBin("SPEC2AGENT_PYTHON_BIN");
   const res = await runner.run({
     command: py.command,
     args: [...py.args, resolvePythonAstWorker()],

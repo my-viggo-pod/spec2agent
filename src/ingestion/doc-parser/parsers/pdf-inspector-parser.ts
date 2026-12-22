@@ -141,8 +141,8 @@ export class PdfInspectorParserStrategy implements ParserStrategy {
   }
 
   public async parse(req: ParseRequest): Promise<ParserStrategyOutput> {
-    const detectBin = resolveBinary("APIFORGE_DETECT_PDF_BIN", "detect-pdf");
-    const pdf2mdBin = resolveBinary("APIFORGE_PDF2MD_BIN", "pdf2md");
+    const detectBin = resolveBinary("SPEC2AGENT_DETECT_PDF_BIN", "detect-pdf");
+    const pdf2mdBin = resolveBinary("SPEC2AGENT_PDF2MD_BIN", "pdf2md");
     const spans: ParseSpan[] = [];
 
     // Stage 1: classify (10-50ms budget via detect-pdf --json)
@@ -359,7 +359,7 @@ export class PdfInspectorParserStrategy implements ParserStrategy {
         artifactId: docId,
         sourcePath: req.inputPath,
         contentHash,
-        producer: `api-forge/${this.id}`,
+        producer: `spec2agent/${this.id}`,
         producedAt: new Date().toISOString(),
         pageOrLineRef: `P1-P${pageCount}`,
       },

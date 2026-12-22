@@ -36,7 +36,7 @@ export async function exportChromaBundle(params: {
   const ids = params.chunks.map((c) => c.id);
   const documents = params.chunks.map((c) => c.text);
   const metadatas = params.chunks.map((c) => ({
-    source: "api-forge",
+    source: "spec2agent",
     sourcePath: c.sourcePath,
     chunkType: c.chunkType,
     contentHash: c.contentHash,
@@ -68,7 +68,7 @@ export async function exportChromaBundle(params: {
   const manifestPath = path.join(params.outputDir, "manifest.json");
   const manifest = {
     schemaVersion: "1.0",
-    collectionName: params.collectionName ?? "api_forge_kb",
+    collectionName: params.collectionName ?? "spec2agent_kb",
     chunkCount: params.chunks.length,
     embeddingModelId: params.embeddingResult.modelId,
     dimensions: params.embeddingResult.dimensions,
@@ -91,7 +91,7 @@ export async function exportChromaBundle(params: {
       "if bundle['ids']: col.upsert(**kwargs)",
     ].join("\n");
 
-    const py = resolvePythonBin("APIFORGE_PYTHON_BIN");
+    const py = resolvePythonBin("SPEC2AGENT_PYTHON_BIN");
     const res = await runner.run({
       command: py.command,
       args: [...py.args, "-c", pyScript, chromaJsonPath, sqliteOutDir, manifest.collectionName],

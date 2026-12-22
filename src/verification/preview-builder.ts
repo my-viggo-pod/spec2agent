@@ -111,7 +111,7 @@ export function buildOfflinePreviewHtml(
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src http: https:;" />
-<title>${escapeHtml(bundle.apiTitle)} (${escapeHtml(bundle.apiVersion)}) - ApiForge Preview</title>
+<title>${escapeHtml(bundle.apiTitle)} (${escapeHtml(bundle.apiVersion)}) - Spec2Agent Preview</title>
 <style>
 :root{--bg:#f8fafc;--fg:#0f172a;--card:#ffffff;--border:#e2e8f0;--muted:#475569;--accent:#2563eb;}
 html[data-theme="dark"]{--bg:#0f172a;--fg:#f1f5f9;--card:#1e293b;--border:#334155;--muted:#94a3b8;--accent:#60a5fa;}

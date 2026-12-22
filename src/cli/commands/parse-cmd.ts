@@ -51,7 +51,7 @@ function parseParseArgs(argv: readonly string[]): ParseCliArgs {
       ],
       bool: ["--enhance", "--use-plugins"],
       aliases: { "-i": "--input", "-o": "--output" },
-      hint: "Usage: api-forge parse (--input <path> | --url <http(s)://...>) [--emit markdown|ir|openapi] [--ocr auto|force|off] [--output <dir>] [--prefer-engine <id>] [--enhance] [--use-plugins --plugin <id> --plugin-dir <dir>]",
+      hint: "Usage: spec2agent parse (--input <path> | --url <http(s)://...>) [--emit markdown|ir|openapi] [--ocr auto|force|off] [--output <dir>] [--prefer-engine <id>] [--enhance] [--use-plugins --plugin <id> --plugin-dir <dir>]",
     },
     "parse",
   );
@@ -83,7 +83,7 @@ function parseParseArgs(argv: readonly string[]): ParseCliArgs {
   }
   if (sourceUrl === undefined && (!inputPath || inputPath.trim().length === 0)) {
     throw new WireError("INVALID_ARGUMENT", "Missing required --input <path> (or --url <http(s)://...>)", {
-      hint: "Usage: api-forge parse (--input <path> | --url <http(s)://...>) [--emit markdown|ir|openapi] [--prefer-engine <id>] [--enhance]",
+      hint: "Usage: spec2agent parse (--input <path> | --url <http(s)://...>) [--emit markdown|ir|openapi] [--prefer-engine <id>] [--enhance]",
     });
   }
 
@@ -199,7 +199,7 @@ export const parseCommand: CommandDefinition<Record<string, unknown>> = {
     let loadedPluginEngineId: string | undefined;
     if (parsed.usePlugins) {
       const pluginRegistry = new InputPluginRegistry();
-      const targetDir = parsed.pluginDir ?? path.join(workdir, ".api-forge/plugins");
+      const targetDir = parsed.pluginDir ?? path.join(workdir, ".spec2agent/plugins");
       const loaded = await pluginRegistry.loadFromDirectory({
         pluginDir: targetDir,
         workdir,

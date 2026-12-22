@@ -222,12 +222,12 @@ export function resolveToolBinary(
 
 /**
  * 跨平台解析 Python 解释器：
- * 1. 优先环境变量覆盖（默认 APIFORGE_PYTHON_BIN）
+ * 1. 优先环境变量覆盖（默认 SPEC2AGENT_PYTHON_BIN）
  * 2. win32: PATH 上依次查找 python.exe -> py.exe (-3) -> python3.exe，兜底 `python`
  * 3. POSIX: `python3`
  */
 export function resolvePythonBin(
-  envKey = "APIFORGE_PYTHON_BIN",
+  envKey = "SPEC2AGENT_PYTHON_BIN",
   deps: PlatformRuntimeDeps = {},
 ): ResolvedCommand {
   const platform = deps.platform ?? process.platform;

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# 离线验证 npm pack 产物完整性与解包后 bin/api-forge 端到端核心链路冒烟
+# 离线验证 npm pack 产物完整性与解包后 bin/spec2agent 端到端核心链路冒烟
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/apiforge-release-smoke.XXXXXX")"
+TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/spec2agent-release-smoke.XXXXXX")"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
 echo "[1/4] Packing tarball into temporary directory..."
@@ -14,7 +14,7 @@ test -f "$TGZ_PATH"
 echo "[2/4] Verifying tarball contents..."
 TAR_LIST="$TMP_DIR/tar-list.txt"
 tar -tzf "$TGZ_PATH" > "$TAR_LIST"
-grep -q '^package/bin/api-forge$' "$TAR_LIST"
+grep -q '^package/bin/spec2agent$' "$TAR_LIST"
 grep -q '^package/dist/cli/main.js$' "$TAR_LIST"
 grep -q '^package/dist/index.js$' "$TAR_LIST"
 grep -q '^package/src/ingestion/code-intel/workers/python_ast_worker.py$' "$TAR_LIST"
@@ -25,13 +25,13 @@ if grep -q '^package/tests/' "$TAR_LIST"; then
   exit 1
 fi
 
-echo "[3/4] Unpacking tarball and verifying bin/api-forge executable..."
+echo "[3/4] Unpacking tarball and verifying bin/spec2agent executable..."
 UNPACK_DIR="$TMP_DIR/unpacked"
 mkdir -p "$UNPACK_DIR"
 tar -xzf "$TGZ_PATH" -C "$UNPACK_DIR"
 PKG_DIR="$UNPACK_DIR/package"
 ln -s "$REPO_ROOT/node_modules" "$PKG_DIR/node_modules"
-BIN="$PKG_DIR/bin/api-forge"
+BIN="$PKG_DIR/bin/spec2agent"
 test -x "$BIN"
 
 echo "[4/4] Running offline CLI binary smoke suite..."

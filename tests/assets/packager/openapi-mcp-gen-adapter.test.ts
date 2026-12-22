@@ -15,7 +15,7 @@ afterEach(async () => {
 
 describe("assets/packager/openapi-mcp-gen-adapter", () => {
   it("throws DEPENDENCY_MISSING (exit code 5) when openapi-mcp-generator binary is absent", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-omg-miss-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-omg-miss-"));
     tempDirs.push(tmp);
     const specPath = path.join(tmp, "spec.json");
     await fs.writeFile(specPath, "{}", "utf8");
@@ -35,7 +35,7 @@ describe("assets/packager/openapi-mcp-gen-adapter", () => {
   });
 
   it("delegates to configured executable and collects generated files inside workdir", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-omg-ok-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-omg-ok-"));
     tempDirs.push(tmp);
     const specPath = path.join(tmp, "spec.json");
     await fs.writeFile(specPath, '{"openapi":"3.0.3"}', "utf8");
@@ -93,7 +93,7 @@ describe("assets/packager/openapi-mcp-gen-adapter", () => {
   });
 
   it("blocks output paths escaping workdir with PERMISSION_DENIED (exit code 8)", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-omg-esc-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-omg-esc-"));
     tempDirs.push(tmp);
     const specPath = path.join(tmp, "spec.json");
     await fs.writeFile(specPath, "{}", "utf8");
@@ -101,7 +101,7 @@ describe("assets/packager/openapi-mcp-gen-adapter", () => {
     try {
       await runOpenApiMcpGenerator({
         inputPath: specPath,
-        outputDir: path.resolve(tmp, "..", "apiforge-escape-omg"),
+        outputDir: path.resolve(tmp, "..", "spec2agent-escape-omg"),
         workdir: tmp,
         serverName: "demo-api",
         command: "nonexistent-bin",
@@ -115,7 +115,7 @@ describe("assets/packager/openapi-mcp-gen-adapter", () => {
   });
 
   it("rejects leading-dash serverName and non-http baseUrl with INVALID_ARGUMENT", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-omg-arg-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-omg-arg-"));
     tempDirs.push(tmp);
     const specPath = path.join(tmp, "spec.json");
     await fs.writeFile(specPath, "{}", "utf8");

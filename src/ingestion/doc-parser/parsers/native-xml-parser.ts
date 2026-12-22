@@ -23,7 +23,7 @@ export class NativeXmlParserStrategy implements ParserStrategy {
       inputPath: req.inputPath,
       format: "xml",
       markdown,
-      producer: `api-forge/${this.id}`,
+      producer: `spec2agent/${this.id}`,
       contentHash: await sha256OfFile(req.inputPath),
       classification: "structured",
     });

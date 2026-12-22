@@ -37,7 +37,7 @@ describe("F-35 P2 Secondary Edge Cases & Shared Utilities", () => {
   let tmpDir: string;
 
   beforeEach(async () => {
-    tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-f35-"));
+    tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-f35-"));
   });
 
   afterEach(async () => {
@@ -268,7 +268,7 @@ describe("F-35 P2 Secondary Edge Cases & Shared Utilities", () => {
     const pkg = JSON.parse(await fs.readFile(path.join(root, "package.json"), "utf8")) as {
       name: string;
     };
-    expect(pkg.name).toBe("api-forge");
+    expect(pkg.name).toBe("spec2agent");
 
     const parsed = parseFlags(
       ["-ispec.json", "-o", "./out", "--enhance"],

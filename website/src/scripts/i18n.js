@@ -1,8 +1,8 @@
 export const I18N = {
   en: {
     "common.skip": "Skip to main content",
-    "meta.titleIndex": "api-forge — Local Compiler for API Intelligence, SQLite RAG & MCP Tools",
-    "meta.titlePlayground": "CLI Playground — api-forge Interactive Terminal & Live Docs",
+    "meta.titleIndex": "spec2agent — Local Compiler for API Intelligence, SQLite RAG & MCP Tools",
+    "meta.titlePlayground": "CLI Playground — spec2agent Interactive Terminal & Live Docs",
     "pg.searchPlaceholder": "Filter commands...",
     "pg.manualPlaceholder": "e.g. lint, read-code, kb query",
     "pg.outputFormat": "Output Format",
@@ -11,7 +11,7 @@ export const I18N = {
     "pg.noRequiredFlags": "(no required flags)",
     "pg.openReadmeGh": "Open full README on GitHub ↗",
     "footer.releasesPill": "Releases",
-    "footer.copyright": "© 2026 api-forge · Open-Source Local-First Toolchain · Node.js >= 22.13",
+    "footer.copyright": "© 2026 spec2agent · Open-Source Local-First Toolchain · Node.js >= 22.13",
     "nav.overview": "Overview",
     "nav.playground": "Playground",
     "nav.docs": "Docs",
@@ -39,7 +39,7 @@ export const I18N = {
     "scene.cicd": "Lint &amp; Mock",
     "scene.harness": "Agent MCP",
     "scene.rag": "RAG Search",
-    "caps.title": "Everything api-forge can do, in one local toolchain.",
+    "caps.title": "Everything spec2agent can do, in one local toolchain.",
     "caps.lead": "Six core workflows that take raw API docs and codebases all the way to searchable knowledge, offline previews, mocks, and AI agent tools. Click any command to try it live.",
     "caps.c1.title": "Multi-Format Document Parsing",
     "caps.c1.desc": "Parse OpenAPI, Swagger, PDF, Office (Word, Excel, PPT), Markdown, HTML, ZIP archives, and remote URLs into clean Markdown and structured Document IR.",
@@ -50,14 +50,14 @@ export const I18N = {
     "caps.c3.desc": "Index specs into domain-isolated SQLite + FTS5 knowledge bases with hybrid search, mandatory citations, incremental sync, ChromaDB/JSONL export, and a Dify API.",
     "caps.c4.title": "Agent Skills &amp; MCP Server",
     "caps.c4.highlight": "11 Built-in MCP v2 Tools · SKILL.md · Claude / Cursor / Codex",
-    "caps.c4.desc": "Compile OpenAPI specs into SKILL.md, mcp-server.json, and client configs for Claude Code, Cursor, Codex, and Dify—or run ApiForge's built-in 11-tool MCP server.",
+    "caps.c4.desc": "Compile OpenAPI specs into SKILL.md, mcp-server.json, and client configs for Claude Code, Cursor, Codex, and Dify—or run Spec2Agent's built-in 11-tool MCP server.",
     "caps.c5.title": "Zero-CDN Offline Interactive Docs",
     "caps.c5.highlight": "Single preview.html · Scalar UI · Interactive Call Graph",
     "caps.c5.desc": "Build a single self-contained preview.html with Scalar UI, interactive SVG call graphs, and doc-vs-code drift views—ready to open locally or share offline.",
     "caps.c6.title": "API Lint, Mocks &amp; Evaluation",
     "caps.c6.desc": "Validate OpenAPI specs offline, generate realistic 200/4xx/5xx mock servers, scaffold pytest contract suites, and benchmark knowledge base recall quality.",
     "deploy.title": "Local-first by construction.",
-    "deploy.subtitle": "From an engineer's laptop to air-gapped networks, ApiForge keeps source code, specs, and SQLite indexes strictly inside your boundary.",
+    "deploy.subtitle": "From an engineer's laptop to air-gapped networks, Spec2Agent keeps source code, specs, and SQLite indexes strictly inside your boundary.",
     "trust.t1": "100% Local Data Residency",
     "trust.h1": "Zero Cloud · Zero Docker · Native Node 22 SQLite",
     "trust.d1": "Built on Node 22 native SQLite + FTS5. Source code, documents, and indexes never leave your machine unless you explicitly configure a remote endpoint.",
@@ -70,19 +70,19 @@ export const I18N = {
     "trust.d4": "Zero proprietary lock-in: every output uses open formats including OpenAPI 3.0.3, JSON Schema, MCP v2 manifests, Markdown, and portable pytest suites.",
     "faq.title": "Frequently asked questions.",
     "faq.lead": "Key details on local execution, supported formats, and AI agent integration.",
-    "faq.q1": "Does api-forge require Docker, a vector database, or cloud API keys?",
-    "faq.a1": "No. api-forge runs 100% locally on Node.js 22+ using native SQLite and FTS5 for full-text and hybrid retrieval. No Docker containers, external vector databases, or cloud LLM keys are required.",
+    "faq.q1": "Does spec2agent require Docker, a vector database, or cloud API keys?",
+    "faq.a1": "No. spec2agent runs 100% locally on Node.js 22+ using native SQLite and FTS5 for full-text and hybrid retrieval. No Docker containers, external vector databases, or cloud LLM keys are required.",
     "faq.q2": "Which document formats and programming languages are supported?",
     "faq.a2": "You can parse OpenAPI 3.x, Swagger, PDF, Office files (Word, Excel, PowerPoint), Markdown, HTML, XML, ZIP archives, and remote URLs. For source code, read-code analyzes TypeScript, JavaScript, Python, and Go repositories.",
-    "faq.q3": "Which AI coding assistants and agent frameworks work with api-forge?",
-    "faq.a3": "The package command generates Anthropic SKILL.md, mcp-server.json, and ready-to-import configs for Claude Code, Cursor, Codex, and Dify. You can also attach api-forge's built-in 11-tool MCP v2 server via stdio, HTTP, or SSE.",
+    "faq.q3": "Which AI coding assistants and agent frameworks work with spec2agent?",
+    "faq.a3": "The package command generates Anthropic SKILL.md, mcp-server.json, and ready-to-import configs for Claude Code, Cursor, Codex, and Dify. You can also attach spec2agent's built-in 11-tool MCP v2 server via stdio, HTTP, or SSE.",
     "faq.q4": "Can I share generated API documentation in an air-gapped or offline environment?",
     "faq.a4": "Yes. The preview command compiles a single self-contained preview.html using Scalar UI with zero external CDN requests, including interactive call graphs and doc-vs-code drift inspection.",
     "cta.title": "Build your local API intelligence layer.",
     "cta.subtitle": "Download the latest release from GitHub, try all 16 commands interactively in the CLI Playground, or browse the source repository.",
     "cta.download": "Download on GitHub Releases",
     "cta.playground": "Open CLI Playground →",
-    "pg.title": "Explore all 16 api-forge commands.",
+    "pg.title": "Explore all 16 spec2agent commands.",
     "pg.subtitle": "Switch between Linux, macOS, and Windows terminals, toggle text / json / ndjson formats and flags, or read live GitHub documentation side by side.",
     "pg.platform": "Platform",
     "pg.cmdTitle": "Executable Commands &amp; Flags",
@@ -111,8 +111,8 @@ export const I18N = {
   },
   zh: {
     "common.skip": "跳转到主内容",
-    "meta.titleIndex": "api-forge — 面向 API 智能的本地编译器、SQLite RAG 与 MCP 工具链",
-    "meta.titlePlayground": "CLI 终端 — api-forge 交互式终端与实时仓库文档",
+    "meta.titleIndex": "spec2agent — 面向 API 智能的本地编译器、SQLite RAG 与 MCP 工具链",
+    "meta.titlePlayground": "CLI 终端 — spec2agent 交互式终端与实时仓库文档",
     "pg.searchPlaceholder": "搜索命令或关键词...",
     "pg.manualPlaceholder": "例如：lint、read-code、kb query",
     "pg.outputFormat": "输出格式",
@@ -121,7 +121,7 @@ export const I18N = {
     "pg.noRequiredFlags": "（无需必填参数）",
     "pg.openReadmeGh": "在 GitHub 查看完整中文文档 ↗",
     "footer.releasesPill": "版本发布",
-    "footer.copyright": "© 2026 api-forge · 开源本地优先工具链 · Node.js >= 22.13",
+    "footer.copyright": "© 2026 spec2agent · 开源本地优先工具链 · Node.js >= 22.13",
     "nav.overview": "首页",
     "nav.playground": "CLI 终端",
     "nav.docs": "文档",
@@ -164,7 +164,7 @@ export const I18N = {
     "caps.c6.title": "规范校验、Mock 与契约评估",
     "caps.c6.desc": "离线校验 OpenAPI 规范，自动生成 200/4xx/5xx 语义 Mock 与本地模拟服务，产出 pytest 契约用例并评估知识库召回质量。",
     "deploy.title": "从架构底层坚持本地优先。",
-    "deploy.subtitle": "无论是个人开发机还是私有内网环境，ApiForge 始终将源码、接口规范与 SQLite 索引严格留在你的边界之内。",
+    "deploy.subtitle": "无论是个人开发机还是私有内网环境，Spec2Agent 始终将源码、接口规范与 SQLite 索引严格留在你的边界之内。",
     "trust.t1": "100% 本地数据驻留",
     "trust.h1": "零云端 · 零 Docker · Node 22 原生 SQLite",
     "trust.d1": "基于 Node 22 原生 SQLite + FTS5 构建。除非你显式配置外部端点，源码、文档与检索索引绝不离开本机。",
@@ -176,8 +176,8 @@ export const I18N = {
     "trust.d4": "拒绝私有锁定：所有产物均遵循 OpenAPI 3.0.3、JSON Schema、MCP v2 协议、Markdown 与可移植 pytest 用例标准。",
     "faq.title": "常见问题",
     "faq.lead": "关于本地运行环境、支持格式与 AI Agent 集成的核心说明。",
-    "faq.q1": "api-forge 是否需要 Docker、外置向量数据库或云端 API Key？",
-    "faq.a1": "不需要。api-forge 基于 Node.js 22+ 内置的原生 SQLite 与 FTS5 纯本地运行，零 Docker 容器、零外置向量库、无需任何云端密钥即可开箱使用。",
+    "faq.q1": "spec2agent 是否需要 Docker、外置向量数据库或云端 API Key？",
+    "faq.a1": "不需要。spec2agent 基于 Node.js 22+ 内置的原生 SQLite 与 FTS5 纯本地运行，零 Docker 容器、零外置向量库、无需任何云端密钥即可开箱使用。",
     "faq.q2": "支持解析哪些文档格式和源码语言？",
     "faq.a2": "文档侧支持 OpenAPI 3.x、Swagger、PDF、Office（Word/Excel/PowerPoint）、Markdown、HTML、XML、ZIP 归档与远程 URL；代码侧支持分析 TypeScript、JavaScript、Python 与 Go 仓库。",
     "faq.q3": "可以无缝接入哪些 AI 编程助手与 Agent 平台？",
@@ -188,7 +188,7 @@ export const I18N = {
     "cta.subtitle": "前往 GitHub Releases 下载最新版本，在 CLI 终端交互体验全部 16 条命令，或直接查阅源码仓库。",
     "cta.download": "前往 GitHub Releases 下载",
     "cta.playground": "进入 CLI 终端 →",
-    "pg.title": "在线体验全部 16 条 api-forge 命令。",
+    "pg.title": "在线体验全部 16 条 spec2agent 命令。",
     "pg.subtitle": "自由切换 Linux / macOS / Windows 终端，组合 text / json / ndjson 输出格式与参数，并在右侧实时同步查阅 GitHub 仓库文档。",
     "pg.platform": "平台仿真",
     "pg.cmdTitle": "可执行命令与参数",
@@ -231,7 +231,7 @@ export function detectInitialLang() {
     const params = new URLSearchParams(window.location.search);
     const qLang = params.get("lang");
     if (qLang === "zh" || qLang === "en") return qLang;
-    const saved = localStorage.getItem("apiforge_lang");
+    const saved = localStorage.getItem("spec2agent_lang");
     if (saved === "zh" || saved === "en") return saved;
     if (navigator.language && navigator.language.toLowerCase().startsWith("zh")) {
       return "zh";
@@ -245,7 +245,7 @@ export function applyLanguage(lang, { syncUrl = false } = {}) {
   document.documentElement.lang = currentLang === "zh" ? "zh-CN" : "en";
   document.body.setAttribute("data-lang", currentLang);
   try {
-    localStorage.setItem("apiforge_lang", currentLang);
+    localStorage.setItem("spec2agent_lang", currentLang);
   } catch {}
 
   if (syncUrl && window.history && window.location.protocol !== "file:") {
@@ -285,14 +285,14 @@ export function applyLanguage(lang, { syncUrl = false } = {}) {
   });
   const GH_DOCS = currentLang === "zh"
     ? {
-        readme: "https://github.com/my-viggo-pod/api-forge/blob/master/README.zh-CN.md",
-        quickstart: "https://github.com/my-viggo-pod/api-forge/blob/master/README.zh-CN.md#%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B",
-        mcp: "https://github.com/my-viggo-pod/api-forge/blob/master/README.zh-CN.md#%E8%87%AA%E8%BA%AB-mcp-server"
+        readme: "https://github.com/my-viggo-pod/spec2agent/blob/master/README.zh-CN.md",
+        quickstart: "https://github.com/my-viggo-pod/spec2agent/blob/master/README.zh-CN.md#%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B",
+        mcp: "https://github.com/my-viggo-pod/spec2agent/blob/master/README.zh-CN.md#%E8%87%AA%E8%BA%AB-mcp-server"
       }
     : {
-        readme: "https://github.com/my-viggo-pod/api-forge/blob/master/README.md",
-        quickstart: "https://github.com/my-viggo-pod/api-forge/blob/master/README.md#quick-start",
-        mcp: "https://github.com/my-viggo-pod/api-forge/blob/master/README.md#mcp-server"
+        readme: "https://github.com/my-viggo-pod/spec2agent/blob/master/README.md",
+        quickstart: "https://github.com/my-viggo-pod/spec2agent/blob/master/README.md#quick-start",
+        mcp: "https://github.com/my-viggo-pod/spec2agent/blob/master/README.md#mcp-server"
       };
   document.querySelectorAll("a[data-gh-doc]").forEach((a) => {
     const key = a.getAttribute("data-gh-doc");
@@ -318,9 +318,9 @@ export function applyLanguage(lang, { syncUrl = false } = {}) {
 }
 
 const PLATFORM_INSTALL_CMDS = {
-  macos: "git clone https://github.com/my-viggo-pod/api-forge.git && cd api-forge && npm ci && npm run build",
-  linux: "git clone https://github.com/my-viggo-pod/api-forge.git && cd api-forge && npm ci && npm run build",
-  windows: "git clone https://github.com/my-viggo-pod/api-forge.git; cd api-forge; npm ci; npm run build"
+  macos: "git clone https://github.com/my-viggo-pod/spec2agent.git && cd spec2agent && npm ci && npm run build",
+  linux: "git clone https://github.com/my-viggo-pod/spec2agent.git && cd spec2agent && npm ci && npm run build",
+  windows: "git clone https://github.com/my-viggo-pod/spec2agent.git; cd spec2agent; npm ci; npm run build"
 };
 
 function initHeaderDropdowns() {

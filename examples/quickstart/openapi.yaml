@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: Quickstart Items API
   version: 1.0.0
-  description: Minimal 3-endpoint API spec for ApiForge quickstart demos.
+  description: Minimal 3-endpoint API spec for Spec2Agent quickstart demos.
 servers:
   - url: http://127.0.0.1:4000
     description: Local mock server

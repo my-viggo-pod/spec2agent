@@ -37,7 +37,7 @@ jobs:
           npm ci
           npm run build
 
-      - name: Smoke-verify real bin/api-forge output capture script
+      - name: Smoke-verify real bin/spec2agent output capture script
         run: node --no-warnings scripts/capture-website-outputs.mjs
 
       - name: Install & build Vite + Tailwind CLI website

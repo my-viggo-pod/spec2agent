@@ -28,13 +28,13 @@ function catalogDescription(mcpToolName: string): string {
 }
 
 /**
- * ApiForge 自身 MCP Server 完整 13 工具注册表（严格 1:1 映射 CLI 命令，与 CORE_CLI_TOOL_CATALOG 共享单一真值）
+ * Spec2Agent 自身 MCP Server 完整 13 工具注册表（严格 1:1 映射 CLI 命令，与 CORE_CLI_TOOL_CATALOG 共享单一真值）
  */
 export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
   {
-    name: "apiforge_parse",
+    name: "spec2agent_parse",
     cliCommand: "parse",
-    description: catalogDescription("apiforge_parse"),
+    description: catalogDescription("spec2agent_parse"),
     inputSchema: {
       type: "object",
       properties: {
@@ -60,9 +60,9 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
     },
   },
   {
-    name: "apiforge_read_code",
+    name: "spec2agent_read_code",
     cliCommand: "read-code",
-    description: catalogDescription("apiforge_read_code"),
+    description: catalogDescription("spec2agent_read_code"),
     inputSchema: {
       type: "object",
       required: ["entry"],
@@ -91,9 +91,9 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
     },
   },
   {
-    name: "apiforge_export_rag",
+    name: "spec2agent_export_rag",
     cliCommand: "export-rag",
-    description: catalogDescription("apiforge_export_rag"),
+    description: catalogDescription("spec2agent_export_rag"),
     inputSchema: {
       type: "object",
       required: ["input", "output"],
@@ -122,9 +122,9 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
     },
   },
   {
-    name: "apiforge_ingest",
+    name: "spec2agent_ingest",
     cliCommand: "ingest",
-    description: catalogDescription("apiforge_ingest"),
+    description: catalogDescription("spec2agent_ingest"),
     inputSchema: {
       type: "object",
       properties: {
@@ -162,9 +162,9 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
     },
   },
   {
-    name: "apiforge_kb_query",
+    name: "spec2agent_kb_query",
     cliCommand: "kb query",
-    description: catalogDescription("apiforge_kb_query"),
+    description: catalogDescription("spec2agent_kb_query"),
     inputSchema: {
       type: "object",
       required: ["q"],
@@ -199,9 +199,9 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
     },
   },
   {
-    name: "apiforge_kb_sync",
+    name: "spec2agent_kb_sync",
     cliCommand: "kb sync",
-    description: catalogDescription("apiforge_kb_sync"),
+    description: catalogDescription("spec2agent_kb_sync"),
     inputSchema: {
       type: "object",
       required: ["target"],
@@ -224,9 +224,9 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
     },
   },
   {
-    name: "apiforge_kb_recall_test",
+    name: "spec2agent_kb_recall_test",
     cliCommand: "kb recall-test",
-    description: catalogDescription("apiforge_kb_recall_test"),
+    description: catalogDescription("spec2agent_kb_recall_test"),
     inputSchema: {
       type: "object",
       required: ["dataset"],
@@ -259,9 +259,9 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
     },
   },
   {
-    name: "apiforge_gen_mock",
+    name: "spec2agent_gen_mock",
     cliCommand: "gen-mock",
-    description: catalogDescription("apiforge_gen_mock"),
+    description: catalogDescription("spec2agent_gen_mock"),
     inputSchema: {
       type: "object",
       required: ["input"],
@@ -282,9 +282,9 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
     },
   },
   {
-    name: "apiforge_gen_eval",
+    name: "spec2agent_gen_eval",
     cliCommand: "gen-eval",
-    description: catalogDescription("apiforge_gen_eval"),
+    description: catalogDescription("spec2agent_gen_eval"),
     inputSchema: {
       type: "object",
       required: ["input", "output"],
@@ -311,9 +311,9 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
     },
   },
   {
-    name: "apiforge_preview",
+    name: "spec2agent_preview",
     cliCommand: "preview",
-    description: catalogDescription("apiforge_preview"),
+    description: catalogDescription("spec2agent_preview"),
     inputSchema: {
       type: "object",
       required: ["input"],
@@ -342,9 +342,9 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
     },
   },
   {
-    name: "apiforge_package",
+    name: "spec2agent_package",
     cliCommand: "package",
-    description: catalogDescription("apiforge_package"),
+    description: catalogDescription("spec2agent_package"),
     inputSchema: {
       type: "object",
       required: ["input", "output"],
@@ -383,9 +383,9 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
     },
   },
   {
-    name: "apiforge_lint",
+    name: "spec2agent_lint",
     cliCommand: "lint",
-    description: catalogDescription("apiforge_lint"),
+    description: catalogDescription("spec2agent_lint"),
     inputSchema: {
       type: "object",
       required: ["input"],
@@ -406,9 +406,9 @@ export const SELF_MCP_TOOLS: readonly SelfMcpToolSpec[] = [
     },
   },
   {
-    name: "apiforge_doctor",
+    name: "spec2agent_doctor",
     cliCommand: "doctor",
-    description: catalogDescription("apiforge_doctor"),
+    description: catalogDescription("spec2agent_doctor"),
     inputSchema: {
       type: "object",
       properties: {

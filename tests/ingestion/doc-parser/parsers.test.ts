@@ -31,7 +31,7 @@ function createMemoryStreams() {
 
 describe("Core non-PDF parsers and parse CLI", () => {
   it("parses Markdown into structured DocumentIR and ApiSpecIR offline", async () => {
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-md-"));
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-md-"));
     tempDirs.push(tmpDir);
     const mdFile = path.join(tmpDir, "api-guide.md");
     await fs.writeFile(
@@ -75,7 +75,7 @@ describe("Core non-PDF parsers and parse CLI", () => {
   });
 
   it("parses OpenAPI YAML directly offline without LLM", async () => {
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-yaml-"));
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-yaml-"));
     tempDirs.push(tmpDir);
     const yamlFile = path.join(tmpDir, "petstore.yaml");
     await fs.writeFile(
@@ -112,7 +112,7 @@ describe("Core non-PDF parsers and parse CLI", () => {
   });
 
   it("parses Office RTF and CSV locally through isolated anydoc worker", async () => {
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-office-"));
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-office-"));
     tempDirs.push(tmpDir);
     const rtfFile = path.join(tmpDir, "spec.rtf");
     await fs.writeFile(
@@ -144,7 +144,7 @@ describe("Core non-PDF parsers and parse CLI", () => {
   });
 
   it("supports CLI --json, --ndjson, --dry-run and blocks --workdir escapes", async () => {
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-cli-parse-"));
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-cli-parse-"));
     tempDirs.push(tmpDir);
     const mdFile = path.join(tmpDir, "doc.md");
     await fs.writeFile(mdFile, "# Title\n\nBody text\n", "utf8");

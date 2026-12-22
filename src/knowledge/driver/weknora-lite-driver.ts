@@ -66,10 +66,10 @@ export class WeKnoraLiteDriver implements RagEngineDriver {
     this.binaryPath = options.binaryPath;
     this.dataDir = assertWithinWorkdir(
       options.workdir,
-      options.dataDir ?? path.join(options.workdir, ".apiforge-weknora"),
+      options.dataDir ?? path.join(options.workdir, ".spec2agent-weknora"),
     );
     this.token = options.apiToken;
-    this.email = options.email ?? "apiforge@localhost";
+    this.email = options.email ?? "spec2agent@localhost";
     this.password = options.password ?? "";
     this.requestTimeoutMs = options.requestTimeoutMs ?? 30_000;
   }
@@ -120,7 +120,7 @@ export class WeKnoraLiteDriver implements RagEngineDriver {
     let registerErr: unknown;
     try {
       await this.requestJson("POST", "/api/v1/auth/register", {
-        username: "apiforge-lite",
+        username: "spec2agent-lite",
         email: this.email,
         password: effectivePassword,
       });
@@ -292,7 +292,7 @@ export class WeKnoraLiteDriver implements RagEngineDriver {
       token,
     )) as { data?: Array<{ id?: string; name?: string }> };
 
-    const targetName = `apiforge-${domain}`;
+    const targetName = `spec2agent-${domain}`;
     const found = listRes.data?.find((kb) => kb.name === targetName);
     if (found?.id) {
       this.kbByDomain.set(domain, found.id);
@@ -304,7 +304,7 @@ export class WeKnoraLiteDriver implements RagEngineDriver {
       "/api/v1/knowledge-bases",
       {
         name: targetName,
-        description: `ApiForge domain=${domain}`,
+        description: `Spec2Agent domain=${domain}`,
         ...(embeddingModelId ? { embedding_model_id: embeddingModelId } : {}),
       },
       token,
@@ -496,7 +496,7 @@ export class WeKnoraLiteDriver implements RagEngineDriver {
       undefined,
       token,
     )) as { data?: Array<{ id?: string; name?: string }> };
-    const kb = listRes.data?.find((k) => k.name === `apiforge-${req.domain}`);
+    const kb = listRes.data?.find((k) => k.name === `spec2agent-${req.domain}`);
     if (!kb?.id) {
       throw new WireError(
         "KB_UNAVAILABLE",

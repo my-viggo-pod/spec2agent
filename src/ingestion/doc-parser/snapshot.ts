@@ -39,7 +39,7 @@ export async function saveSnapshot(workdir: string, bytes: Uint8Array, ext = ".h
     );
   }
   const hash = createHash("sha256").update(bytes).digest("hex").slice(0, 16);
-  const dir = assertWithinWorkdir(workdir, path.join(workdir, ".api-forge/snapshots"));
+  const dir = assertWithinWorkdir(workdir, path.join(workdir, ".spec2agent/snapshots"));
   await fs.mkdir(dir, { recursive: true });
   const target = assertWithinWorkdir(dir, path.join(dir, `${hash}${ext}`));
   await fs.writeFile(target, bytes);
@@ -58,7 +58,7 @@ export async function fetchRemotePage(
     throw new WireError("INVALID_ARGUMENT", `Only http/https URLs are supported (got '${url}')`);
   }
   const allowLoopback =
-    options.allowLoopback ?? process.env.APIFORGE_ALLOW_LOOPBACK_FETCH === "1";
+    options.allowLoopback ?? process.env.SPEC2AGENT_ALLOW_LOOPBACK_FETCH === "1";
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);

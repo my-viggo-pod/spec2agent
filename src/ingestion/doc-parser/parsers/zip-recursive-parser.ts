@@ -32,13 +32,13 @@ export class ZipRecursiveParserStrategy implements ParserStrategy {
       throw new WireError("INTERNAL_ERROR", "ZIP parser requires nested parse callback");
     }
     const t0 = Date.now();
-    const tmpRoot = path.join(req.workdir, ".api-forge/tmp");
+    const tmpRoot = path.join(req.workdir, ".spec2agent/tmp");
     await fs.mkdir(tmpRoot, { recursive: true });
     // 使用独立随机临时目录，并将 worker 执行完整纳入 try/finally 防止并发竞争与异常泄漏
     const destDir = await fs.mkdtemp(path.join(tmpRoot, `zip-d${depth}-`));
 
     try {
-      const py = resolvePythonBin("APIFORGE_PYTHON_BIN");
+      const py = resolvePythonBin("SPEC2AGENT_PYTHON_BIN");
       const res = await this.runner.run({
         command: py.command,
         args: [...py.args, resolveWorkerScript("zip_worker.py")],
@@ -86,7 +86,7 @@ export class ZipRecursiveParserStrategy implements ParserStrategy {
         inputPath: req.inputPath,
         format: "zip",
         markdown,
-        producer: `api-forge/${this.id}`,
+        producer: `spec2agent/${this.id}`,
         contentHash: await sha256OfFile(req.inputPath),
       });
       return {

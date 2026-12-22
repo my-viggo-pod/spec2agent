@@ -16,7 +16,7 @@ afterEach(async () => {
 
 describe("Code Intelligence AST, .d.ts precedence & CBM parsers", () => {
   it("prefers companion .d.ts declarations over JS source and extracts TSDoc", async () => {
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "apiforge-dts-"));
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "spec2agent-dts-"));
     tempDirs.push(tmpDir);
 
     await fs.writeFile(
