@@ -15,7 +15,6 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes("node_modules/@xterm")) return "vendor-xterm";
-          if (id.includes("node_modules/gsap")) return "vendor-gsap";
         }
       }
     }

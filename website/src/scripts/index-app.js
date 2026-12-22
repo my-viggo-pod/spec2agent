@@ -1,11 +1,7 @@
 import "../styles/compiled.css";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import HERO_OUTPUTS from "../data/hero-outputs.json";
 import { initI18n, getLang, showToast } from "./i18n.js";
 import { createTerminalController, ANSI } from "./terminal.js";
-
-gsap.registerPlugin(ScrollTrigger);
 
 // Expose for E2E verification of real captured outputs hydration
 window.REAL_CAPTURED_OUTPUTS = HERO_OUTPUTS;
@@ -27,7 +23,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Hero multi-OS xterm terminal
   const heroTerm = createTerminalController("heroXtermMount", {
-    fontSize: 12.5,
+    fontSize: 13.5,
     statusId: "heroTermStatus"
   });
 
@@ -97,22 +93,4 @@ document.addEventListener("DOMContentLoaded", () => {
     runHeroScene("cli");
   }
 
-  // Subtle metric count-up on scroll (respects prefers-reduced-motion)
-  const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!reduceMotion) {
-    document.querySelectorAll(".metric-num[data-target]").forEach((el) => {
-      const target = parseInt(el.getAttribute("data-target") || "0", 10);
-      if (target <= 0) return;
-      const obj = { val: 0 };
-      gsap.to(obj, {
-        val: target,
-        duration: 0.9,
-        ease: "power2.out",
-        scrollTrigger: { trigger: "#metrics-band", start: "top 88%", once: true },
-        onUpdate: () => {
-          el.textContent = String(Math.round(obj.val));
-        }
-      });
-    });
-  }
 });
