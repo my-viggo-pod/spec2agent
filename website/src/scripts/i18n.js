@@ -19,13 +19,14 @@ export const I18N = {
     "nav.docs": "Docs",
     "nav.releases": "Releases",
     "nav.download": "Download",
-    "dl.header": "Install & Download",
-    "dl.macTitle": "macOS (Apple Silicon & Intel)",
-    "dl.macSub": "Copy shell install command",
-    "dl.linuxTitle": "Linux (x64 & arm64)",
-    "dl.linuxSub": "Copy bash install command",
-    "dl.winTitle": "Windows (PowerShell 7+)",
-    "dl.winSub": "Copy PowerShell install command",
+    "dl.header": "Install · Node.js >= {nodeMinShort} (universal)",
+    "dl.npmTitle": "npm install -g (v{version} .tgz)",
+    "dl.npmSub": "macOS, Linux & Windows · copy command",
+    "dl.tarballTitle": "Download spec2agent-{version}.tgz",
+    "dl.tarballSub": "npm tarball from GitHub Release",
+    "dl.sourceTitle": "Build from source (git clone)",
+    "dl.sourceSub": "Copy clone & build command",
+    "dl.checksums": "SHA256SUMS.txt ↗",
     "dl.releases": "All Releases on GitHub ↗",
     "dl.playground": "Try in CLI Playground →",
     "hero.title": "The local compiler for API intelligence",
@@ -117,13 +118,14 @@ export const I18N = {
     "nav.docs": "文档",
     "nav.releases": "版本发布",
     "nav.download": "下载",
-    "dl.header": "下载与安装",
-    "dl.macTitle": "macOS（Apple Silicon / Intel）",
-    "dl.macSub": "复制终端安装命令",
-    "dl.linuxTitle": "Linux（x64 / arm64）",
-    "dl.linuxSub": "复制 bash 安装命令",
-    "dl.winTitle": "Windows（PowerShell 7+）",
-    "dl.winSub": "复制 PowerShell 安装命令",
+    "dl.header": "安装 · Node.js >= {nodeMinShort}（全平台通用）",
+    "dl.npmTitle": "npm install -g（v{version} .tgz）",
+    "dl.npmSub": "macOS / Linux / Windows · 复制命令",
+    "dl.tarballTitle": "直接下载 spec2agent-{version}.tgz",
+    "dl.tarballSub": "GitHub Release npm 发行包",
+    "dl.sourceTitle": "源码构建（git clone）",
+    "dl.sourceSub": "复制克隆与构建命令",
+    "dl.checksums": "SHA256SUMS.txt 校验文件 ↗",
     "dl.releases": "查看 GitHub 全部版本 ↗",
     "dl.playground": "在线体验 CLI 终端 →",
     "hero.title": "面向 API 智能的本地编译器",
@@ -317,10 +319,15 @@ export function applyLanguage(lang, { syncUrl = false } = {}) {
   listeners.forEach((fn) => fn(currentLang));
 }
 
+const RELEASE_TAG = SITE_TRUTH.releaseTag || `v${SITE_TRUTH.version || "0.1.0"}`;
+const RELEASE_VERSION = SITE_TRUTH.version || "0.1.0";
+const RELEASE_TARBALL_URL = `https://github.com/my-viggo-pod/spec2agent/releases/download/${RELEASE_TAG}/spec2agent-${RELEASE_VERSION}.tgz`;
 const PLATFORM_INSTALL_CMDS = {
-  macos: "git clone https://github.com/my-viggo-pod/spec2agent.git && cd spec2agent && npm ci && npm run build",
-  linux: "git clone https://github.com/my-viggo-pod/spec2agent.git && cd spec2agent && npm ci && npm run build",
-  windows: "git clone https://github.com/my-viggo-pod/spec2agent.git; cd spec2agent; npm ci; npm run build"
+  npm: `npm install -g ${RELEASE_TARBALL_URL}`,
+  source: "git clone https://github.com/my-viggo-pod/spec2agent.git && cd spec2agent && npm ci && npm run build",
+  macos: `npm install -g ${RELEASE_TARBALL_URL}`,
+  linux: `npm install -g ${RELEASE_TARBALL_URL}`,
+  windows: `npm install -g ${RELEASE_TARBALL_URL}`
 };
 
 function initHeaderDropdowns() {
@@ -374,7 +381,7 @@ function initHeaderDropdowns() {
       try {
         await navigator.clipboard.writeText(cmd);
       } catch {}
-      const names = { macos: "macOS", linux: "Linux", windows: "Windows PowerShell" };
+      const names = { npm: "npm install -g", source: "git clone", macos: "macOS", linux: "Linux", windows: "Windows" };
       const label = names[plat] || plat;
       showToast(currentLang === "zh" ? `已复制 ${label} 安装命令` : `Copied ${label} install command`);
       closeAll();

@@ -504,7 +504,7 @@ const llmsTxt = `# spec2agent
 ## Quick Start
 
 \`\`\`bash
-git clone https://github.com/my-viggo-pod/spec2agent.git && cd spec2agent && npm ci && npm run build
+npm install -g https://github.com/my-viggo-pod/spec2agent/releases/download/v${version}/spec2agent-${version}.tgz
 \`\`\`
 
 ## Core Capabilities (${cliCommandCount} CLI Commands · ${implementedCommandCount} Implemented)

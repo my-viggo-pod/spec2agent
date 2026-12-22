@@ -45,7 +45,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Copy install command button
   const copyBtn = document.getElementById("copyHeroCmdBtn");
-  const INSTALL_CMD = "git clone https://github.com/my-viggo-pod/spec2agent.git && cd spec2agent && npm ci && npm run build";
+  const INSTALL_CMD = `npm install -g https://github.com/my-viggo-pod/spec2agent/releases/download/${SITE_TRUTH.releaseTag || "v" + SITE_TRUTH.version}/spec2agent-${SITE_TRUTH.version}.tgz`;
   if (copyBtn) {
     copyBtn.addEventListener("click", async () => {
       try {

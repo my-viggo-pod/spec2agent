@@ -13,7 +13,7 @@
 ## Quick Start
 
 ```bash
-git clone https://github.com/my-viggo-pod/spec2agent.git && cd spec2agent && npm ci && npm run build
+npm install -g https://github.com/my-viggo-pod/spec2agent/releases/download/v0.1.0/spec2agent-0.1.0.tgz
 ```
 
 ## Core Capabilities (18 CLI Commands · 17 Implemented)

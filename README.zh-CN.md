@@ -35,6 +35,14 @@
 
 环境要求：**Node.js `>= 22.13.0`**（需内置 `node:sqlite` + FTS5）。核心链路无需 Docker、无需联网、无需外部 LLM Key。
 
+通过 GitHub Release 安装全平台通用 Node.js 发行包（macOS / Linux / Windows 通用，无需独立 `.exe` 或原生二进制）：
+
+```bash
+npm install -g https://github.com/my-viggo-pod/spec2agent/releases/download/v0.1.0/spec2agent-0.1.0.tgz
+```
+
+或从源码构建：
+
 ```bash
 git clone https://github.com/my-viggo-pod/spec2agent.git
 cd spec2agent
