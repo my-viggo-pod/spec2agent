@@ -38,18 +38,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       });
     }
-
-    const clientsEl = document.getElementById("tier1ClientsList");
-    if (clientsEl && Array.isArray(SITE_TRUTH.tier1Clients)) {
-      clientsEl.replaceChildren(
-        ...SITE_TRUTH.tier1Clients.map((name) => {
-          const span = document.createElement("span");
-          span.className = "rounded-lg border border-white/[0.09] bg-white/[0.03] px-3 py-1.5";
-          span.textContent = name;
-          return span;
-        })
-      );
-    }
   }
 
   hydrateInputsFromTruth();

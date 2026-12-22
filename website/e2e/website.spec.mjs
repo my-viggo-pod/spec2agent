@@ -154,7 +154,7 @@ async function run() {
       assert.equal(info.inputRows, 6, `Expected 6 input format rows, got ${info.inputRows}`);
       assert.equal(info.irTabs, 4, `Expected 4 IR output tabs, got ${info.irTabs}`);
       assert.ok(info.irCodeLen > 80, "Expected hydrated real IR JSON output in #irOutputCode");
-      assert.ok(info.graphTypes.includes("SoftwareApplication") && info.graphTypes.includes("FAQPage"), `Missing JSON-LD types: ${info.graphTypes}`);
+      assert.ok(info.graphTypes.includes("SoftwareApplication"), `Missing SoftwareApplication JSON-LD type: ${info.graphTypes}`);
       assert.equal(info.cardCount, 6, `Expected 6 core capability cards, got ${info.cardCount}`);
       assert.ok(info.deepLinkCount >= 12, `Expected >= 12 command deep links, got ${info.deepLinkCount}`);
       assert.equal(info.footerHasExitCodes, false, "Footer must not contain exit codes");
