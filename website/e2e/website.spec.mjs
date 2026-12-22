@@ -179,9 +179,12 @@ async function run() {
       assert.ok(enText && /[A-Za-z]/.test(enText), `Expected English H1, got: ${enText}`);
     });
 
-    await check("index.html Hero Linux bash terminal and pipeline tabs switch cleanly", async () => {
-      assert.equal(await page.locator("[data-hero-os]").count(), 0, "Multi-OS switcher should be removed");
-      assert.ok((await page.locator("#heroTermStatus").textContent()).includes("STAGE"));
+    await check("index.html Hero OS tabs and scenario tabs switch cleanly", async () => {
+      for (const os of ["macos", "windows", "linux"]) {
+        await page.click(`[data-hero-os="${os}"]`);
+        await page.waitForTimeout(100);
+        assert.ok((await page.locator(`[data-hero-os="${os}"]`).getAttribute("class")).includes("active"));
+      }
       for (const sc of ["cicd", "harness", "rag", "cli"]) {
         await page.click(`[data-hero-scene="${sc}"]`);
         await page.waitForTimeout(150);
@@ -215,7 +218,7 @@ async function run() {
         return { hasCinema, count: anchors.length, bad };
       });
       assert.equal(audit.hasCinema, false, "3D cinema section should be removed");
-      assert.ok(audit.count >= 30, `Expected >= 30 links on index.html, got ${audit.count}`);
+      assert.ok(audit.count >= 40, `Expected >= 40 links on index.html, got ${audit.count}`);
       assert.deepEqual(audit.bad, [], `Broken/invalid links on index.html: ${audit.bad.join(", ")}`);
     });
 

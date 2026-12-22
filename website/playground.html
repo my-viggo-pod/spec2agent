@@ -3,22 +3,322 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CLI &amp; MCP Workbench — Spec2Agent Interactive Terminal</title>
-  <meta name="description" content="Explore real captured Spec2Agent CLI commands and 13 built-in MCP v2 tools across Linux, macOS, and Windows terminals with text, JSON, and NDJSON outputs." />
+  <title>CLI Playground — spec2agent Interactive Terminal &amp; Live Docs</title>
+  <meta name="description" content="Explore all 18 spec2agent CLI commands interactively across Linux, macOS, and Windows terminals with text, JSON, and NDJSON outputs alongside live GitHub documentation." />
   <meta name="robots" content="index, follow" />
-  <meta name="theme-color" content="#0B0D11" />
+  <meta name="theme-color" content="#000000" />
   <link rel="canonical" href="https://my-viggo-pod.github.io/spec2agent/playground.html" />
   <link rel="alternate" hreflang="en" href="https://my-viggo-pod.github.io/spec2agent/playground.html?lang=en" />
   <link rel="alternate" hreflang="zh-CN" href="https://my-viggo-pod.github.io/spec2agent/playground.html?lang=zh" />
   <link rel="alternate" hreflang="x-default" href="https://my-viggo-pod.github.io/spec2agent/playground.html" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="spec2agent" />
+  <meta property="og:url" content="https://my-viggo-pod.github.io/spec2agent/playground.html" />
+  <meta property="og:title" content="CLI Playground — spec2agent" />
+  <meta property="og:description" content="Run all 18 spec2agent commands interactively with flags, JSON/NDJSON formats, and live GitHub README docs." />
+  <meta property="og:image" content="https://my-viggo-pod.github.io/spec2agent/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="CLI Playground — spec2agent" />
+  <meta name="twitter:description" content="Interactive 3-OS terminal playground for all 18 spec2agent commands." />
+  <meta name="twitter:image" content="https://my-viggo-pod.github.io/spec2agent/og-image.png" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "spec2agent",
+        "item": "https://my-viggo-pod.github.io/spec2agent/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "CLI Playground",
+        "item": "https://my-viggo-pod.github.io/spec2agent/playground.html"
+      }
+    ]
+  }
+  </script>
+
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
 </head>
 <body data-os="linux" data-lang="en">
-  <div id="root"></div>
-  <script type="module" src="/src/playground-entry.tsx"></script>
+  <a href="#view-playground" data-i18n="common.skip" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-[var(--accent-purple)] focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-[var(--ink-on-accent)]">
+    Skip to main content
+  </a>
+
+  <header class="sticky top-0 z-50 h-14 w-full border-b border-white/[0.08] bg-black/85 backdrop-blur-md">
+    <div class="page-wrap relative flex h-14 items-center justify-between gap-4 px-5 text-[15px] text-[var(--text-secondary)] select-none sm:px-8">
+      <div class="flex items-center gap-4">
+        <a href="./index.html" data-internal-page="./index.html" class="flex items-center gap-2 py-2 pr-1 text-[var(--ink-white)] transition-opacity hover:opacity-80 whitespace-nowrap">
+          <span class="inline-flex h-2 w-2 rounded-full bg-[var(--accent-purple)]"></span>
+          <span class="font-mono-code text-[15px] font-semibold tracking-tight text-white">spec2agent</span>
+          <span class="hidden rounded border border-white/[0.09] px-1.5 py-0.5 font-mono-code text-[10px] leading-none text-[var(--text-muted)] sm:inline-block">v0.1.0</span>
+        </a>
+
+        <nav aria-label="Primary navigation" class="hidden items-center gap-4 ml-1 md:flex lg:gap-5 lg:ml-2">
+          <a href="./index.html" data-internal-page="./index.html" data-i18n="nav.overview" class="hdr-nav-item py-1.5 text-[15px] font-medium whitespace-nowrap">Overview</a>
+          <a href="./playground.html" data-internal-page="./playground.html" data-i18n="nav.playground" class="hdr-nav-item active py-1.5 text-[15px] font-medium whitespace-nowrap">Playground</a>
+          <a href="https://github.com/my-viggo-pod/spec2agent/blob/master/README.md" target="_blank" rel="noopener noreferrer" data-gh-doc="readme" data-i18n="nav.docs" class="hdr-nav-item py-1.5 text-[15px] font-medium whitespace-nowrap">Docs</a>
+          <a href="https://github.com/my-viggo-pod/spec2agent/releases" target="_blank" rel="noopener noreferrer" data-i18n="nav.releases" class="hdr-nav-item py-1.5 text-[15px] font-medium whitespace-nowrap">Releases</a>
+          <a href="https://github.com/my-viggo-pod/spec2agent" target="_blank" rel="noopener noreferrer" aria-label="spec2agent GitHub repository"
+             class="hdr-nav-item inline-flex items-center gap-1.5 py-1.5 text-[15px] font-medium whitespace-nowrap">
+            <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden="true" class="h-4 w-4">
+              <path d="M7.49933 0.25C3.49635 0.25 0.25 3.49593 0.25 7.50024C0.25 10.703 2.32715 13.4206 5.2081 14.3797C5.57084 14.446 5.70302 14.2222 5.70302 14.0299C5.70302 13.8576 5.69679 13.4019 5.69323 12.797C3.67661 13.235 3.25112 11.825 3.25112 11.825C2.92132 10.9874 2.44599 10.7644 2.44599 10.7644C1.78773 10.3149 2.49584 10.3238 2.49584 10.3238C3.22353 10.375 3.60629 11.0711 3.60629 11.0711C4.25298 12.1788 5.30335 11.8588 5.71638 11.6732C5.78225 11.205 5.96962 10.8854 6.17658 10.7043C4.56675 10.5209 2.87415 9.89918 2.87415 7.12104C2.87415 6.32925 3.15677 5.68257 3.62053 5.17563C3.54576 4.99226 3.29697 4.25521 3.69174 3.25691C3.69174 3.25691 4.30015 3.06196 5.68522 3.99973C6.26337 3.83906 6.8838 3.75895 7.50022 3.75583C8.1162 3.75895 8.73619 3.83906 9.31523 3.99973C10.6994 3.06196 11.3069 3.25691 11.3069 3.25691C11.7026 4.25521 11.4538 4.99226 11.3795 5.17563C11.8441 5.68257 12.1245 6.32925 12.1245 7.12104C12.1245 9.9063 10.4292 10.5192 8.81452 10.6985C9.07444 10.9224 9.30633 11.3648 9.30633 12.0413C9.30633 13.0102 9.29742 13.7922 9.29742 14.0299C9.29742 14.2239 9.42828 14.4496 9.79591 14.3788C12.6746 13.4179 14.75 10.7025 14.75 7.50024C14.75 3.49593 11.5036 0.25 7.49933 0.25Z" fill="currentColor" fill-rule="evenodd" clip-rule="evenodd"></path>
+            </svg>
+            <span>GitHub</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Onlook-style borderless Globe i18n dropdown -->
+        <div class="relative mr-1">
+          <button type="button" id="langMenuBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="langMenuPanel" aria-label="Change language"
+                  class="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-normal text-[var(--text-secondary)] transition-colors hover:text-white whitespace-nowrap">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M2 12h20"></path>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+            <span id="langCurrentLabel" class="hidden sm:inline">EN</span>
+            <svg class="nav-chevron h-3.5 w-3.5" viewBox="0 0 15 15" fill="none" aria-hidden="true">
+              <path d="M3.13523 6.15803C3.3241 5.95657 3.64052 5.94637 3.84197 6.13523L7.5 9.56464L11.158 6.13523C11.3595 5.94637 11.6759 5.95657 11.8648 6.15803C12.0536 6.35949 12.0434 6.67591 11.842 6.86477L7.84197 10.6148C7.64964 10.7951 7.35036 10.7951 7.15803 10.6148L3.15803 6.86477C2.95657 6.67591 2.94637 6.35949 3.13523 6.15803Z" fill="currentColor" fill-rule="evenodd" clip-rule="evenodd"></path>
+            </svg>
+          </button>
+
+          <div id="langMenuPanel" role="menu" aria-labelledby="langMenuBtn" hidden
+               class="nav-dropdown-panel absolute right-0 top-full mt-2 w-40 rounded-lg border border-white/[0.12] bg-[#0c0c0f]/95 p-1 shadow-2xl backdrop-blur-xl">
+            <button type="button" role="menuitemradio" data-lang-option="en" aria-checked="true" class="nav-dropdown-item">
+              <span>English</span>
+              <span class="lang-check font-mono-code text-xs text-[var(--accent-purple)]">✓</span>
+            </button>
+            <button type="button" role="menuitemradio" data-lang-option="zh" aria-checked="false" class="nav-dropdown-item">
+              <span>简体中文</span>
+              <span class="lang-check font-mono-code text-xs text-[var(--accent-purple)] opacity-0">✓</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Onlook-style split Download button + platform dropdown -->
+        <div class="relative">
+          <div class="inline-flex items-center rounded-md">
+            <a href="https://github.com/my-viggo-pod/spec2agent/releases" target="_blank" rel="noopener noreferrer"
+               class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-l-md bg-[#f4f4f6] px-3.5 text-sm font-semibold text-[#09090b] transition-colors hover:bg-white whitespace-nowrap">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span data-i18n="nav.download">Download</span>
+            </a>
+            <button type="button" id="downloadMenuBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="downloadMenuPanel" aria-label="Download for other platforms"
+                    class="inline-flex h-9 cursor-pointer items-center rounded-r-md border-l border-black/15 bg-[#f4f4f6] px-2.5 text-sm font-semibold text-[#09090b] transition-colors hover:bg-white">
+              <svg class="nav-chevron h-3.5 w-3.5" viewBox="0 0 15 15" fill="none" aria-hidden="true">
+                <path d="M3.13523 6.15803C3.3241 5.95657 3.64052 5.94637 3.84197 6.13523L7.5 9.56464L11.158 6.13523C11.3595 5.94637 11.6759 5.95657 11.8648 6.15803C12.0536 6.35949 12.0434 6.67591 11.842 6.86477L7.84197 10.6148C7.64964 10.7951 7.35036 10.7951 7.15803 10.6148L3.15803 6.86477C2.95657 6.67591 2.94637 6.35949 3.13523 6.15803Z" fill="currentColor" fill-rule="evenodd" clip-rule="evenodd"></path>
+              </svg>
+            </button>
+          </div>
+
+          <div id="downloadMenuPanel" role="menu" aria-labelledby="downloadMenuBtn" hidden
+               class="nav-dropdown-panel absolute right-0 top-full mt-2 w-72 rounded-xl border border-white/[0.12] bg-[#0c0c0f]/95 p-1.5 shadow-2xl backdrop-blur-xl">
+            <div data-i18n="dl.header" class="px-2.5 py-1.5 font-mono-code text-[11px] text-[var(--text-muted)]">Install &amp; Download</div>
+
+            <button type="button" role="menuitem" data-copy-platform="macos" class="nav-dropdown-item">
+              <span class="flex items-center gap-2.5 min-w-0">
+                <svg class="h-4 w-4 shrink-0 text-[var(--text-secondary)]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.79-.96 2.84 1.04.08 2.09-.52 2.72-1.3z"></path>
+                </svg>
+                <span class="min-w-0">
+                  <span data-i18n="dl.macTitle" class="block truncate text-sm font-medium text-white">macOS (Apple Silicon &amp; Intel)</span>
+                  <span data-i18n="dl.macSub" class="block truncate text-xs text-[var(--text-muted)]">Copy shell install command</span>
+                </span>
+              </span>
+              <span class="shrink-0 font-mono-code text-[11px] text-[var(--text-muted)]">⌘</span>
+            </button>
+
+            <button type="button" role="menuitem" data-copy-platform="linux" class="nav-dropdown-item">
+              <span class="flex items-center gap-2.5 min-w-0">
+                <svg class="h-4 w-4 shrink-0 text-[var(--text-secondary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="4 17 10 11 4 5"></polyline>
+                  <line x1="12" y1="19" x2="20" y2="19"></line>
+                </svg>
+                <span class="min-w-0">
+                  <span data-i18n="dl.linuxTitle" class="block truncate text-sm font-medium text-white">Linux (x64 &amp; arm64)</span>
+                  <span data-i18n="dl.linuxSub" class="block truncate text-xs text-[var(--text-muted)]">Copy bash install command</span>
+                </span>
+              </span>
+              <span class="shrink-0 font-mono-code text-[11px] text-[var(--text-muted)]">$</span>
+            </button>
+
+            <button type="button" role="menuitem" data-copy-platform="windows" class="nav-dropdown-item">
+              <span class="flex items-center gap-2.5 min-w-0">
+                <svg class="h-4 w-4 shrink-0 text-[var(--text-secondary)]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M3 5.55 10.35 4.5v7.1H3V5.55zm0 12.9 7.35 1.05v-7.05H3v6zm8.25 1.18L21 21v-8.55h-9.75v7.18zm0-15.26v7.23H21V3l-9.75 1.37z"></path>
+                </svg>
+                <span class="min-w-0">
+                  <span data-i18n="dl.winTitle" class="block truncate text-sm font-medium text-white">Windows (PowerShell 7+)</span>
+                  <span data-i18n="dl.winSub" class="block truncate text-xs text-[var(--text-muted)]">Copy PowerShell install command</span>
+                </span>
+              </span>
+              <span class="shrink-0 font-mono-code text-[11px] text-[var(--text-muted)]">PS</span>
+            </button>
+
+            <div class="my-1.5 border-t border-white/[0.08]"></div>
+
+            <a role="menuitem" href="https://github.com/my-viggo-pod/spec2agent/releases" target="_blank" rel="noopener noreferrer" class="nav-dropdown-item">
+              <span data-i18n="dl.releases" class="text-sm text-[var(--ink-soft)]">All Releases on GitHub ↗</span>
+            </a>
+            <a role="menuitem" href="./playground.html" data-internal-page="./playground.html" class="nav-dropdown-item">
+              <span data-i18n="dl.playground" class="text-sm text-[var(--accent-purple)]">Try in CLI Playground →</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="view-playground">
+    <section class="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
+      <div class="w-full px-4 py-6 sm:px-6 lg:px-7">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div class="max-w-3xl">
+            <h1 data-i18n="pg.title" class="text-2xl font-semibold tracking-[-0.02em] text-white sm:text-4xl">
+              Explore all 18 spec2agent commands.
+            </h1>
+            <p data-i18n="pg.subtitle" class="mt-2.5 text-base leading-relaxed text-[var(--text-secondary)]">
+              Switch between Linux, macOS, and Windows terminals, toggle text / json / ndjson formats and flags, or read live GitHub documentation side by side.
+            </p>
+          </div>
+          <div class="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-1)] p-1">
+            <button type="button" data-pg-os="linux" aria-pressed="true" class="os-pill active rounded-md px-3 py-1 text-xs">Linux</button>
+            <button type="button" data-pg-os="macos" aria-pressed="false" class="os-pill rounded-md px-3 py-1 text-xs">macOS</button>
+            <button type="button" data-pg-os="windows" aria-pressed="false" class="os-pill rounded-md px-3 py-1 text-xs">Windows</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="w-full px-4 py-5 sm:px-6 lg:px-7">
+      <div class="pg-grid-4">
+        <!-- Pane 1: Command List + Search -->
+        <aside class="flex h-[620px] flex-col overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)]">
+          <div class="border-b border-[var(--border-subtle)] p-3">
+            <div data-i18n="pg.listTitle" class="mb-2 font-mono-code text-[11px] uppercase tracking-[0.1em] text-[var(--text-muted)]">Commands</div>
+            <input id="pgCmdSearch" type="search" aria-label="Search spec2agent commands" data-i18n-placeholder="pg.searchPlaceholder" placeholder="Filter commands..."
+                   class="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-void)] px-2.5 py-1.5 font-mono-code text-xs text-white placeholder-[var(--text-muted)]" />
+          </div>
+          <div id="pgCmdList" class="subtle-scroll flex-1 overflow-y-auto"></div>
+        </aside>
+
+        <!-- Pane 2: 3-OS xterm Terminal -->
+        <div class="flex h-[620px] flex-col gap-3">
+          <div class="term-frame flex flex-1 flex-col">
+            <div class="term-chrome-bar chrome-linux items-center justify-between border-b border-white/[0.06] bg-white/[0.03] px-4 py-2 text-[11px] text-[var(--text-secondary)]">
+              <div class="flex items-center gap-2"><span class="h-2 w-2 rounded-sm bg-[var(--chrome-green)]"></span><span class="font-mono-code text-[var(--text-primary)]">bash — ~/workspace/spec2agent</span></div>
+              <span id="pgTermStatus" class="font-mono-code text-[10px]">READY</span>
+            </div>
+            <div class="term-chrome-bar chrome-macos items-center justify-between border-b border-white/[0.07] bg-white/[0.035] px-4 py-2 text-[11px] text-[var(--text-secondary)]">
+              <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full bg-[var(--chrome-mac-red)]"></span><span class="h-2.5 w-2.5 rounded-full bg-[var(--chrome-mac-amber)]"></span><span class="h-2.5 w-2.5 rounded-full bg-[var(--chrome-mac-green)]"></span><span class="ml-2 font-mono-code text-[var(--text-primary)]">iTerm2 · -zsh</span></div>
+              <span class="font-mono-code text-[10px]">macOS</span>
+            </div>
+            <div class="term-chrome-bar chrome-windows items-center justify-between border-b border-white/[0.07] bg-white/[0.035] px-4 py-1.5 text-[11px] text-[var(--text-secondary)]">
+              <div class="flex items-center gap-2"><span class="rounded-t border border-b-0 border-white/[0.12] bg-[var(--surface-2)] px-2.5 py-0.5 font-mono-code text-[var(--ink-white)]">PowerShell 7.5</span></div>
+              <div class="flex items-center gap-3 font-mono-code text-xs text-[var(--text-muted)]"><span>─</span><span>□</span><span>✕</span></div>
+            </div>
+            <div id="pgXtermMount" class="min-h-0 flex-1 overflow-hidden"></div>
+            <div class="linux-stderr-strip items-center justify-between border-t border-white/[0.06] bg-black/50 px-3.5 py-1.5 font-mono-code text-[10px] text-[var(--text-muted)]">
+              <span id="pgStderrLine" data-overflow-tip class="truncate">ready</span>
+              <span id="pgWireBadge" class="shrink-0">exit 0</span>
+            </div>
+          </div>
+
+          <form id="pgManualForm" class="flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-2">
+            <span class="pl-2 font-mono-code text-xs text-[var(--accent-purple)]">$ spec2agent</span>
+            <input id="pgManualInput" type="text" aria-label="Type an spec2agent subcommand to run" data-i18n-placeholder="pg.manualPlaceholder" placeholder="e.g. lint, read-code, kb query"
+                   class="min-w-0 flex-1 bg-transparent font-mono-code text-xs text-white placeholder-[var(--text-muted)] focus:outline-none" />
+            <button type="submit" data-i18n="common.run"
+                    class="rounded-md bg-[var(--accent-purple)] px-3 py-1.5 font-mono-code text-xs font-semibold text-[var(--ink-on-accent)] transition hover:bg-[var(--accent-purple-hover)]">
+              Run
+            </button>
+          </form>
+        </div>
+
+        <!-- Pane 3: Command Flags & Wire Format -->
+        <aside class="flex h-[620px] flex-col overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4">
+          <div class="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
+            <span data-i18n="pg.flagsTitle" class="font-mono-code text-[11px] uppercase tracking-[0.1em] text-[var(--text-muted)]">Command Flags</span>
+            <span id="pgActiveExitBadge" class="rounded border border-[var(--border-subtle)] px-1.5 py-0.5 font-mono-code text-[10px] text-[var(--text-muted)]">exit 0</span>
+          </div>
+
+          <div class="mt-3">
+            <div id="pgActiveCmdTitle" class="font-mono-code text-sm font-semibold text-white">spec2agent parse</div>
+            <p id="pgActiveCmdDesc" class="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]"></p>
+          </div>
+
+          <div class="mt-4">
+            <div data-i18n="pg.outputFormat" class="font-mono-code text-[10px] uppercase tracking-[0.1em] text-[var(--text-muted)]">Output Format</div>
+            <div class="mt-2 grid grid-cols-3 gap-1.5">
+              <button type="button" data-value="text" aria-pressed="true" class="scene-pill active rounded-md py-1.5 font-mono-code text-[11px]">text</button>
+              <button type="button" data-value="json" aria-pressed="false" class="scene-pill rounded-md py-1.5 font-mono-code text-[11px]">--json</button>
+              <button type="button" data-value="ndjson" aria-pressed="false" class="scene-pill rounded-md py-1.5 font-mono-code text-[11px]">--ndjson</button>
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <div data-i18n="pg.globalFlags" class="font-mono-code text-[10px] uppercase tracking-[0.1em] text-[var(--text-muted)]">Global Flags</div>
+            <div class="mt-2 flex flex-col gap-1.5">
+              <button type="button" id="pgDryRunBtn" aria-pressed="false" class="scene-pill rounded-md px-3 py-1.5 text-left font-mono-code text-[11px]">--dry-run</button>
+              <button type="button" id="pgWorkdirBtn" aria-pressed="false" class="scene-pill rounded-md px-3 py-1.5 text-left font-mono-code text-[11px]">--workdir ./workspace</button>
+            </div>
+          </div>
+
+          <div class="mt-4 flex-1 overflow-y-auto">
+            <div data-i18n="pg.defaultArgs" class="font-mono-code text-[10px] uppercase tracking-[0.1em] text-[var(--text-muted)]">Default Arguments</div>
+            <pre id="pgActiveCmdArgs" class="mt-2 whitespace-pre-wrap rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-code)] p-2.5 font-mono-code text-[11px] text-[var(--ink-body)]"></pre>
+          </div>
+        </aside>
+
+        <!-- Pane 4: Live GitHub README Markdown Preview -->
+        <aside class="flex h-[620px] flex-col overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)]">
+          <div class="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-3">
+            <span data-i18n="pg.docsTitle" class="font-mono-code text-[11px] uppercase tracking-[0.1em] text-[var(--text-muted)]">Repo Docs</span>
+            <div class="flex items-center gap-1">
+              <button type="button" data-docs-mode="section" data-i18n="pg.docsMatched" class="rounded bg-white/[0.1] px-2 py-0.5 font-mono-code text-[10px] text-white">Matched</button>
+              <button type="button" data-docs-mode="full" data-i18n="pg.docsFull" class="rounded px-2 py-0.5 font-mono-code text-[10px] text-[var(--text-muted)] hover:text-white">Full README</button>
+              <a id="pgDocsSourceLink" href="https://github.com/my-viggo-pod/spec2agent/blob/master/README.md" target="_blank" rel="noopener noreferrer"
+                 class="ml-1 font-mono-code text-[10px] text-[var(--accent-purple)] hover:underline">GitHub ↗</a>
+            </div>
+          </div>
+          <div id="pgDocsBody" class="md-preview subtle-scroll flex-1 overflow-y-auto p-4"></div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-[var(--border-subtle)] bg-black">
+    <div class="page-wrap px-5 py-16 sm:px-8">
+      <div class="flex flex-col items-start justify-between gap-4 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center">
+        <div>© 2026 spec2agent · Open-Source Local-First Toolchain · Node.js &gt;= 22.13</div>
+        <div class="flex items-center gap-3">
+          <button type="button" data-set-lang="en" class="lang-foot-btn text-white">English</button>
+          <span>·</span>
+          <button type="button" data-set-lang="zh" class="lang-foot-btn hover:text-white">简体中文</button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toastEl" role="status" aria-live="polite"
+       class="pointer-events-none fixed bottom-6 right-6 z-50 translate-y-2 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-3)] px-4 py-2.5 text-xs font-medium text-white opacity-0 shadow-2xl transition duration-200"></div>
+
+  <script type="module" src="/src/scripts/playground-app.js"></script>
 </body>
 </html>
