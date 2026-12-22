@@ -151,13 +151,29 @@ async function run() {
       assert.equal(pageErrors.length, 0, `Page errors on index.html: ${pageErrors.join("; ")}`);
     });
 
-    await check("index.html language toggle switches EN -> 简体中文 -> EN and syncs URL", async () => {
-      await page.click("#langToggleBtn");
+    await check("index.html Onlook-style i18n dropdown & Download dropdown work cleanly", async () => {
+      await page.click("#langMenuBtn");
+      await page.waitForSelector('#langMenuPanel:not([hidden])');
+      await page.click('[data-lang-option="zh"]');
       await page.waitForTimeout(150);
       const zhText = await page.locator("h1").first().textContent();
       assert.ok(zhText && /[\u4e00-\u9fff]/.test(zhText), `Expected Chinese H1, got: ${zhText}`);
       assert.ok(page.url().includes("lang=zh"), `Expected lang=zh in URL, got: ${page.url()}`);
-      await page.click("#langToggleBtn");
+      assert.equal((await page.locator("#langCurrentLabel").textContent()).trim(), "中文");
+
+      // Open Download dropdown, verify platform items, click macOS copy
+      await page.click("#downloadMenuBtn");
+      await page.waitForSelector('#downloadMenuPanel:not([hidden])');
+      assert.equal(await page.locator('#downloadMenuPanel [data-copy-platform]').count(), 3);
+      await page.click('#downloadMenuPanel [data-copy-platform="macos"]');
+      await page.waitForTimeout(120);
+      assert.equal(await page.locator("#downloadMenuPanel").isHidden(), true);
+      assert.ok((await page.locator("#toastEl").textContent()).includes("macOS"));
+
+      // Switch back to English via dropdown
+      await page.click("#langMenuBtn");
+      await page.waitForSelector('#langMenuPanel:not([hidden])');
+      await page.click('[data-lang-option="en"]');
       await page.waitForTimeout(150);
       const enText = await page.locator("h1").first().textContent();
       assert.ok(enText && /[A-Za-z]/.test(enText), `Expected English H1, got: ${enText}`);

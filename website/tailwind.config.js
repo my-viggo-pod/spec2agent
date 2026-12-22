@@ -10,14 +10,14 @@ export default {
       fontFamily: {
         sans: [
           "Inter",
-          "-apple-system",
-          "BlinkMacSystemFont",
-          "Segoe UI",
+          "Noto Sans SC",
           "PingFang SC",
           "Hiragino Sans GB",
           "Microsoft YaHei UI",
           "Microsoft YaHei",
-          "Noto Sans CJK SC",
+          "-apple-system",
+          "BlinkMacSystemFont",
+          "Segoe UI",
           "sans-serif"
         ],
         mono: [

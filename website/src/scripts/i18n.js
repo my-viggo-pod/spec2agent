@@ -5,6 +5,15 @@ export const I18N = {
     "nav.docs": "Docs",
     "nav.releases": "Releases",
     "nav.download": "Download",
+    "dl.header": "Install & Download",
+    "dl.macTitle": "macOS (Apple Silicon & Intel)",
+    "dl.macSub": "Copy shell install command",
+    "dl.linuxTitle": "Linux (x64 & arm64)",
+    "dl.linuxSub": "Copy bash install command",
+    "dl.winTitle": "Windows (PowerShell 7+)",
+    "dl.winSub": "Copy PowerShell install command",
+    "dl.releases": "All Releases on GitHub ↗",
+    "dl.playground": "Try in CLI Playground →",
     "hero.title": "The local compiler for API intelligence.",
     "hero.subtitle": "Turn OpenAPI specs, technical docs, and source code into a searchable local knowledge base, offline interactive docs, mocks, and AI agent tools — zero cloud, zero Docker.",
     "hero.ctaDownload": "Download Release",
@@ -103,6 +112,15 @@ export const I18N = {
     "nav.docs": "文档",
     "nav.releases": "版本发布",
     "nav.download": "下载",
+    "dl.header": "下载与安装",
+    "dl.macTitle": "macOS（Apple Silicon / Intel）",
+    "dl.macSub": "复制终端安装命令",
+    "dl.linuxTitle": "Linux（x64 / arm64）",
+    "dl.linuxSub": "复制 bash 安装命令",
+    "dl.winTitle": "Windows（PowerShell 7+）",
+    "dl.winSub": "复制 PowerShell 安装命令",
+    "dl.releases": "查看 GitHub 全部版本 ↗",
+    "dl.playground": "在线体验 CLI 终端 →",
     "hero.title": "面向 API 智能的本地编译器。",
     "hero.subtitle": "将 OpenAPI 规范、技术文档与源码仓库本地转化为可检索知识库、离线交互文档、Mock 服务与 AI Agent 工具 —— 零云端依赖，零 Docker。",
     "hero.ctaDownload": "下载 Releases",
@@ -251,8 +269,15 @@ export function applyLanguage(lang, { syncUrl = false } = {}) {
     a.setAttribute("href", `./playground.html?cmd=${encodeURIComponent(cmd)}&lang=${currentLang}`);
   });
 
-  const toggleBtn = document.getElementById("langToggleBtn");
-  if (toggleBtn) toggleBtn.textContent = currentLang === "en" ? "EN / 中" : "中 / EN";
+  const langLabel = document.getElementById("langCurrentLabel");
+  if (langLabel) langLabel.textContent = currentLang === "en" ? "EN" : "中文";
+
+  document.querySelectorAll("[data-lang-option]").forEach((opt) => {
+    const on = opt.getAttribute("data-lang-option") === currentLang;
+    opt.setAttribute("aria-checked", String(on));
+    const check = opt.querySelector(".lang-check");
+    if (check) check.classList.toggle("opacity-0", !on);
+  });
 
   document.querySelectorAll(".lang-foot-btn").forEach((b) => {
     const on = b.getAttribute("data-set-lang") === currentLang;
@@ -262,16 +287,76 @@ export function applyLanguage(lang, { syncUrl = false } = {}) {
   listeners.forEach((fn) => fn(currentLang));
 }
 
+const PLATFORM_INSTALL_CMDS = {
+  macos: "git clone https://github.com/my-viggo-pod/api-forge.git && cd api-forge && npm ci && npm run build",
+  linux: "git clone https://github.com/my-viggo-pod/api-forge.git && cd api-forge && npm ci && npm run build",
+  windows: "git clone https://github.com/my-viggo-pod/api-forge.git; cd api-forge; npm ci; npm run build"
+};
+
+function initHeaderDropdowns() {
+  const menus = [
+    { btn: document.getElementById("langMenuBtn"), panel: document.getElementById("langMenuPanel") },
+    { btn: document.getElementById("downloadMenuBtn"), panel: document.getElementById("downloadMenuPanel") }
+  ].filter((m) => m.btn && m.panel);
+
+  if (!menus.length) return;
+
+  const closeAll = (exceptPanel = null) => {
+    menus.forEach(({ btn, panel }) => {
+      if (panel === exceptPanel) return;
+      panel.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+    });
+  };
+
+  menus.forEach(({ btn, panel }) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = panel.hidden;
+      closeAll(willOpen ? panel : null);
+      panel.hidden = !willOpen;
+      btn.setAttribute("aria-expanded", String(willOpen));
+    });
+    panel.addEventListener("click", (e) => e.stopPropagation());
+  });
+
+  document.addEventListener("click", () => closeAll());
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      const openMenu = menus.find(({ panel }) => !panel.hidden);
+      closeAll();
+      if (openMenu) openMenu.btn.focus();
+    }
+  });
+
+  document.querySelectorAll("[data-lang-option]").forEach((opt) => {
+    opt.addEventListener("click", () => {
+      const target = opt.getAttribute("data-lang-option") || "en";
+      applyLanguage(target, { syncUrl: true });
+      closeAll();
+    });
+  });
+
+  document.querySelectorAll("[data-copy-platform]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const plat = btn.getAttribute("data-copy-platform") || "linux";
+      const cmd = PLATFORM_INSTALL_CMDS[plat] || PLATFORM_INSTALL_CMDS.linux;
+      try {
+        await navigator.clipboard.writeText(cmd);
+      } catch {}
+      const names = { macos: "macOS", linux: "Linux", windows: "Windows PowerShell" };
+      const label = names[plat] || plat;
+      showToast(currentLang === "zh" ? `已复制 ${label} 安装命令` : `Copied ${label} install command`);
+      closeAll();
+    });
+  });
+}
+
 export function initI18n() {
   const initial = detectInitialLang();
   applyLanguage(initial, { syncUrl: false });
+  initHeaderDropdowns();
 
-  const toggleBtn = document.getElementById("langToggleBtn");
-  if (toggleBtn) {
-    toggleBtn.addEventListener("click", () => {
-      applyLanguage(currentLang === "en" ? "zh" : "en", { syncUrl: true });
-    });
-  }
   document.querySelectorAll(".lang-foot-btn").forEach((b) => {
     b.addEventListener("click", () => {
       applyLanguage(b.getAttribute("data-set-lang") || "en", { syncUrl: true });
