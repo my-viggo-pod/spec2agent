@@ -70,34 +70,50 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "Does spec2agent require Docker, a vector database, or cloud API keys?",
+            "name": "No OpenAPI spec — can it extract endpoints directly from backend source code?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. spec2agent runs 100% locally on Node.js 22+ using native SQLite and FTS5 for full-text and hybrid retrieval. No Docker containers, external vector databases, or cloud LLM keys are required."
+              "text": "Yes. Run spec2agent read-code on TypeScript, JavaScript, Python, or Go repositories. It parses ASTs and call graphs (with optional codebase-memory-mcp fallback for other languages) to emit OpenAPI 3.0.3 ApiSpecIR, api.md, CallGraphIR, and mindmap.json."
             }
           },
           {
             "@type": "Question",
-            "name": "Which document formats and programming languages are supported?",
+            "name": "Why SQLite + FTS5 instead of an external vector database?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "You can parse OpenAPI 3.x, Swagger, PDF, Office files (Word, Excel, PowerPoint), Markdown, HTML, XML, ZIP archives, and remote URLs (PDF/OCR and MarkItDown formats use optional local Rust/Python workers checked via spec2agent doctor). For source code, read-code analyzes TypeScript, JavaScript, Python, and Go repositories."
+              "text": "Node.js 22+ ships node:sqlite and FTS5 natively, eliminating Docker and cloud embedding keys. Hybrid weighted RRF retrieval attaches mandatory source citations to every hit. You can still configure a local loopback embedding endpoint or switch to the optional WeKnora-lite driver."
             }
           },
           {
             "@type": "Question",
-            "name": "Which AI coding assistants and agent frameworks work with spec2agent?",
+            "name": "How does doc-vs-code drift detection work?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "The package command generates Anthropic SKILL.md, mcp-server.json, and ready-to-import configs for Claude Code, VS Code, Cursor, Codex, Dify, and GitHub. You can also attach spec2agent's built-in 13-tool MCP v2 server via stdio, HTTP, or SSE."
+              "text": "Pass --doc-spec alongside read-code or --code-spec alongside preview. Spec2Agent normalizes both documents and source AST into canonical IR, compares routes, methods, and schema fields, and tags mismatches in the offline preview.html."
             }
           },
           {
             "@type": "Question",
-            "name": "Can I share generated API documentation in an air-gapped or offline environment?",
+            "name": "Whats the difference between spec-only and external-ts modes in package?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. The preview command compiles a single self-contained preview.html using Scalar UI with zero external CDN requests, including interactive call graphs and doc-vs-code drift inspection."
+              "text": "By default (builtin), package outputs spec-only manifests (SKILL.md, mcp-server.json, and Tier-1 client configs) without binding them to Spec2Agent own Self-MCP. When you need a runnable TypeScript MCP server for the target API, use the openapi-mcp-generator adapter (external-ts mode)."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I wire Spec2Agent into CI pipelines as a contract or recall gate?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Every command supports --json, --ndjson, --dry-run, and canonical exit codes 0-9. Combine lint --strict, gen-eval --run-smoke --gate-mode smoke, and kb recall-test (HitRate/MRR/NDCG@10) so regressions fail the build deterministically."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How are local security and SSRF boundaries enforced?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "File I/O is sandboxed under --workdir with symlink escape blocking. Local HTTP/SSE servers bind strictly to 127.0.0.1 and require Bearer auth (exit 8 if missing). Remote URL fetching blocks loopback/metadata IPs by default, and external plugins remain opt-in."
             }
           }
         ]
@@ -329,33 +345,141 @@
       </div>
     </section>
 
-    <!-- SCREEN 2: Bento Large + Small Core Capabilities Grid (7+5 / 5+7 / 7+5) -->
-    <section id="capabilities-section" aria-labelledby="caps-heading" class="border-b border-white/[0.07] bg-[var(--bg-canvas)]">
-      <div class="page-wrap px-6 py-24 sm:px-10 sm:py-32">
-        <div class="mb-14 flex flex-col justify-between gap-6 sm:mb-16 lg:flex-row lg:items-end">
+        <!-- SCREEN 2: Supported Input Types List (Full-Screen Dedicated Directory) -->
+    <section id="inputs-section" aria-labelledby="inputs-heading" class="flex min-h-[calc(100vh-3.5rem)] items-center border-b border-white/[0.07] bg-[var(--bg-canvas)]">
+      <div class="page-wrap px-6 py-14 sm:px-10 sm:py-16">
+        <div class="mb-8 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div class="max-w-3xl">
-            <h2 id="caps-heading" data-i18n="caps.title" class="display-h2 text-[var(--ink-white)]">
-              Everything spec2agent can do, in one local toolchain.
+            <span class="font-mono-code text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-purple)]" data-i18n="inputs.eyebrow">INPUT REGISTRY</span>
+            <h2 id="inputs-heading" data-i18n="inputs.title" class="display-h2 mt-2 text-[var(--ink-white)]">
+              Supported input formats, in one list.
             </h2>
-            <p data-i18n="caps.lead" class="mt-5 text-base leading-relaxed text-[#b5b8c4] sm:text-lg">
-              Six core workflows that take raw API docs and codebases all the way to searchable knowledge, offline previews, mocks, and AI agent tools. Click any command to try it live.
+            <p data-i18n="inputs.lead" class="mt-3 text-base leading-relaxed text-[#b5b8c4]">
+              Every format parsed locally by <code class="font-mono-code text-[var(--accent-tint)]">parse</code> and <code class="font-mono-code text-[var(--accent-tint)]">read-code</code> into canonical IR—no cloud upload required.
             </p>
           </div>
+          <a href="./playground.html?cmd=parse" class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[var(--surface-1)] px-3.5 py-2 font-mono-code text-xs text-[var(--ink-soft)] transition hover:border-[var(--accent-purple)] hover:text-white">
+            <span data-i18n="inputs.cta">Try parse in Playground</span>
+            <span aria-hidden="true">↗</span>
+          </a>
         </div>
 
-        <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 sm:gap-7">
-          <!-- Row 1: Large Featured Card (7 cols) + Small Card (5 cols) -->
-          <article class="bento-card-lg flex flex-col justify-between p-8 sm:p-10 lg:col-span-7">
+        <ul role="list" class="divide-y divide-white/[0.08] overflow-hidden rounded-2xl border border-white/[0.09] bg-[var(--surface-1)]/80">
+          <li class="grid grid-cols-1 gap-3 px-6 py-4 transition hover:bg-white/[0.025] md:grid-cols-12 md:items-center">
+            <div class="md:col-span-3">
+              <div data-i18n="inputs.r1.title" class="text-[15px] font-semibold text-white">API Specifications</div>
+              <div data-i18n="inputs.r1.sub" class="mt-0.5 text-xs text-[var(--text-muted)]">Native schema parser</div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 font-mono-code text-xs md:col-span-6">
+              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">OpenAPI 3.0 / 3.1</span>
+              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">Swagger 2.0</span>
+              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">.yaml / .yml</span>
+              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">.json</span>
+            </div>
+            <div class="font-mono-code text-xs text-[var(--accent-tint)] md:col-span-3 md:text-right">→ ApiSpecIR</div>
+          </li>
+
+          <li class="grid grid-cols-1 gap-3 px-6 py-4 transition hover:bg-white/[0.025] md:grid-cols-12 md:items-center">
+            <div class="md:col-span-3">
+              <div data-i18n="inputs.r2.title" class="text-[15px] font-semibold text-white">PDF &amp; Scanned Docs</div>
+              <div data-i18n="inputs.r2.sub" class="mt-0.5 text-xs text-[var(--text-muted)]">pdf-inspector + local OCR</div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 font-mono-code text-xs md:col-span-6">
+              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">.pdf</span>
+              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">--ocr auto|force|off</span>
+              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">PaddleOCR (local venv)</span>
+            </div>
+            <div class="font-mono-code text-xs text-[var(--accent-tint)] md:col-span-3 md:text-right">→ DocumentIR</div>
+          </li>
+
+          <li class="grid grid-cols-1 gap-3 px-6 py-4 transition hover:bg-white/[0.025] md:grid-cols-12 md:items-center">
+            <div class="md:col-span-3">
+              <div data-i18n="inputs.r3.title" class="text-[15px] font-semibold text-white">Office &amp; E-Books</div>
+              <div data-i18n="inputs.r3.sub" class="mt-0.5 text-xs text-[var(--text-muted)]">Offline @firecrawl/anydoc</div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 font-mono-code text-xs md:col-span-6">
+              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">.docx / .doc / .docm</span>
+              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">.xlsx / .xls / .xlsm</span>
+              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">.pptx / .ppt</span>
+              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">.odt / .ods / .odp</span>
+              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">.rtf / .epub / .msg</span>
+            </div>
+            <div class="font-mono-code text-xs text-[var(--accent-tint)] md:col-span-3 md:text-right">→ DocumentIR</div>
+          </li>
+
+          <li class="grid grid-cols-1 gap-3 px-6 py-4 transition hover:bg-white/[0.025] md:grid-cols-12 md:items-center">
+            <div class="md:col-span-3">
+              <div data-i18n="inputs.r4.title" class="text-[15px] font-semibold text-white">Markup, Data &amp; Notebooks</div>
+              <div data-i18n="inputs.r4.sub" class="mt-0.5 text-xs text-[var(--text-muted)]">Zero-dependency native parsers</div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 font-mono-code text-xs md:col-span-6">
+              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">.md / .markdown</span>
+              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">.html / .htm</span>
+              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">.xml</span>
+              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">.csv</span>
+              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">.ipynb</span>
+              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">structured logs</span>
+            </div>
+            <div class="font-mono-code text-xs text-[var(--accent-tint)] md:col-span-3 md:text-right">→ DocumentIR / Markdown</div>
+          </li>
+
+          <li class="grid grid-cols-1 gap-3 px-6 py-4 transition hover:bg-white/[0.025] md:grid-cols-12 md:items-center">
+            <div class="md:col-span-3">
+              <div data-i18n="inputs.r5.title" class="text-[15px] font-semibold text-white">Archives, URLs &amp; Media</div>
+              <div data-i18n="inputs.r5.sub" class="mt-0.5 text-xs text-[var(--text-muted)]">SSRF-guarded &amp; depth-limited</div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 font-mono-code text-xs md:col-span-6">
+              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">.zip (depth ≤ 3)</span>
+              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">http(s):// URL</span>
+              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">.png/.jpg/.webp/.gif</span>
+              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">.mp3/.wav/.m4a/.flac</span>
+            </div>
+            <div class="font-mono-code text-xs text-[var(--accent-tint)] md:col-span-3 md:text-right">→ DocumentIR / Metadata</div>
+          </li>
+
+          <li class="grid grid-cols-1 gap-3 px-6 py-4 transition hover:bg-white/[0.025] md:grid-cols-12 md:items-center">
+            <div class="md:col-span-3">
+              <div data-i18n="inputs.r6.title" class="text-[15px] font-semibold text-white">Backend Source Code</div>
+              <div data-i18n="inputs.r6.sub" class="mt-0.5 text-xs text-[var(--text-muted)]">AST + Call-Graph Fusion</div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 font-mono-code text-xs md:col-span-6">
+              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">TypeScript (.ts / .d.ts)</span>
+              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">JavaScript (.js)</span>
+              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">Python (.py / .pyi)</span>
+              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">Go (.go)</span>
+              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--text-muted)]">+ graph fallback</span>
+            </div>
+            <div class="font-mono-code text-xs text-[var(--accent-tint)] md:col-span-3 md:text-right">→ ApiSpecIR + CallGraphIR</div>
+          </li>
+        </ul>
+
+        <p data-i18n="inputs.note" class="mt-4 text-xs text-[var(--text-muted)]">
+          Optional isolated workers (Rust pdf-inspector, Go AST, MarkItDown, PaddleOCR) can be built via <code class="font-mono-code">npm run workers:setup</code>. Core TypeScript parsing works out of the box on Node.js &gt;= 22.13.
+        </p>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: Compact 1-Screen Core Capabilities Grid (3x2) -->
+    <section id="capabilities-section" aria-labelledby="caps-heading" class="flex min-h-[calc(100vh-3.5rem)] items-center border-b border-white/[0.07] bg-[var(--bg-void)]">
+      <div class="page-wrap px-6 py-12 sm:px-10 sm:py-14">
+        <div class="mb-8 max-w-3xl">
+          <h2 id="caps-heading" data-i18n="caps.title" class="display-h2 text-[var(--ink-white)]">
+            Everything spec2agent can do, in one local toolchain.
+          </h2>
+          <p data-i18n="caps.lead" class="mt-3 text-base leading-relaxed text-[#b5b8c4]">
+            Six core workflows that take raw API docs and codebases all the way to searchable knowledge, offline previews, mocks, and AI agent tools. Click any command to try it live.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <article class="bento-card-lg flex flex-col justify-between p-5 sm:p-6">
             <div>
-              <h3 data-i18n="caps.c3.title" class="bento-title-lg text-[var(--ink-white)]">Local Knowledge Base &amp; RAG</h3>
-              <div class="mt-4">
-                <span data-i18n="caps.c3.highlight" class="bento-callout">SQLite + FTS5 · Hybrid RRF · Mandatory Citations</span>
-              </div>
-              <p data-i18n="caps.c3.desc" class="bento-body-lg mt-5 text-[#b8bbc7]">
+              <h3 data-i18n="caps.c3.title" class="bento-title-sm text-[var(--ink-white)]">Local Knowledge Base &amp; RAG</h3>
+              <p data-i18n="caps.c3.desc" class="bento-body-sm mt-2.5 text-[#b8bbc7]">
                 Index specs into domain-isolated SQLite + FTS5 knowledge bases with hybrid search, mandatory citations, incremental sync, ChromaDB/JSONL export, and a Dify API.
               </p>
             </div>
-            <div class="mt-8 flex flex-wrap items-center gap-2 border-t border-white/[0.08] pt-6 font-mono-code text-xs sm:text-[13px]">
+            <div class="mt-5 flex flex-wrap items-center gap-1.5 border-t border-white/[0.08] pt-4 font-mono-code text-xs">
               <a href="./playground.html?cmd=ingest" data-cmd-deeplink="ingest" class="cmd-link-pill"><span>ingest</span><span aria-hidden="true">↗</span></a>
               <a href="./playground.html?cmd=kb%20query" data-cmd-deeplink="kb query" class="cmd-link-pill"><span>kb query</span><span aria-hidden="true">↗</span></a>
               <a href="./playground.html?cmd=kb%20sync" data-cmd-deeplink="kb sync" class="cmd-link-pill"><span>kb sync</span><span aria-hidden="true">↗</span></a>
@@ -364,80 +488,71 @@
             </div>
           </article>
 
-          <article class="bento-card-sm flex flex-col justify-between p-7 sm:p-9 lg:col-span-5">
+          <article class="bento-card-sm flex flex-col justify-between p-5 sm:p-6">
             <div>
               <h3 data-i18n="caps.c1.title" class="bento-title-sm text-[var(--ink-white)]">Multi-Format Document Parsing</h3>
-              <p data-i18n="caps.c1.desc" class="bento-body-sm mt-3.5 text-[var(--text-secondary)]">
+              <p data-i18n="caps.c1.desc" class="bento-body-sm mt-2.5 text-[var(--text-secondary)]">
                 Parse OpenAPI, Swagger, PDF, Office (Word, Excel, PPT), Markdown, HTML, ZIP archives, and remote URLs into clean Markdown and structured Document IR.
               </p>
             </div>
-            <div class="mt-7 flex flex-wrap items-center gap-2 border-t border-white/[0.07] pt-5 font-mono-code text-xs">
+            <div class="mt-5 flex flex-wrap items-center gap-1.5 border-t border-white/[0.07] pt-4 font-mono-code text-xs">
               <a href="./playground.html?cmd=parse" data-cmd-deeplink="parse" class="cmd-link-pill"><span>parse</span><span aria-hidden="true">↗</span></a>
-              <span class="rounded-md border border-white/[0.07] bg-black/40 px-2.5 py-1 text-[var(--text-muted)]">PDF · Office · URL · YAML</span>
+              <a href="#inputs-section" class="rounded-md border border-white/[0.07] bg-black/40 px-2 py-0.5 text-[var(--text-muted)] hover:text-white">Full format list ↑</a>
             </div>
           </article>
 
-          <!-- Row 2: Small Card (5 cols) + Large Featured Card (7 cols) -->
-          <article class="bento-card-sm flex flex-col justify-between p-7 sm:p-9 lg:col-span-5">
+          <article class="bento-card-sm flex flex-col justify-between p-5 sm:p-6">
             <div>
               <h3 data-i18n="caps.c2.title" class="bento-title-sm text-[var(--ink-white)]">Codebase API Extraction</h3>
-              <p data-i18n="caps.c2.desc" class="bento-body-sm mt-3.5 text-[var(--text-secondary)]">
+              <p data-i18n="caps.c2.desc" class="bento-body-sm mt-2.5 text-[var(--text-secondary)]">
                 Scan TypeScript, JavaScript, Python, and Go repositories with AST and call-graph fusion to extract routes, schemas, and mindmaps—even when docs are missing.
               </p>
             </div>
-            <div class="mt-7 flex flex-wrap items-center gap-2 border-t border-white/[0.07] pt-5 font-mono-code text-xs">
+            <div class="mt-5 flex flex-wrap items-center gap-1.5 border-t border-white/[0.07] pt-4 font-mono-code text-xs">
               <a href="./playground.html?cmd=read-code" data-cmd-deeplink="read-code" class="cmd-link-pill"><span>read-code</span><span aria-hidden="true">↗</span></a>
-              <span class="rounded-md border border-white/[0.07] bg-black/40 px-2.5 py-1 text-[var(--text-muted)]">TS · JS · Python · Go</span>
+              <span class="rounded-md border border-white/[0.07] bg-black/40 px-2 py-0.5 text-[var(--text-muted)]">TS · JS · Python · Go</span>
             </div>
           </article>
 
-          <article class="bento-card-lg flex flex-col justify-between p-8 sm:p-10 lg:col-span-7">
+          <article class="bento-card-lg flex flex-col justify-between p-5 sm:p-6">
             <div>
-              <h3 data-i18n="caps.c4.title" class="bento-title-lg text-[var(--ink-white)]">Agent Skills &amp; MCP Server</h3>
-              <div class="mt-4">
-                <span data-i18n="caps.c4.highlight" class="bento-callout">13 Built-in MCP v2 Tools · SKILL.md · 6 Tier-1 Clients</span>
-              </div>
-              <p data-i18n="caps.c4.desc" class="bento-body-lg mt-5 text-[#b8bbc7]">
-                Compile OpenAPI specs into SKILL.md, mcp-server.json, and client configs for Claude Code, VS Code, Cursor, Codex, Dify, and GitHub—or run Spec2Agent's built-in 13-tool MCP server.
+              <h3 data-i18n="caps.c4.title" class="bento-title-sm text-[var(--ink-white)]">Agent Skills &amp; MCP Server</h3>
+              <p data-i18n="caps.c4.desc" class="bento-body-sm mt-2.5 text-[#b8bbc7]">
+                Compile OpenAPI specs into SKILL.md, mcp-server.json, and client configs for Claude Code, VS Code, Cursor, Codex, Dify, and GitHub—or run Spec2Agent&apos;s built-in 13-tool MCP server.
               </p>
             </div>
-            <div class="mt-8 flex flex-wrap items-center gap-2 border-t border-white/[0.08] pt-6 font-mono-code text-xs sm:text-[13px]">
+            <div class="mt-5 flex flex-wrap items-center gap-1.5 border-t border-white/[0.08] pt-4 font-mono-code text-xs">
               <a href="./playground.html?cmd=package" data-cmd-deeplink="package" class="cmd-link-pill"><span>package</span><span aria-hidden="true">↗</span></a>
               <a href="./playground.html?cmd=mcp" data-cmd-deeplink="mcp" class="cmd-link-pill"><span>mcp</span><span aria-hidden="true">↗</span></a>
-              <span class="rounded-md border border-white/[0.08] bg-black/40 px-2.5 py-1 text-[var(--text-muted)]">SKILL.md · stdio / SSE</span>
+              <a href="./playground.html?cmd=doctor" data-cmd-deeplink="doctor" class="cmd-link-pill"><span>doctor</span><span aria-hidden="true">↗</span></a>
             </div>
           </article>
 
-          <!-- Row 3: Large Featured Card (7 cols) + Small Card (5 cols) -->
-          <article class="bento-card-lg flex flex-col justify-between p-8 sm:p-10 lg:col-span-7">
+          <article class="bento-card-lg flex flex-col justify-between p-5 sm:p-6">
             <div>
-              <h3 data-i18n="caps.c5.title" class="bento-title-lg text-[var(--ink-white)]">Zero-CDN Offline Interactive Docs</h3>
-              <div class="mt-4">
-                <span data-i18n="caps.c5.highlight" class="bento-callout">Single preview.html · Scalar UI · Interactive Call Graph</span>
-              </div>
-              <p data-i18n="caps.c5.desc" class="bento-body-lg mt-5 text-[#b8bbc7]">
-                Build a single self-contained preview.html with Scalar UI, interactive SVG call graphs, and doc-vs-code drift views—ready to open locally or share offline.
+              <h3 data-i18n="caps.c5.title" class="bento-title-sm text-[var(--ink-white)]">Zero-CDN Offline Interactive Docs</h3>
+              <p data-i18n="caps.c5.desc" class="bento-body-sm mt-2.5 text-[#b8bbc7]">
+                Build a single self-contained preview.html with Scalar UI, interactive SVG call trees, and doc-vs-code drift views—ready to open locally or share offline.
               </p>
             </div>
-            <div class="mt-8 flex flex-wrap items-center gap-2 border-t border-white/[0.08] pt-6 font-mono-code text-xs sm:text-[13px]">
+            <div class="mt-5 flex flex-wrap items-center gap-1.5 border-t border-white/[0.08] pt-4 font-mono-code text-xs">
               <a href="./playground.html?cmd=preview" data-cmd-deeplink="preview" class="cmd-link-pill"><span>preview</span><span aria-hidden="true">↗</span></a>
-              <span class="rounded-md border border-white/[0.08] bg-black/40 px-2.5 py-1 text-[var(--text-muted)]">Scalar · CallGraph · Zero-CDN</span>
+              <span class="rounded-md border border-white/[0.08] bg-black/40 px-2 py-0.5 text-[var(--text-muted)]">Scalar · SVG Tree · Zero-CDN</span>
             </div>
           </article>
 
-          <article class="bento-card-sm flex flex-col justify-between p-7 sm:p-9 lg:col-span-5">
+          <article class="bento-card-sm flex flex-col justify-between p-5 sm:p-6">
             <div>
               <h3 data-i18n="caps.c6.title" class="bento-title-sm text-[var(--ink-white)]">API Lint, Mocks &amp; Evaluation</h3>
-              <p data-i18n="caps.c6.desc" class="bento-body-sm mt-3.5 text-[var(--text-secondary)]">
+              <p data-i18n="caps.c6.desc" class="bento-body-sm mt-2.5 text-[var(--text-secondary)]">
                 Validate OpenAPI specs offline, generate realistic 200/4xx/5xx mock servers, scaffold pytest contract suites, and benchmark knowledge base recall quality.
               </p>
             </div>
-            <div class="mt-7 flex flex-wrap items-center gap-2 border-t border-white/[0.07] pt-5 font-mono-code text-xs">
+            <div class="mt-5 flex flex-wrap items-center gap-1.5 border-t border-white/[0.07] pt-4 font-mono-code text-xs">
               <a href="./playground.html?cmd=lint" data-cmd-deeplink="lint" class="cmd-link-pill"><span>lint</span><span aria-hidden="true">↗</span></a>
               <a href="./playground.html?cmd=gen-mock" data-cmd-deeplink="gen-mock" class="cmd-link-pill"><span>gen-mock</span><span aria-hidden="true">↗</span></a>
               <a href="./playground.html?cmd=gen-eval" data-cmd-deeplink="gen-eval" class="cmd-link-pill"><span>gen-eval</span><span aria-hidden="true">↗</span></a>
               <a href="./playground.html?cmd=kb%20recall-test" data-cmd-deeplink="kb recall-test" class="cmd-link-pill"><span>kb recall-test</span><span aria-hidden="true">↗</span></a>
-              <a href="./playground.html?cmd=doctor" data-cmd-deeplink="doctor" class="cmd-link-pill"><span>doctor</span><span aria-hidden="true">↗</span></a>
             </div>
           </article>
         </div>
@@ -509,51 +624,74 @@
     </section>
 
     <!-- SCREEN 4: Bold Centered FAQ Accordion (Matches FAQPage JSON-LD 1-to-1) -->
-    <section id="faq-section" aria-labelledby="faq-heading" class="border-b border-white/[0.07] bg-[var(--bg-canvas)]">
-      <div class="page-wrap px-6 py-24 sm:px-10 sm:py-32">
+        <section id="faq-section" aria-labelledby="faq-heading" class="border-b border-white/[0.07] bg-[var(--bg-canvas)]">
+      <div class="page-wrap px-6 py-20 sm:px-10 sm:py-24">
         <div class="mx-auto max-w-4xl">
-          <div class="mb-12 text-center sm:mb-14">
-            <h2 id="faq-heading" data-i18n="faq.title" class="display-h2 text-[var(--ink-white)]">Frequently asked questions.</h2>
-            <p data-i18n="faq.lead" class="mt-4 text-base leading-relaxed text-[#b5b8c4] sm:text-lg">
-              Key details on local execution, supported formats, and AI agent integration.
+          <div class="mb-10 text-center sm:mb-12">
+            <h2 id="faq-heading" data-i18n="faq.title" class="display-h2 text-[var(--ink-white)]">Developer FAQ.</h2>
+            <p data-i18n="faq.lead" class="mt-3 text-base leading-relaxed text-[#b5b8c4]">
+              Technical answers on AST extraction, local RAG architecture, MCP packaging, CI gates, and security boundaries.
             </p>
           </div>
 
           <div class="divide-y divide-white/[0.09] border-y border-white/[0.09]">
-            <details class="faq-item py-7" open>
-              <summary class="flex items-center justify-between gap-6 text-lg font-semibold text-[var(--ink-white)] sm:text-xl">
-                <span data-i18n="faq.q1">Does spec2agent require Docker, a vector database, or cloud API keys?</span>
+            <details class="faq-item py-5" open>
+              <summary class="flex items-center justify-between gap-6 text-base font-semibold text-[var(--ink-white)] sm:text-lg">
+                <span data-i18n="faq.q1">No OpenAPI spec — can it extract endpoints directly from backend source code?</span>
                 <span class="faq-plus shrink-0 font-mono-code text-xl text-[var(--text-muted)]" aria-hidden="true">+</span>
               </summary>
-              <p data-i18n="faq.a1" class="mt-4 pr-8 text-base leading-7 text-[#b5b8c4]">
-                No. spec2agent runs 100% locally on Node.js 22+ using native SQLite and FTS5 for full-text and hybrid retrieval. No Docker containers, external vector databases, or cloud LLM keys are required.
+              <p data-i18n="faq.a1" class="mt-3 pr-8 text-sm leading-7 text-[#b5b8c4] sm:text-[15px]">
+                Yes. Run <code class="font-mono-code text-[var(--accent-tint)]">spec2agent read-code</code> on TypeScript, JavaScript, Python, or Go repos. It parses ASTs and call graphs (with optional <code class="font-mono-code text-[var(--accent-tint)]">codebase-memory-mcp</code> fallback for other languages) to emit OpenAPI 3.0.3 <code class="font-mono-code text-[var(--accent-tint)]">ApiSpecIR</code>, <code class="font-mono-code text-[var(--accent-tint)]">api.md</code>, <code class="font-mono-code text-[var(--accent-tint)]">CallGraphIR</code>, and <code class="font-mono-code text-[var(--accent-tint)]">mindmap.json</code>.
               </p>
             </details>
-            <details class="faq-item py-7">
-              <summary class="flex items-center justify-between gap-6 text-lg font-semibold text-[var(--ink-white)] sm:text-xl">
-                <span data-i18n="faq.q2">Which document formats and programming languages are supported?</span>
+
+            <details class="faq-item py-5">
+              <summary class="flex items-center justify-between gap-6 text-base font-semibold text-[var(--ink-white)] sm:text-lg">
+                <span data-i18n="faq.q2">Why SQLite + FTS5 instead of an external vector database?</span>
                 <span class="faq-plus shrink-0 font-mono-code text-xl text-[var(--text-muted)]" aria-hidden="true">+</span>
               </summary>
-              <p data-i18n="faq.a2" class="mt-4 pr-8 text-base leading-7 text-[#b5b8c4]">
-                You can parse OpenAPI 3.x, Swagger, PDF, Office files (Word, Excel, PowerPoint), Markdown, HTML, XML, ZIP archives, and remote URLs. For source code, read-code analyzes TypeScript, JavaScript, Python, and Go repositories.
+              <p data-i18n="faq.a2" class="mt-3 pr-8 text-sm leading-7 text-[#b5b8c4] sm:text-[15px]">
+                Node.js 22+ ships <code class="font-mono-code text-[var(--accent-tint)]">node:sqlite</code> and FTS5 natively, eliminating Docker and cloud embedding keys. Hybrid weighted RRF retrieval attaches mandatory source citations to every hit. You can still point <code class="font-mono-code text-[var(--accent-tint)]">SPEC2AGENT_EMBEDDING_URL</code> at a local loopback server or opt into <code class="font-mono-code text-[var(--accent-tint)]">WeKnora-lite</code>.
               </p>
             </details>
-            <details class="faq-item py-7">
-              <summary class="flex items-center justify-between gap-6 text-lg font-semibold text-[var(--ink-white)] sm:text-xl">
-                <span data-i18n="faq.q3">Which AI coding assistants and agent frameworks work with spec2agent?</span>
+
+            <details class="faq-item py-5">
+              <summary class="flex items-center justify-between gap-6 text-base font-semibold text-[var(--ink-white)] sm:text-lg">
+                <span data-i18n="faq.q3">How does doc-vs-code drift detection work?</span>
                 <span class="faq-plus shrink-0 font-mono-code text-xl text-[var(--text-muted)]" aria-hidden="true">+</span>
               </summary>
-              <p data-i18n="faq.a3" class="mt-4 pr-8 text-base leading-7 text-[#b5b8c4]">
-                The package command generates Anthropic SKILL.md, mcp-server.json, and ready-to-import configs for Claude Code, VS Code, Cursor, Codex, Dify, and GitHub. You can also attach spec2agent's built-in 13-tool MCP v2 server via stdio, HTTP, or SSE.
+              <p data-i18n="faq.a3" class="mt-3 pr-8 text-sm leading-7 text-[#b5b8c4] sm:text-[15px]">
+                Pass <code class="font-mono-code text-[var(--accent-tint)]">--doc-spec</code> to <code class="font-mono-code text-[var(--accent-tint)]">read-code</code> or <code class="font-mono-code text-[var(--accent-tint)]">--code-spec</code> to <code class="font-mono-code text-[var(--accent-tint)]">preview</code>. Both sources normalize into canonical IR so route, method, and schema mismatches are surfaced as structured drift badges inside the offline <code class="font-mono-code text-[var(--accent-tint)]">preview.html</code>.
               </p>
             </details>
-            <details class="faq-item py-7">
-              <summary class="flex items-center justify-between gap-6 text-lg font-semibold text-[var(--ink-white)] sm:text-xl">
-                <span data-i18n="faq.q4">Can I share generated API documentation in an air-gapped or offline environment?</span>
+
+            <details class="faq-item py-5">
+              <summary class="flex items-center justify-between gap-6 text-base font-semibold text-[var(--ink-white)] sm:text-lg">
+                <span data-i18n="faq.q4">What&apos;s the difference between spec-only and external-ts modes in package?</span>
                 <span class="faq-plus shrink-0 font-mono-code text-xl text-[var(--text-muted)]" aria-hidden="true">+</span>
               </summary>
-              <p data-i18n="faq.a4" class="mt-4 pr-8 text-base leading-7 text-[#b5b8c4]">
-                Yes. The preview command compiles a single self-contained preview.html using Scalar UI with zero external CDN requests, including interactive call graphs and doc-vs-code drift inspection.
+              <p data-i18n="faq.a4" class="mt-3 pr-8 text-sm leading-7 text-[#b5b8c4] sm:text-[15px]">
+                The default <code class="font-mono-code text-[var(--accent-tint)]">builtin</code> mode emits <code class="font-mono-code text-[var(--accent-tint)]">spec-only</code> manifests (<code class="font-mono-code text-[var(--accent-tint)]">SKILL.md</code>, <code class="font-mono-code text-[var(--accent-tint)]">mcp-server.json</code>, Codex TOML, and Tier-1 client configs) without wrongly pointing them at Spec2Agent&apos;s Self-MCP. Switch to the <code class="font-mono-code text-[var(--accent-tint)]">openapi-mcp-generator</code> adapter (<code class="font-mono-code text-[var(--accent-tint)]">external-ts</code>) when you want a runnable TS MCP server for your target API.
+              </p>
+            </details>
+
+            <details class="faq-item py-5">
+              <summary class="flex items-center justify-between gap-6 text-base font-semibold text-[var(--ink-white)] sm:text-lg">
+                <span data-i18n="faq.q5">How do I wire Spec2Agent into CI pipelines as a contract or recall gate?</span>
+                <span class="faq-plus shrink-0 font-mono-code text-xl text-[var(--text-muted)]" aria-hidden="true">+</span>
+              </summary>
+              <p data-i18n="faq.a5" class="mt-3 pr-8 text-sm leading-7 text-[#b5b8c4] sm:text-[15px]">
+                All commands emit <code class="font-mono-code text-[var(--accent-tint)]">--json</code> / <code class="font-mono-code text-[var(--accent-tint)]">--ndjson</code> envelopes with deterministic exit codes <code class="font-mono-code text-[var(--accent-tint)]">0–9</code> and <code class="font-mono-code text-[var(--accent-tint)]">--dry-run</code>. Chain <code class="font-mono-code text-[var(--accent-tint)]">lint --strict</code>, <code class="font-mono-code text-[var(--accent-tint)]">gen-eval --run-smoke --gate-mode smoke</code>, and <code class="font-mono-code text-[var(--accent-tint)]">kb recall-test</code> (HitRate / MRR / NDCG@10) so regressions fail CI deterministically.
+              </p>
+            </details>
+
+            <details class="faq-item py-5">
+              <summary class="flex items-center justify-between gap-6 text-base font-semibold text-[var(--ink-white)] sm:text-lg">
+                <span data-i18n="faq.q6">How are local security and SSRF boundaries enforced?</span>
+                <span class="faq-plus shrink-0 font-mono-code text-xl text-[var(--text-muted)]" aria-hidden="true">+</span>
+              </summary>
+              <p data-i18n="faq.a6" class="mt-3 pr-8 text-sm leading-7 text-[#b5b8c4] sm:text-[15px]">
+                File I/O is sandboxed inside <code class="font-mono-code text-[var(--accent-tint)]">--workdir</code> with symlink-escape blocking. Local HTTP/SSE servers bind strictly to <code class="font-mono-code text-[var(--accent-tint)]">127.0.0.1</code> and require Bearer auth (exit code <code class="font-mono-code text-[var(--accent-tint)]">8</code> if missing). Remote URL fetching blocks loopback/metadata IPs by default, and external plugins remain opt-in.
               </p>
             </details>
           </div>
