@@ -50,7 +50,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@300;400;500;600&display=swap" rel="stylesheet" />
 </head>
 <body data-os="linux" data-lang="en">
-  <a href="#view-playground" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-[var(--accent-purple)] focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-[var(--ink-on-accent)]">
+  <a href="#view-playground" data-i18n="common.skip" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-[var(--accent-purple)] focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-[var(--ink-on-accent)]">
     Skip to main content
   </a>
 
@@ -212,7 +212,7 @@
         <aside class="flex h-[620px] flex-col overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)]">
           <div class="border-b border-[var(--border-subtle)] p-3">
             <div data-i18n="pg.listTitle" class="mb-2 font-mono-code text-[11px] uppercase tracking-[0.1em] text-[var(--text-muted)]">Commands</div>
-            <input id="pgCmdSearch" type="search" aria-label="Search api-forge commands" placeholder="Filter commands..."
+            <input id="pgCmdSearch" type="search" aria-label="Search api-forge commands" data-i18n-placeholder="pg.searchPlaceholder" placeholder="Filter commands..."
                    class="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-void)] px-2.5 py-1.5 font-mono-code text-xs text-white placeholder-[var(--text-muted)]" />
           </div>
           <div id="pgCmdList" class="subtle-scroll flex-1 overflow-y-auto"></div>
@@ -235,14 +235,14 @@
             </div>
             <div id="pgXtermMount" class="min-h-0 flex-1 overflow-hidden"></div>
             <div class="linux-stderr-strip items-center justify-between border-t border-white/[0.06] bg-black/50 px-3.5 py-1.5 font-mono-code text-[10px] text-[var(--text-muted)]">
-              <span id="pgStderrLine" class="truncate">ready</span>
+              <span id="pgStderrLine" data-overflow-tip class="truncate">ready</span>
               <span id="pgWireBadge" class="shrink-0">exit 0</span>
             </div>
           </div>
 
           <form id="pgManualForm" class="flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] p-2">
             <span class="pl-2 font-mono-code text-xs text-[var(--accent-purple)]">$ api-forge</span>
-            <input id="pgManualInput" type="text" aria-label="Type an api-forge subcommand to run" placeholder="e.g. lint, read-code, publish"
+            <input id="pgManualInput" type="text" aria-label="Type an api-forge subcommand to run" data-i18n-placeholder="pg.manualPlaceholder" placeholder="e.g. lint, read-code, kb query"
                    class="min-w-0 flex-1 bg-transparent font-mono-code text-xs text-white placeholder-[var(--text-muted)] focus:outline-none" />
             <button type="submit" data-i18n="common.run"
                     class="rounded-md bg-[var(--accent-purple)] px-3 py-1.5 font-mono-code text-xs font-semibold text-[var(--ink-on-accent)] transition hover:bg-[var(--accent-purple-hover)]">
@@ -264,7 +264,7 @@
           </div>
 
           <div class="mt-4">
-            <div class="font-mono-code text-[10px] uppercase tracking-[0.1em] text-[var(--text-muted)]">Output Format</div>
+            <div data-i18n="pg.outputFormat" class="font-mono-code text-[10px] uppercase tracking-[0.1em] text-[var(--text-muted)]">Output Format</div>
             <div class="mt-2 grid grid-cols-3 gap-1.5">
               <button type="button" data-value="text" aria-pressed="true" class="scene-pill active rounded-md py-1.5 font-mono-code text-[11px]">text</button>
               <button type="button" data-value="json" aria-pressed="false" class="scene-pill rounded-md py-1.5 font-mono-code text-[11px]">--json</button>
@@ -273,7 +273,7 @@
           </div>
 
           <div class="mt-4">
-            <div class="font-mono-code text-[10px] uppercase tracking-[0.1em] text-[var(--text-muted)]">Global Flags</div>
+            <div data-i18n="pg.globalFlags" class="font-mono-code text-[10px] uppercase tracking-[0.1em] text-[var(--text-muted)]">Global Flags</div>
             <div class="mt-2 flex flex-col gap-1.5">
               <button type="button" id="pgDryRunBtn" aria-pressed="false" class="scene-pill rounded-md px-3 py-1.5 text-left font-mono-code text-[11px]">--dry-run</button>
               <button type="button" id="pgWorkdirBtn" aria-pressed="false" class="scene-pill rounded-md px-3 py-1.5 text-left font-mono-code text-[11px]">--workdir ./workspace</button>
@@ -281,7 +281,7 @@
           </div>
 
           <div class="mt-4 flex-1 overflow-y-auto">
-            <div class="font-mono-code text-[10px] uppercase tracking-[0.1em] text-[var(--text-muted)]">Default Arguments</div>
+            <div data-i18n="pg.defaultArgs" class="font-mono-code text-[10px] uppercase tracking-[0.1em] text-[var(--text-muted)]">Default Arguments</div>
             <pre id="pgActiveCmdArgs" class="mt-2 whitespace-pre-wrap rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-code)] p-2.5 font-mono-code text-[11px] text-[var(--ink-body)]"></pre>
           </div>
         </aside>

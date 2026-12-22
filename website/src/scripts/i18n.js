@@ -1,5 +1,19 @@
 export const I18N = {
   en: {
+    "common.skip": "Skip to main content",
+    "meta.titleIndex": "api-forge — Local Compiler for API Intelligence, SQLite RAG & MCP Tools",
+    "meta.titlePlayground": "CLI Playground — api-forge Interactive Terminal & Live Docs",
+    "metrics.u2": "FORMATS",
+    "metrics.u4": "CLOUD",
+    "pg.searchPlaceholder": "Filter commands...",
+    "pg.manualPlaceholder": "e.g. lint, read-code, kb query",
+    "pg.outputFormat": "Output Format",
+    "pg.globalFlags": "Global Flags",
+    "pg.defaultArgs": "Default Arguments",
+    "pg.noRequiredFlags": "(no required flags)",
+    "pg.openReadmeGh": "Open full README on GitHub ↗",
+    "footer.releasesPill": "Releases",
+    "footer.copyright": "© 2026 api-forge · Open-Source Local-First Toolchain · Node.js >= 22.13",
     "nav.overview": "Overview",
     "nav.playground": "Playground",
     "nav.docs": "Docs",
@@ -104,6 +118,20 @@ export const I18N = {
     "footer.changelog": "Releases ↗"
   },
   zh: {
+    "common.skip": "跳转到主内容",
+    "meta.titleIndex": "api-forge — 面向 API 智能的本地编译器、SQLite RAG 与 MCP 工具链",
+    "meta.titlePlayground": "CLI 终端 — api-forge 交互式终端与实时仓库文档",
+    "metrics.u2": "种格式",
+    "metrics.u4": "零云端",
+    "pg.searchPlaceholder": "搜索命令或关键词...",
+    "pg.manualPlaceholder": "例如：lint、read-code、kb query",
+    "pg.outputFormat": "输出格式",
+    "pg.globalFlags": "全局参数",
+    "pg.defaultArgs": "默认参数",
+    "pg.noRequiredFlags": "（无需必填参数）",
+    "pg.openReadmeGh": "在 GitHub 查看完整中文文档 ↗",
+    "footer.releasesPill": "版本发布",
+    "footer.copyright": "© 2026 api-forge · 开源本地优先工具链 · Node.js >= 22.13",
     "nav.overview": "首页",
     "nav.playground": "CLI 终端",
     "nav.docs": "文档",
@@ -253,6 +281,18 @@ export function applyLanguage(lang, { syncUrl = false } = {}) {
     const key = el.getAttribute("data-i18n");
     if (dict[key]) el.innerHTML = dict[key];
   });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+    const key = el.getAttribute("data-i18n-placeholder");
+    if (dict[key]) el.setAttribute("placeholder", dict[key]);
+  });
+  document.querySelectorAll("[data-i18n-aria-label]").forEach((el) => {
+    const key = el.getAttribute("data-i18n-aria-label");
+    if (dict[key]) el.setAttribute("aria-label", dict[key]);
+  });
+  const isPgOnly = Boolean(document.getElementById("view-playground")) && !document.getElementById("view-index");
+  if (dict[isPgOnly ? "meta.titlePlayground" : "meta.titleIndex"]) {
+    document.title = dict[isPgOnly ? "meta.titlePlayground" : "meta.titleIndex"];
+  }
 
   // Keep deep-link hrefs and internal page links aligned with active language
   document.querySelectorAll("a[data-cmd-deeplink]").forEach((a) => {
@@ -363,12 +403,118 @@ function initHeaderDropdowns() {
 }
 
 let i18nInitialized = false;
+
+function initOverflowTooltips() {
+  let tipEl = document.getElementById("overflowTooltipEl");
+  if (!tipEl) {
+    tipEl = document.createElement("div");
+    tipEl.id = "overflowTooltipEl";
+    tipEl.setAttribute("role", "tooltip");
+    tipEl.className = "overflow-tooltip";
+    tipEl.hidden = true;
+    document.body.appendChild(tipEl);
+  }
+
+  let activeTarget = null;
+
+  function isElementTruncated(el) {
+    if (!el || el.nodeType !== 1) return false;
+    const text = (el.getAttribute("data-tip") || el.textContent || "").trim();
+    if (!text) return false;
+    if (el.hasAttribute("data-tip")) return true;
+    const style = window.getComputedStyle(el);
+    const clipsX =
+      style.textOverflow === "ellipsis" ||
+      style.overflowX === "hidden" ||
+      style.overflow === "hidden" ||
+      el.classList.contains("truncate");
+    const clipsY =
+      (style.webkitLineClamp && style.webkitLineClamp !== "none") ||
+      el.classList.contains("line-clamp-1") ||
+      el.classList.contains("line-clamp-2") ||
+      el.classList.contains("line-clamp-3");
+    if (!clipsX && !clipsY && !el.hasAttribute("data-overflow-tip")) return false;
+    return el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
+  }
+
+  function findTruncatedTarget(start) {
+    let cur = start && start.nodeType === 1 ? start : start && start.parentElement;
+    for (let depth = 0; cur && depth < 4; depth++, cur = cur.parentElement) {
+      if (cur === document.body || cur === document.documentElement) break;
+      if (cur.classList && (cur.classList.contains("xterm") || cur.closest(".xterm"))) break;
+      if (isElementTruncated(cur)) return cur;
+    }
+    return null;
+  }
+
+  function showTip(el) {
+    const fullText = (el.getAttribute("data-tip") || el.textContent || "").replace(/\s+/g, " ").trim();
+    if (!fullText) return;
+    activeTarget = el;
+    tipEl.textContent = fullText;
+    tipEl.hidden = false;
+    tipEl.classList.remove("is-visible");
+
+    const rect = el.getBoundingClientRect();
+    const tipRect = tipEl.getBoundingClientRect();
+    const margin = 10;
+    let left = rect.left + rect.width / 2 - tipRect.width / 2;
+    left = Math.max(margin, Math.min(left, window.innerWidth - tipRect.width - margin));
+    let top = rect.top - tipRect.height - 8;
+    if (top < margin) {
+      top = rect.bottom + 8;
+    }
+    tipEl.style.left = `${Math.round(left)}px`;
+    tipEl.style.top = `${Math.round(top)}px`;
+    requestAnimationFrame(() => {
+      if (activeTarget === el) tipEl.classList.add("is-visible");
+    });
+  }
+
+  function hideTip() {
+    activeTarget = null;
+    tipEl.classList.remove("is-visible");
+    tipEl.hidden = true;
+  }
+
+  document.addEventListener("mouseover", (e) => {
+    const match = findTruncatedTarget(e.target);
+    if (match) {
+      if (match !== activeTarget) showTip(match);
+    } else if (activeTarget) {
+      hideTip();
+    }
+  });
+
+  document.addEventListener("mouseout", (e) => {
+    if (!activeTarget) return;
+    const rel = e.relatedTarget;
+    if (!rel || !activeTarget.contains(rel)) {
+      const next = findTruncatedTarget(rel);
+      if (next) showTip(next);
+      else hideTip();
+    }
+  });
+
+  document.addEventListener("focusin", (e) => {
+    const match = findTruncatedTarget(e.target);
+    if (match) showTip(match);
+  });
+
+  document.addEventListener("focusout", () => hideTip());
+  window.addEventListener("scroll", () => hideTip(), true);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") hideTip();
+  });
+}
+
 export function initI18n() {
   if (i18nInitialized) return;
   i18nInitialized = true;
   const initial = detectInitialLang();
   applyLanguage(initial, { syncUrl: false });
   initHeaderDropdowns();
+  initOverflowTooltips();
 
   document.querySelectorAll(".lang-foot-btn").forEach((b) => {
     b.addEventListener("click", () => {

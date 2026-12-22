@@ -374,3 +374,32 @@ details.faq-item[open] .faq-plus { transform: rotate(45deg); color: var(--accent
 .cmd-item { border-bottom: 1px solid rgba(255, 255, 255, 0.06); transition: background-color 0.14s ease; }
 .cmd-item:hover { background: rgba(255, 255, 255, 0.03); }
 .cmd-item.active { background: rgba(255, 255, 255, 0.06); }
+
+/* Universal Overflow Hover Tooltip */
+.overflow-tooltip {
+  position: fixed;
+  z-index: 120;
+  max-width: min(380px, calc(100vw - 24px));
+  padding: 0.45rem 0.7rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(14, 14, 18, 0.96);
+  color: var(--text-primary);
+  font-size: 12px;
+  line-height: 1.5;
+  word-break: break-word;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(3px);
+  transition: opacity 0.12s ease, transform 0.12s ease;
+}
+.overflow-tooltip.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.overflow-tooltip[hidden] {
+  display: none !important;
+}
