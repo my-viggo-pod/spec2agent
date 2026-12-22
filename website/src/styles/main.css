@@ -100,37 +100,6 @@
   border-radius: 999px;
 }
 
-/* OS Chrome visibility controlled cleanly by React / body[data-os] */
-.os-pill.active {
-  background-color: #f59e0b;
-  color: #0b0d11;
-  font-weight: 600;
-}
-
-.term-chrome-bar {
-  display: none;
-}
-body[data-os="linux"] .chrome-linux,
-body[data-os="macos"] .chrome-macos,
-body[data-os="windows"] .chrome-windows {
-  display: flex;
-}
-
-.xterm {
-  height: 100%;
-  padding: 12px 14px;
-}
-.xterm-viewport {
-  overflow-y: auto !important;
-}
-.xterm-viewport::-webkit-scrollbar {
-  width: 5px;
-}
-.xterm-viewport::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
-  border-radius: 999px;
-}
-
 details.faq-item summary {
   list-style: none;
   cursor: pointer;

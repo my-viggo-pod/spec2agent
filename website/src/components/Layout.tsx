@@ -11,9 +11,13 @@ import {
 
 export function useLang(): [Lang, (next: Lang) => void] {
   const [lang, setLangState] = useState<Lang>(() => {
-    const params = new URLSearchParams(window.location.search);
-    const qp = params.get("lang");
-    if (qp === "zh" || qp === "en") return qp;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const qp = params.get("lang");
+      if (qp === "zh" || qp === "en") return qp;
+    } catch {
+      // ignore sandboxed origin access
+    }
     try {
       const saved = window.localStorage.getItem("spec2agent_lang");
       if (saved === "zh" || saved === "en") return saved;
@@ -25,16 +29,26 @@ export function useLang(): [Lang, (next: Lang) => void] {
 
   const setLang = (next: Lang) => {
     setLangState(next);
-    document.documentElement.lang = next === "zh" ? "zh-CN" : "en";
-    document.body.setAttribute("data-lang", next);
+    try {
+      document.documentElement.lang = next === "zh" ? "zh-CN" : "en";
+      document.body.setAttribute("data-lang", next);
+    } catch {
+      // ignore
+    }
     try {
       window.localStorage.setItem("spec2agent_lang", next);
     } catch {
       // ignore
     }
-    const url = new URL(window.location.href);
-    url.searchParams.set("lang", next);
-    window.history.replaceState({}, "", url.toString());
+    try {
+      if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+        const url = new URL(window.location.href);
+        url.searchParams.set("lang", next);
+        window.history.replaceState({}, "", url.toString());
+      }
+    } catch {
+      // ignore SecurityError in about:srcdoc / file:// previews
+    }
   };
 
   useEffect(() => {
@@ -102,9 +116,7 @@ export const Header: React.FC<HeaderProps> = ({ activePage, lang, onLangChange, 
     }
     setDlOpen(false);
     const label = os === "macos" ? "macOS" : os === "linux" ? "Linux" : "Windows";
-    onNotify(
-      lang === "zh" ? `已复制 ${label} 安装命令` : `Copied ${label} install command`
-    );
+    onNotify(lang === "zh" ? `已复制 ${label} 安装命令` : `Copied ${label} install command`);
   };
 
   return (
@@ -246,7 +258,7 @@ export const Header: React.FC<HeaderProps> = ({ activePage, lang, onLangChange, 
                 href={RELEASES_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-8 items-center rounded-l-md bg-accent-amber px-3 text-xs font-semibold text-canvas transition-colors hover:bg-accent-amber-hover whitespace-nowrap"
+                className="inline-flex h-8 items-center whitespace-nowrap rounded-l-md bg-accent-amber px-3 text-xs font-semibold text-canvas transition-colors hover:bg-accent-amber-hover"
               >
                 {lang === "zh" ? "下载" : "Download"}
               </a>
@@ -333,9 +345,13 @@ export const Header: React.FC<HeaderProps> = ({ activePage, lang, onLangChange, 
   );
 };
 
-export const Footer: React.FC<{ lang: Lang }> = ({ lang }) => {
+export const Footer: React.FC<{ lang: Lang; activePage?: "index" | "playground" }> = ({
+  lang,
+  activePage = "index",
+}) => {
   const docsUrl = lang === "zh" ? README_ZH_URL : README_EN_URL;
   const pageSuffix = lang === "zh" ? "?lang=zh" : "";
+  const homeAnchorPrefix = activePage === "index" ? "" : `./index.html${pageSuffix}`;
 
   return (
     <footer className="border-t border-hairline bg-panel">
@@ -367,7 +383,7 @@ export const Footer: React.FC<{ lang: Lang }> = ({ lang }) => {
                   </a>
                 </li>
                 <li>
-                  <a href="#capabilities-section" className="hover:text-white">
+                  <a href={`${homeAnchorPrefix}#capabilities-section`} className="hover:text-white">
                     {lang === "zh" ? "核心能力" : "Capabilities"}
                   </a>
                 </li>
@@ -395,7 +411,7 @@ export const Footer: React.FC<{ lang: Lang }> = ({ lang }) => {
                   </a>
                 </li>
                 <li>
-                  <a href="#mcp-section" className="hover:text-white">
+                  <a href={`${homeAnchorPrefix}#mcp-section`} className="hover:text-white">
                     {lang === "zh" ? "MCP 工具 (13)" : "MCP Tools (13)"}
                   </a>
                 </li>

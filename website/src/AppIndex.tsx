@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import HERO_OUTPUTS from "./data/hero-outputs.json";
 import {
   CAPABILITY_CARDS,
@@ -9,7 +9,6 @@ import {
   PIPELINE_STAGES,
   RELEASES_URL,
   TRUST_PILLARS,
-  OsKind,
   StageKey,
 } from "./data/site-data";
 import { Footer, Header, Toast, useLang } from "./components/Layout";
@@ -19,7 +18,6 @@ import { Footer, Header, Toast, useLang } from "./components/Layout";
 
 export const AppIndex: React.FC = () => {
   const [lang, setLang] = useLang();
-  const [os, setOs] = useState<OsKind>("linux");
   const [activeKey, setActiveKey] = useState<StageKey>("ingest");
   const [toast, setToast] = useState<string | null>(null);
 
@@ -27,10 +25,6 @@ export const AppIndex: React.FC = () => {
     setToast(msg);
     window.setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 2200);
   };
-
-  useEffect(() => {
-    document.body.setAttribute("data-os", os);
-  }, [os]);
 
   const stage = PIPELINE_STAGES.find((s) => s.key === activeKey) ?? PIPELINE_STAGES[0];
   const pageSuffix = lang === "zh" ? "?lang=zh" : "";
@@ -45,7 +39,15 @@ export const AppIndex: React.FC = () => {
   };
 
   const heroOutputEntry =
-    HERO_OUTPUTS[stage.sceneKey === "cli" ? "ingest" : stage.sceneKey === "rag" ? "kb query" : stage.sceneKey === "cicd" ? "gen-eval" : "mcp"];
+    HERO_OUTPUTS[
+      stage.sceneKey === "cli"
+        ? "ingest"
+        : stage.sceneKey === "rag"
+          ? "kb query"
+          : stage.sceneKey === "cicd"
+            ? "gen-eval"
+            : "mcp"
+    ];
 
   return (
     <div className="min-h-screen bg-canvas text-slate-100">
@@ -59,7 +61,7 @@ export const AppIndex: React.FC = () => {
       <Header activePage="index" lang={lang} onLangChange={setLang} onNotify={notify} />
 
       <main id="view-index">
-        {/* SCREEN 1: Desktop-first 12-col Compiler Workbench Hero */}
+        {/* SCREEN 1: Desktop-first 12-col Compiler Workbench Hero (Single Linux Bash Terminal) */}
         <section
           aria-labelledby="hero-heading"
           className="relative overflow-hidden border-b border-hairline bg-canvas"
@@ -174,33 +176,19 @@ export const AppIndex: React.FC = () => {
                 </div>
               </div>
 
-              {/* Right 7 cols: Live Compiler Inspector Workbench */}
+              {/* Right 7 cols: Single Linux Bash Compiler Terminal */}
               <div className="lg:col-span-7">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-surface p-1">
-                    {(["linux", "macos", "windows"] as OsKind[]).map((kind) => (
-                      <button
-                        key={kind}
-                        type="button"
-                        data-hero-os={kind}
-                        aria-pressed={os === kind}
-                        onClick={() => setOs(kind)}
-                        className={`os-pill rounded-md px-3 py-1 font-mono text-xs transition ${
-                          os === kind ? "active" : "text-slate-400 hover:text-white"
-                        }`}
-                      >
-                        {kind === "linux" ? "Linux" : kind === "macos" ? "macOS" : "Windows"}
-                      </button>
-                    ))}
-                  </div>
-                  <span className="font-mono text-[11px] text-slate-500">
-                    18 CLI commands · 13 MCP v2 tools · 6 Tier-1 clients
+                <div className="mb-3 flex items-center justify-between gap-2 font-mono text-[11px] text-slate-500">
+                  <span className="inline-flex items-center gap-2 text-slate-300">
+                    <span className="h-2 w-2 rounded-full bg-accent-emerald" />
+                    LINUX · BASH WORKBENCH
                   </span>
+                  <span>17 captured commands · 13 MCP v2 tools · 6 Tier-1 clients</span>
                 </div>
 
                 <div className="overflow-hidden rounded-xl border border-hairline bg-surface shadow-blueprint">
-                  {/* OS-specific title chrome */}
-                  <div className="term-chrome-bar chrome-linux items-center justify-between border-b border-hairline bg-elevated/80 px-4 py-2.5 font-mono text-xs text-slate-300">
+                  {/* Unified Linux bash chrome */}
+                  <div className="flex items-center justify-between border-b border-hairline bg-elevated/80 px-4 py-2.5 font-mono text-xs text-slate-300">
                     <div className="flex items-center gap-2">
                       <span className="h-2 w-2 rounded-sm bg-accent-emerald" />
                       <span>bash — ~/workspace/spec2agent</span>
@@ -208,23 +196,6 @@ export const AppIndex: React.FC = () => {
                     <span id="heroTermStatus" className="text-[11px] text-accent-emerald">
                       READY · STAGE {stage.index}/04
                     </span>
-                  </div>
-                  <div className="term-chrome-bar chrome-macos items-center justify-between border-b border-hairline bg-elevated/80 px-4 py-2.5 font-mono text-xs text-slate-300">
-                    <div className="flex items-center gap-2">
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f56]" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#27c93f]" />
-                      <span className="ml-2">iTerm2 · -zsh</span>
-                    </div>
-                    <span className="text-[11px] text-accent-emerald">STAGE {stage.index}/04</span>
-                  </div>
-                  <div className="term-chrome-bar chrome-windows items-center justify-between border-b border-hairline bg-elevated/80 px-4 py-2 font-mono text-xs text-slate-300">
-                    <div className="flex items-center gap-2">
-                      <span className="rounded border border-hairline bg-canvas px-2.5 py-0.5 text-white">
-                        PowerShell 7.5
-                      </span>
-                    </div>
-                    <span className="text-[11px] text-accent-emerald">STAGE {stage.index}/04</span>
                   </div>
 
                   {/* Pipeline dataflow header */}
@@ -240,8 +211,7 @@ export const AppIndex: React.FC = () => {
                   {/* Command & summary */}
                   <div className="border-b border-hairline bg-canvas/70 px-5 py-4">
                     <div className="break-all font-mono text-xs text-accent-amber">
-                      {os === "windows" ? "PS> " : "$ "}
-                      {stage.command}
+                      $ {stage.command}
                     </div>
                     <p className="mt-2 text-sm text-slate-400">{stage.summary[lang]}</p>
                   </div>
@@ -318,7 +288,7 @@ export const AppIndex: React.FC = () => {
                   }`}
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
                       <span className="text-accent-amber">{card.tag}</span>
                       <span className="rounded border border-hairline bg-canvas px-2 py-0.5 text-slate-400">
                         {card.highlight[lang]}
@@ -501,7 +471,7 @@ export const AppIndex: React.FC = () => {
         </section>
       </main>
 
-      <Footer lang={lang} />
+      <Footer lang={lang} activePage="index" />
       <Toast message={toast} />
     </div>
   );

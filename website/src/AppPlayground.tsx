@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import CAPTURED_RAW from "./data/captured-cli-outputs.json";
-import { CMD_DESCRIPTIONS, MCP_TOOLS, OsKind, README_EN_URL, README_ZH_URL } from "./data/site-data";
+import { CMD_DESCRIPTIONS, MCP_TOOLS, README_EN_URL, README_ZH_URL } from "./data/site-data";
 import { Footer, Header, Toast, useLang } from "./components/Layout";
 
 interface CapturedCommand {
@@ -19,7 +19,6 @@ type SidebarMode = "cli" | "mcp";
 
 export const AppPlayground: React.FC = () => {
   const [lang, setLang] = useLang();
-  const [os, setOs] = useState<OsKind>("linux");
   const [sidebarMode, setSidebarMode] = useState<SidebarMode>("cli");
   const [search, setSearch] = useState("");
   const [manualInput, setManualInput] = useState("");
@@ -29,8 +28,12 @@ export const AppPlayground: React.FC = () => {
   const [toast, setToast] = useState<string | null>(null);
 
   const [activeCmd, setActiveCmd] = useState<string>(() => {
-    const qp = new URLSearchParams(window.location.search).get("cmd");
-    if (qp && CAPTURED_MAP[qp]) return qp;
+    try {
+      const qp = new URLSearchParams(window.location.search).get("cmd");
+      if (qp && CAPTURED_MAP[qp]) return qp;
+    } catch {
+      // ignore
+    }
     return COMMAND_IDS.includes("parse") ? "parse" : COMMAND_IDS[0];
   });
 
@@ -38,10 +41,6 @@ export const AppPlayground: React.FC = () => {
     setToast(msg);
     window.setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 2000);
   };
-
-  useEffect(() => {
-    document.body.setAttribute("data-os", os);
-  }, [os]);
 
   const filteredCmds = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -119,7 +118,7 @@ export const AppPlayground: React.FC = () => {
           <div className="mx-auto flex max-w-[1440px] flex-wrap items-end justify-between gap-4 px-5 py-6 sm:px-8">
             <div className="max-w-3xl">
               <div className="font-mono text-[11px] uppercase tracking-widest text-accent-amber">
-                SPEC2AGENT · INTERACTIVE WORKBENCH
+                SPEC2AGENT · LINUX BASH WORKBENCH
               </div>
               <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
                 {lang === "zh"
@@ -128,27 +127,15 @@ export const AppPlayground: React.FC = () => {
               </h1>
               <p className="mt-2 text-sm text-slate-400">
                 {lang === "zh"
-                  ? "切换 Linux / macOS / Windows 终端外壳、组合 text / --json / --ndjson 与全局标志，查看来自真实 bin/spec2agent 的输出。"
-                  : "Switch OS shells, toggle text / --json / --ndjson formats and global flags, and inspect real captured bin/spec2agent outputs."}
+                  ? "在统一的 Linux bash 终端中组合 text / --json / --ndjson 与全局标志，查看来自真实 bin/spec2agent 的输出。"
+                  : "Toggle text / --json / --ndjson formats and global flags inside a unified Linux bash terminal with real bin/spec2agent outputs."}
               </p>
             </div>
 
-            <div className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-surface p-1">
-              {(["linux", "macos", "windows"] as OsKind[]).map((kind) => (
-                <button
-                  key={kind}
-                  type="button"
-                  data-pg-os={kind}
-                  aria-pressed={os === kind}
-                  onClick={() => setOs(kind)}
-                  className={`os-pill rounded-md px-3 py-1 font-mono text-xs transition ${
-                    os === kind ? "active" : "text-slate-400 hover:text-white"
-                  }`}
-                >
-                  {kind === "linux" ? "Linux" : kind === "macos" ? "macOS" : "Windows"}
-                </button>
-              ))}
-            </div>
+            <span className="inline-flex items-center gap-2 rounded-lg border border-hairline bg-surface px-3 py-1.5 font-mono text-xs text-slate-300">
+              <span className="h-2 w-2 rounded-full bg-accent-emerald" />
+              Linux · bash
+            </span>
           </div>
         </section>
 
@@ -256,10 +243,10 @@ export const AppPlayground: React.FC = () => {
               </div>
             </aside>
 
-            {/* Pane 2: Terminal Viewer + Manual Input */}
+            {/* Pane 2: Single Linux Bash Terminal Viewer + Manual Input */}
             <div className="flex h-[620px] flex-col gap-3 lg:col-span-6">
               <div className="flex flex-1 flex-col overflow-hidden rounded-xl border border-hairline bg-surface shadow-blueprint">
-                <div className="term-chrome-bar chrome-linux items-center justify-between border-b border-hairline bg-elevated/80 px-4 py-2 font-mono text-[11px] text-slate-300">
+                <div className="flex items-center justify-between border-b border-hairline bg-elevated/80 px-4 py-2 font-mono text-[11px] text-slate-300">
                   <div className="flex items-center gap-2">
                     <span className="h-2 w-2 rounded-sm bg-accent-emerald" />
                     <span>bash — ~/workspace/spec2agent</span>
@@ -268,28 +255,10 @@ export const AppPlayground: React.FC = () => {
                     READY · EXIT {exitCode}
                   </span>
                 </div>
-                <div className="term-chrome-bar chrome-macos items-center justify-between border-b border-hairline bg-elevated/80 px-4 py-2 font-mono text-[11px] text-slate-300">
-                  <div className="flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f56]" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#27c93f]" />
-                    <span className="ml-2">iTerm2 · -zsh</span>
-                  </div>
-                  <span className="text-accent-emerald">EXIT {exitCode}</span>
-                </div>
-                <div className="term-chrome-bar chrome-windows items-center justify-between border-b border-hairline bg-elevated/80 px-4 py-1.5 font-mono text-[11px] text-slate-300">
-                  <span className="rounded border border-hairline bg-canvas px-2.5 py-0.5 text-white">
-                    PowerShell 7.5
-                  </span>
-                  <span className="text-accent-emerald">EXIT {exitCode}</span>
-                </div>
 
                 {/* Command Bar */}
                 <div className="flex items-center justify-between gap-2 border-b border-hairline bg-panel px-4 py-2.5 font-mono text-xs">
-                  <code className="min-w-0 truncate text-accent-amber">
-                    {os === "windows" ? "PS> " : "$ "}
-                    {builtCommandLine}
-                  </code>
+                  <code className="min-w-0 truncate text-accent-amber">$ {builtCommandLine}</code>
                   <button
                     type="button"
                     onClick={copyCommand}
@@ -445,7 +414,7 @@ export const AppPlayground: React.FC = () => {
         </section>
       </main>
 
-      <Footer lang={lang} />
+      <Footer lang={lang} activePage="playground" />
       <Toast message={toast} />
     </div>
   );
