@@ -89,15 +89,20 @@ body[data-lang="zh"] {
 
 .page-wrap {
   width: 100%;
+  max-width: 1152px;
   margin-left: auto;
   margin-right: auto;
 }
-@media (min-width: 1280px) {
-  .page-wrap {
-    width: 78vw;
-    min-width: 1180px;
-    max-width: 1520px;
-  }
+
+.editorial-card {
+  border-radius: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  background: rgba(255, 255, 255, 0.018);
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+}
+.editorial-card:hover {
+  border-color: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.032);
 }
 
 .hero-aura {

@@ -247,92 +247,99 @@
   </header>
 
   <main id="view-index">
-    <!-- SCREEN 1: Asymmetric Editorial Precision Hero -->
-    <section aria-labelledby="hero-heading" class="relative overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-void)]">
+    <!-- SCREEN 1: Centered Editorial Hero + Spacious Terminal Showcase -->
+    <section aria-labelledby="hero-heading" class="relative overflow-hidden border-b border-white/[0.06] bg-[var(--bg-void)]">
       <div class="hero-aura"></div>
-      <div class="page-wrap bp-frame relative px-6 pb-20 pt-16 sm:px-10 sm:pb-24 sm:pt-24">
-        <div class="grid grid-cols-1 items-end gap-10 lg:grid-cols-12">
-          <div class="lg:col-span-8">
-            <h1 id="hero-heading" data-i18n="hero.title" class="display-h1 text-left text-[var(--ink-white)]">
-              The local compiler for API intelligence.
-            </h1>
-            <p data-i18n="hero.subtitle" class="mt-5 max-w-2xl text-base font-normal leading-relaxed text-[var(--text-secondary)] sm:text-lg">
-              Turn OpenAPI specs, technical docs, and source code into a searchable local knowledge base, offline interactive docs, mocks, and AI agent tools — zero cloud, zero Docker.
-            </p>
+      <div class="page-wrap relative px-6 pb-24 pt-20 sm:px-10 sm:pb-32 sm:pt-28">
+        <!-- Focal Narrative Block (Centered, Airy) -->
+        <div class="mx-auto max-w-3xl text-center">
+          <div class="mb-7 inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.03] px-3.5 py-1 font-mono-code text-xs text-[var(--text-secondary)]">
+            <span class="h-1.5 w-1.5 rounded-full bg-[var(--accent-purple)]"></span>
+            <span>v0.1.0 · Node.js 22+ · SQLite FTS5 · MCP v2</span>
           </div>
 
-          <div class="flex flex-col items-start gap-3 lg:col-span-4 lg:items-end">
-            <div class="flex flex-wrap items-center gap-3">
-              <a href="https://github.com/my-viggo-pod/api-forge/releases" target="_blank" rel="noopener noreferrer"
-                 class="inline-flex items-center gap-2 rounded-lg bg-[var(--accent-purple)] px-5 py-2.5 text-sm font-semibold text-[var(--ink-on-accent)] transition hover:bg-[var(--accent-purple-hover)]">
-                <span data-i18n="hero.ctaDownload">Download Release</span>
-                <span aria-hidden="true">↗</span>
-              </a>
-              <a href="./playground.html" data-internal-page="./playground.html" data-i18n="hero.tryPlayground"
-                 class="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-white/[0.03] px-4 py-2.5 text-sm font-medium text-[var(--ink-white)] transition hover:border-[var(--border-strong)] hover:bg-white/[0.06]">
-                Open CLI Playground →
-              </a>
+          <h1 id="hero-heading" data-i18n="hero.title" class="display-h1 text-center text-[var(--ink-white)]">
+            The local compiler for API intelligence.
+          </h1>
+
+          <p data-i18n="hero.subtitle" class="mx-auto mt-6 max-w-2xl text-base font-normal leading-relaxed text-[var(--text-secondary)] sm:text-lg">
+            Turn OpenAPI specs, technical docs, and source code into a searchable local knowledge base, offline interactive docs, mocks, and AI agent tools — zero cloud, zero Docker.
+          </p>
+
+          <!-- Primary CTA Pair -->
+          <div class="mt-9 flex flex-wrap items-center justify-center gap-3.5">
+            <a href="https://github.com/my-viggo-pod/api-forge/releases" target="_blank" rel="noopener noreferrer"
+               class="inline-flex h-11 items-center gap-2 rounded-lg bg-[#f4f4f6] px-6 text-sm font-medium text-[#09090b] transition hover:bg-white">
+              <span data-i18n="hero.ctaDownload">Download Release</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+            <a href="./playground.html" data-internal-page="./playground.html" data-i18n="hero.tryPlayground"
+               class="inline-flex h-11 items-center gap-1.5 rounded-lg border border-white/[0.12] bg-white/[0.03] px-5 text-sm font-normal text-[var(--ink-white)] transition hover:border-white/[0.24] hover:bg-white/[0.06]">
+              Open CLI Playground →
+            </a>
+          </div>
+
+          <!-- Compact Inline Install Strip + Docs Link -->
+          <div class="mx-auto mt-7 flex max-w-2xl items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#07070a]/90 px-4 py-2.5 font-mono-code text-xs text-[var(--ink-body)]">
+            <div class="flex min-w-0 items-center gap-2.5">
+              <span class="select-none text-[var(--accent-purple)]">$</span>
+              <span data-overflow-tip class="truncate">git clone https://github.com/my-viggo-pod/api-forge.git &amp;&amp; cd api-forge &amp;&amp; npm ci &amp;&amp; npm run build</span>
             </div>
+            <button type="button" id="copyHeroCmdBtn" data-i18n="common.copy"
+                    class="shrink-0 rounded-md border border-white/[0.1] bg-black px-3 py-1 text-[11px] text-[var(--text-secondary)] transition hover:border-white/[0.22] hover:text-white">
+              Copy
+            </button>
+          </div>
+
+          <div class="mt-4">
             <a href="https://github.com/my-viggo-pod/api-forge/blob/master/README.md" target="_blank" rel="noopener noreferrer" data-gh-doc="readme"
                data-i18n="hero.ctaDocs"
-               class="font-mono-code text-xs text-[var(--text-muted)] transition hover:text-[var(--ink-white)]">
+               class="inline-flex items-center gap-1 text-xs text-[var(--text-muted)] transition hover:text-[var(--ink-white)]">
               Read Documentation ↗
             </a>
           </div>
         </div>
 
-        <!-- Integrated Install Command Strip -->
-        <div class="mt-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] px-4 py-3 font-mono-code text-xs text-[var(--ink-body)]">
-          <div class="flex min-w-0 items-center gap-2.5">
-            <span class="select-none text-[var(--accent-purple)]">$</span>
-            <span data-overflow-tip class="truncate">git clone https://github.com/my-viggo-pod/api-forge.git &amp;&amp; cd api-forge &amp;&amp; npm ci &amp;&amp; npm run build</span>
-          </div>
-          <button type="button" id="copyHeroCmdBtn" data-i18n="common.copy"
-                  class="shrink-0 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-void)] px-3 py-1 text-[11px] text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--ink-white)]">
-            Copy
-          </button>
-        </div>
-
-        <!-- Multi-OS Terminal Showcase -->
-        <div class="mt-8">
-          <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <div class="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-1)] p-1">
-              <button type="button" data-hero-os="linux" aria-pressed="true" class="os-pill active rounded-md px-3 py-1 text-xs">Linux</button>
-              <button type="button" data-hero-os="macos" aria-pressed="false" class="os-pill rounded-md px-3 py-1 text-xs">macOS</button>
-              <button type="button" data-hero-os="windows" aria-pressed="false" class="os-pill rounded-md px-3 py-1 text-xs">Windows</button>
+        <!-- Spacious Multi-OS Terminal Showcase -->
+        <div class="mx-auto mt-16 max-w-5xl sm:mt-20">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="inline-flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[var(--surface-1)] p-1">
+              <button type="button" data-hero-os="linux" aria-pressed="true" class="os-pill active rounded-md px-3.5 py-1 text-xs">Linux</button>
+              <button type="button" data-hero-os="macos" aria-pressed="false" class="os-pill rounded-md px-3.5 py-1 text-xs">macOS</button>
+              <button type="button" data-hero-os="windows" aria-pressed="false" class="os-pill rounded-md px-3.5 py-1 text-xs">Windows</button>
             </div>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <button type="button" data-hero-scene="cli" aria-pressed="true" data-i18n="scene.cli" class="scene-pill active rounded-md px-3 py-1 text-xs">Local CLI</button>
-              <button type="button" data-hero-scene="cicd" aria-pressed="false" data-i18n="scene.cicd" class="scene-pill rounded-md px-3 py-1 text-xs">Lint &amp; Mock</button>
-              <button type="button" data-hero-scene="harness" aria-pressed="false" data-i18n="scene.harness" class="scene-pill rounded-md px-3 py-1 text-xs">Agent MCP</button>
-              <button type="button" data-hero-scene="rag" aria-pressed="false" data-i18n="scene.rag" class="scene-pill rounded-md px-3 py-1 text-xs">RAG Search</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" data-hero-scene="cli" aria-pressed="true" data-i18n="scene.cli" class="scene-pill active rounded-md px-3.5 py-1 text-xs">Local CLI</button>
+              <button type="button" data-hero-scene="cicd" aria-pressed="false" data-i18n="scene.cicd" class="scene-pill rounded-md px-3.5 py-1 text-xs">Lint &amp; Mock</button>
+              <button type="button" data-hero-scene="harness" aria-pressed="false" data-i18n="scene.harness" class="scene-pill rounded-md px-3.5 py-1 text-xs">Agent MCP</button>
+              <button type="button" data-hero-scene="rag" aria-pressed="false" data-i18n="scene.rag" class="scene-pill rounded-md px-3.5 py-1 text-xs">RAG Search</button>
             </div>
           </div>
 
           <div class="term-frame">
-            <div class="term-chrome-bar chrome-linux items-center justify-between border-b border-white/[0.06] bg-white/[0.03] px-4 py-2 text-[11px] text-[var(--text-secondary)]">
+            <div class="term-chrome-bar chrome-linux items-center justify-between border-b border-white/[0.06] bg-white/[0.03] px-4 py-2.5 text-[11px] text-[var(--text-secondary)]">
               <div class="flex items-center gap-2"><span class="h-2 w-2 rounded-sm bg-[var(--chrome-green)]"></span><span class="font-mono-code text-[var(--text-primary)]">Terminator · bash — ~/workspace/api-forge</span></div>
               <span id="heroTermStatus" class="font-mono-code text-[10px]">READY · 2.5x</span>
             </div>
-            <div class="term-chrome-bar chrome-macos items-center justify-between border-b border-white/[0.07] bg-white/[0.035] px-4 py-2 text-[11px] text-[var(--text-secondary)]">
+            <div class="term-chrome-bar chrome-macos items-center justify-between border-b border-white/[0.07] bg-white/[0.035] px-4 py-2.5 text-[11px] text-[var(--text-secondary)]">
               <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full bg-[var(--chrome-mac-red)]"></span><span class="h-2.5 w-2.5 rounded-full bg-[var(--chrome-mac-amber)]"></span><span class="h-2.5 w-2.5 rounded-full bg-[var(--chrome-mac-green)]"></span><span class="ml-2 font-mono-code text-[var(--text-primary)]">iTerm2 · -zsh</span></div>
               <span class="font-mono-code text-[10px]">2.5x</span>
             </div>
-            <div class="term-chrome-bar chrome-windows items-center justify-between border-b border-white/[0.07] bg-white/[0.035] px-4 py-1.5 text-[11px] text-[var(--text-secondary)]">
+            <div class="term-chrome-bar chrome-windows items-center justify-between border-b border-white/[0.07] bg-white/[0.035] px-4 py-2 text-[11px] text-[var(--text-secondary)]">
               <div class="flex items-center gap-2"><span class="rounded-t border border-b-0 border-white/[0.12] bg-[var(--surface-2)] px-2.5 py-0.5 font-mono-code text-[var(--ink-white)]">PowerShell 7.5</span></div>
               <div class="flex items-center gap-3 font-mono-code text-xs text-[var(--text-muted)]"><span>─</span><span>□</span><span>✕</span></div>
             </div>
-            <div id="heroXtermMount" class="h-[300px] w-full overflow-hidden"></div>
+            <div id="heroXtermMount" class="h-[340px] w-full overflow-hidden"></div>
           </div>
 
-          <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
             <span data-i18n="hero.demoNote">Interactive terminal preview · Runs natively on Linux, macOS &amp; Windows</span>
             <span class="font-mono-code">Node.js &gt;= 22.13 · SQLite FTS5 · OpenAPI 3.0.3 · MCP v2</span>
           </div>
         </div>
 
         <noscript>
-          <div class="mt-6 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 font-mono-code text-xs text-[var(--ink-body)]">
+          <div class="mx-auto mt-8 max-w-2xl rounded-xl border border-white/[0.1] bg-[var(--surface-1)] p-4 font-mono-code text-xs text-[var(--ink-body)]">
             JavaScript is disabled. Install api-forge locally:
             <code>git clone https://github.com/my-viggo-pod/api-forge.git &amp;&amp; cd api-forge &amp;&amp; npm ci &amp;&amp; npm run build</code>
           </div>
@@ -340,51 +347,51 @@
       </div>
     </section>
 
-    <!-- SCREEN 2: 1px Capability Spec Rail -->
-    <section id="metrics-band" aria-label="Key capabilities at a glance" class="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
-      <div class="page-wrap bp-frame bp-crosshair">
-        <div class="grid grid-cols-2 divide-x divide-y divide-[var(--border-subtle)] lg:grid-cols-4 lg:divide-y-0">
-          <div class="px-6 py-7 sm:px-8">
-            <div class="flex items-baseline gap-2">
-              <span class="metric-num font-mono-code text-3xl font-light text-[var(--ink-white)] sm:text-4xl" data-target="16">16</span>
+    <!-- SCREEN 2: Airy Open Metric Strip (No Heavy Box Dividers) -->
+    <section id="metrics-band" aria-label="Key capabilities at a glance" class="border-b border-white/[0.06] bg-[var(--bg-canvas)]">
+      <div class="page-wrap px-6 py-16 sm:px-10 sm:py-20">
+        <div class="grid grid-cols-2 gap-x-10 gap-y-12 lg:grid-cols-4 lg:gap-x-12">
+          <div>
+            <div class="flex items-baseline gap-2.5">
+              <span class="metric-num font-mono-code text-4xl font-light tracking-tight text-[var(--ink-white)] sm:text-5xl" data-target="16">16</span>
               <span class="font-mono-code text-xs text-[var(--accent-purple)]">CLI</span>
             </div>
-            <div data-i18n="metrics.m1" class="mt-2 text-xs text-[var(--text-secondary)]">End-to-end commands from parsing to packaging</div>
+            <p data-i18n="metrics.m1" class="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">End-to-end commands from parsing to packaging</p>
           </div>
-          <div class="px-6 py-7 sm:px-8">
-            <div class="flex items-baseline gap-2">
-              <span class="metric-num font-mono-code text-3xl font-light text-[var(--ink-white)] sm:text-4xl" data-target="14">14</span>
+          <div>
+            <div class="flex items-baseline gap-2.5">
+              <span class="metric-num font-mono-code text-4xl font-light tracking-tight text-[var(--ink-white)] sm:text-5xl" data-target="14">14</span>
               <span data-i18n="metrics.u2" class="font-mono-code text-xs text-[var(--accent-purple)]">FORMATS</span>
             </div>
-            <div data-i18n="metrics.m2" class="mt-2 text-xs text-[var(--text-secondary)]">OpenAPI, PDF, Office, Markdown, HTML &amp; source code</div>
+            <p data-i18n="metrics.m2" class="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">OpenAPI, PDF, Office, Markdown, HTML &amp; source code</p>
           </div>
-          <div class="px-6 py-7 sm:px-8">
-            <div class="flex items-baseline gap-2">
-              <span class="metric-num font-mono-code text-3xl font-light text-[var(--ink-white)] sm:text-4xl" data-target="11">11</span>
+          <div>
+            <div class="flex items-baseline gap-2.5">
+              <span class="metric-num font-mono-code text-4xl font-light tracking-tight text-[var(--ink-white)] sm:text-5xl" data-target="11">11</span>
               <span class="font-mono-code text-xs text-[var(--accent-purple)]">MCP v2</span>
             </div>
-            <div data-i18n="metrics.m3" class="mt-2 text-xs text-[var(--text-secondary)]">Built-in agent tools for Claude Code, Cursor &amp; Codex</div>
+            <p data-i18n="metrics.m3" class="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">Built-in agent tools for Claude Code, Cursor &amp; Codex</p>
           </div>
-          <div class="px-6 py-7 sm:px-8">
-            <div class="flex items-baseline gap-2">
-              <span class="metric-num font-mono-code text-3xl font-light text-[var(--ink-white)] sm:text-4xl" data-target="0">0</span>
+          <div>
+            <div class="flex items-baseline gap-2.5">
+              <span class="metric-num font-mono-code text-4xl font-light tracking-tight text-[var(--ink-white)] sm:text-5xl" data-target="0">0</span>
               <span data-i18n="metrics.u4" class="font-mono-code text-xs text-[var(--accent-purple)]">CLOUD</span>
             </div>
-            <div data-i18n="metrics.m4" class="mt-2 text-xs text-[var(--text-secondary)]">Docker containers or external API keys required</div>
+            <p data-i18n="metrics.m4" class="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">Docker containers or external API keys required</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- SCREEN 3: Single-Screen Core Feature Cards Narrative (6 Capabilities + Deep-Linked Command Pills) -->
-    <section id="capabilities-section" aria-labelledby="caps-heading" class="border-b border-[var(--border-subtle)] bg-[var(--bg-void)]">
-      <div class="page-wrap bp-frame bp-crosshair">
-        <div class="flex flex-col justify-between gap-4 border-b border-[var(--border-subtle)] px-6 py-10 sm:px-10 sm:py-12 lg:flex-row lg:items-end">
+    <!-- SCREEN 3: Spacious 2x3 Editorial Core Capabilities Grid -->
+    <section id="capabilities-section" aria-labelledby="caps-heading" class="border-b border-white/[0.06] bg-[var(--bg-void)]">
+      <div class="page-wrap px-6 py-24 sm:px-10 sm:py-32">
+        <div class="mb-14 flex flex-col justify-between gap-6 sm:mb-16 lg:flex-row lg:items-end">
           <div class="max-w-2xl">
             <h2 id="caps-heading" data-i18n="caps.title" class="display-h2 text-[var(--ink-white)]">
               Everything api-forge can do, in one local toolchain.
             </h2>
-            <p data-i18n="caps.lead" class="mt-3 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
+            <p data-i18n="caps.lead" class="mt-4 text-base leading-relaxed text-[var(--text-secondary)]">
               Six core workflows that take raw API docs and codebases all the way to searchable knowledge, offline previews, mocks, and AI agent tools. Click any command to try it live.
             </p>
           </div>
@@ -393,53 +400,53 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 divide-y divide-[var(--border-subtle)] md:grid-cols-2 md:divide-x lg:grid-cols-3">
-          <article class="bp-cell flex flex-col justify-between p-6 sm:p-8">
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2 sm:gap-8">
+          <article class="editorial-card flex flex-col justify-between p-7 sm:p-9">
             <div>
               <div class="flex items-center justify-between gap-2">
-                <span class="font-mono-code text-[11px] text-[var(--accent-purple)]">01</span>
-                <span data-i18n="caps.c1.stage" class="font-mono-code text-[10px] uppercase tracking-[0.1em] text-[var(--text-muted)]">Input</span>
+                <span class="font-mono-code text-xs text-[var(--accent-purple)]">01</span>
+                <span data-i18n="caps.c1.stage" class="font-mono-code text-[11px] uppercase tracking-[0.1em] text-[var(--text-muted)]">Input</span>
               </div>
-              <h3 data-i18n="caps.c1.title" class="text-card-title mt-3 text-[var(--ink-white)]">Multi-Format Document Parsing</h3>
-              <p data-i18n="caps.c1.desc" class="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+              <h3 data-i18n="caps.c1.title" class="text-card-title mt-4 text-[var(--ink-white)]">Multi-Format Document Parsing</h3>
+              <p data-i18n="caps.c1.desc" class="text-card-body mt-2.5 text-[var(--text-secondary)]">
                 Parse OpenAPI, Swagger, PDF, Office (Word, Excel, PPT), Markdown, HTML, ZIP archives, and remote URLs into clean Markdown and structured Document IR.
               </p>
             </div>
-            <div class="mt-5 flex flex-wrap gap-1.5 border-t border-[var(--border-subtle)] pt-4 font-mono-code text-[11px]">
+            <div class="mt-7 flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-5 font-mono-code text-[11px]">
               <a href="./playground.html?cmd=parse" data-cmd-deeplink="parse" class="cmd-link-pill"><span>parse</span><span aria-hidden="true">↗</span></a>
-              <span class="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 text-[var(--text-muted)]">PDF · Office · URL · YAML</span>
+              <span class="rounded-md border border-white/[0.06] bg-black/40 px-2.5 py-0.5 text-[var(--text-muted)]">PDF · Office · URL · YAML</span>
             </div>
           </article>
 
-          <article class="bp-cell flex flex-col justify-between p-6 sm:p-8">
+          <article class="editorial-card flex flex-col justify-between p-7 sm:p-9">
             <div>
               <div class="flex items-center justify-between gap-2">
-                <span class="font-mono-code text-[11px] text-[var(--accent-purple)]">02</span>
-                <span data-i18n="caps.c2.stage" class="font-mono-code text-[10px] uppercase tracking-[0.1em] text-[var(--text-muted)]">Code</span>
+                <span class="font-mono-code text-xs text-[var(--accent-purple)]">02</span>
+                <span data-i18n="caps.c2.stage" class="font-mono-code text-[11px] uppercase tracking-[0.1em] text-[var(--text-muted)]">Code</span>
               </div>
-              <h3 data-i18n="caps.c2.title" class="text-card-title mt-3 text-[var(--ink-white)]">Codebase API Extraction</h3>
-              <p data-i18n="caps.c2.desc" class="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+              <h3 data-i18n="caps.c2.title" class="text-card-title mt-4 text-[var(--ink-white)]">Codebase API Extraction</h3>
+              <p data-i18n="caps.c2.desc" class="text-card-body mt-2.5 text-[var(--text-secondary)]">
                 Scan TypeScript, JavaScript, Python, and Go repositories with AST and call-graph fusion to extract routes, schemas, and mindmaps—even when docs are missing.
               </p>
             </div>
-            <div class="mt-5 flex flex-wrap gap-1.5 border-t border-[var(--border-subtle)] pt-4 font-mono-code text-[11px]">
+            <div class="mt-7 flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-5 font-mono-code text-[11px]">
               <a href="./playground.html?cmd=read-code" data-cmd-deeplink="read-code" class="cmd-link-pill"><span>read-code</span><span aria-hidden="true">↗</span></a>
-              <span class="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 text-[var(--text-muted)]">TS · JS · Python · Go</span>
+              <span class="rounded-md border border-white/[0.06] bg-black/40 px-2.5 py-0.5 text-[var(--text-muted)]">TS · JS · Python · Go</span>
             </div>
           </article>
 
-          <article class="bp-cell flex flex-col justify-between p-6 sm:p-8">
+          <article class="editorial-card flex flex-col justify-between p-7 sm:p-9">
             <div>
               <div class="flex items-center justify-between gap-2">
-                <span class="font-mono-code text-[11px] text-[var(--accent-purple)]">03</span>
-                <span data-i18n="caps.c3.stage" class="font-mono-code text-[10px] uppercase tracking-[0.1em] text-[var(--text-muted)]">Knowledge</span>
+                <span class="font-mono-code text-xs text-[var(--accent-purple)]">03</span>
+                <span data-i18n="caps.c3.stage" class="font-mono-code text-[11px] uppercase tracking-[0.1em] text-[var(--text-muted)]">Knowledge</span>
               </div>
-              <h3 data-i18n="caps.c3.title" class="text-card-title mt-3 text-[var(--ink-white)]">Local Knowledge Base &amp; RAG</h3>
-              <p data-i18n="caps.c3.desc" class="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+              <h3 data-i18n="caps.c3.title" class="text-card-title mt-4 text-[var(--ink-white)]">Local Knowledge Base &amp; RAG</h3>
+              <p data-i18n="caps.c3.desc" class="text-card-body mt-2.5 text-[var(--text-secondary)]">
                 Index specs into domain-isolated SQLite + FTS5 knowledge bases with hybrid search, mandatory citations, incremental sync, ChromaDB/JSONL export, and a Dify API.
               </p>
             </div>
-            <div class="mt-5 flex flex-wrap gap-1.5 border-t border-[var(--border-subtle)] pt-4 font-mono-code text-[11px]">
+            <div class="mt-7 flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-5 font-mono-code text-[11px]">
               <a href="./playground.html?cmd=ingest" data-cmd-deeplink="ingest" class="cmd-link-pill"><span>ingest</span><span aria-hidden="true">↗</span></a>
               <a href="./playground.html?cmd=kb%20query" data-cmd-deeplink="kb query" class="cmd-link-pill"><span>kb query</span><span aria-hidden="true">↗</span></a>
               <a href="./playground.html?cmd=kb%20sync" data-cmd-deeplink="kb sync" class="cmd-link-pill"><span>kb sync</span><span aria-hidden="true">↗</span></a>
@@ -448,53 +455,53 @@
             </div>
           </article>
 
-          <article class="bp-cell flex flex-col justify-between p-6 sm:p-8">
+          <article class="editorial-card flex flex-col justify-between p-7 sm:p-9">
             <div>
               <div class="flex items-center justify-between gap-2">
-                <span class="font-mono-code text-[11px] text-[var(--accent-purple)]">04</span>
-                <span data-i18n="caps.c4.stage" class="font-mono-code text-[10px] uppercase tracking-[0.1em] text-[var(--text-muted)]">AI Agents</span>
+                <span class="font-mono-code text-xs text-[var(--accent-purple)]">04</span>
+                <span data-i18n="caps.c4.stage" class="font-mono-code text-[11px] uppercase tracking-[0.1em] text-[var(--text-muted)]">AI Agents</span>
               </div>
-              <h3 data-i18n="caps.c4.title" class="text-card-title mt-3 text-[var(--ink-white)]">Agent Skills &amp; MCP Server</h3>
-              <p data-i18n="caps.c4.desc" class="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+              <h3 data-i18n="caps.c4.title" class="text-card-title mt-4 text-[var(--ink-white)]">Agent Skills &amp; MCP Server</h3>
+              <p data-i18n="caps.c4.desc" class="text-card-body mt-2.5 text-[var(--text-secondary)]">
                 Compile OpenAPI specs into SKILL.md, mcp-server.json, and client configs for Claude Code, Cursor, Codex, and Dify—or run ApiForge's built-in 11-tool MCP server.
               </p>
             </div>
-            <div class="mt-5 flex flex-wrap gap-1.5 border-t border-[var(--border-subtle)] pt-4 font-mono-code text-[11px]">
+            <div class="mt-7 flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-5 font-mono-code text-[11px]">
               <a href="./playground.html?cmd=package" data-cmd-deeplink="package" class="cmd-link-pill"><span>package</span><span aria-hidden="true">↗</span></a>
               <a href="./playground.html?cmd=mcp" data-cmd-deeplink="mcp" class="cmd-link-pill"><span>mcp</span><span aria-hidden="true">↗</span></a>
-              <span class="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 text-[var(--text-muted)]">SKILL.md · stdio / SSE</span>
+              <span class="rounded-md border border-white/[0.06] bg-black/40 px-2.5 py-0.5 text-[var(--text-muted)]">SKILL.md · stdio / SSE</span>
             </div>
           </article>
 
-          <article class="bp-cell flex flex-col justify-between p-6 sm:p-8">
+          <article class="editorial-card flex flex-col justify-between p-7 sm:p-9">
             <div>
               <div class="flex items-center justify-between gap-2">
-                <span class="font-mono-code text-[11px] text-[var(--accent-purple)]">05</span>
-                <span data-i18n="caps.c5.stage" class="font-mono-code text-[10px] uppercase tracking-[0.1em] text-[var(--text-muted)]">Docs UI</span>
+                <span class="font-mono-code text-xs text-[var(--accent-purple)]">05</span>
+                <span data-i18n="caps.c5.stage" class="font-mono-code text-[11px] uppercase tracking-[0.1em] text-[var(--text-muted)]">Docs UI</span>
               </div>
-              <h3 data-i18n="caps.c5.title" class="text-card-title mt-3 text-[var(--ink-white)]">Zero-CDN Offline Interactive Docs</h3>
-              <p data-i18n="caps.c5.desc" class="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+              <h3 data-i18n="caps.c5.title" class="text-card-title mt-4 text-[var(--ink-white)]">Zero-CDN Offline Interactive Docs</h3>
+              <p data-i18n="caps.c5.desc" class="text-card-body mt-2.5 text-[var(--text-secondary)]">
                 Build a single self-contained preview.html with Scalar UI, interactive SVG call graphs, and doc-vs-code drift views—ready to open locally or share offline.
               </p>
             </div>
-            <div class="mt-5 flex flex-wrap gap-1.5 border-t border-[var(--border-subtle)] pt-4 font-mono-code text-[11px]">
+            <div class="mt-7 flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-5 font-mono-code text-[11px]">
               <a href="./playground.html?cmd=preview" data-cmd-deeplink="preview" class="cmd-link-pill"><span>preview</span><span aria-hidden="true">↗</span></a>
-              <span class="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 text-[var(--text-muted)]">Scalar · CallGraph · Zero-CDN</span>
+              <span class="rounded-md border border-white/[0.06] bg-black/40 px-2.5 py-0.5 text-[var(--text-muted)]">Scalar · CallGraph · Zero-CDN</span>
             </div>
           </article>
 
-          <article class="bp-cell flex flex-col justify-between p-6 sm:p-8">
+          <article class="editorial-card flex flex-col justify-between p-7 sm:p-9">
             <div>
               <div class="flex items-center justify-between gap-2">
-                <span class="font-mono-code text-[11px] text-[var(--accent-purple)]">06</span>
-                <span data-i18n="caps.c6.stage" class="font-mono-code text-[10px] uppercase tracking-[0.1em] text-[var(--text-muted)]">Quality</span>
+                <span class="font-mono-code text-xs text-[var(--accent-purple)]">06</span>
+                <span data-i18n="caps.c6.stage" class="font-mono-code text-[11px] uppercase tracking-[0.1em] text-[var(--text-muted)]">Quality</span>
               </div>
-              <h3 data-i18n="caps.c6.title" class="text-card-title mt-3 text-[var(--ink-white)]">API Lint, Mocks &amp; Evaluation</h3>
-              <p data-i18n="caps.c6.desc" class="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+              <h3 data-i18n="caps.c6.title" class="text-card-title mt-4 text-[var(--ink-white)]">API Lint, Mocks &amp; Evaluation</h3>
+              <p data-i18n="caps.c6.desc" class="text-card-body mt-2.5 text-[var(--text-secondary)]">
                 Validate OpenAPI specs offline, generate realistic 200/4xx/5xx mock servers, scaffold pytest contract suites, and benchmark knowledge base recall quality.
               </p>
             </div>
-            <div class="mt-5 flex flex-wrap gap-1.5 border-t border-[var(--border-subtle)] pt-4 font-mono-code text-[11px]">
+            <div class="mt-7 flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-5 font-mono-code text-[11px]">
               <a href="./playground.html?cmd=lint" data-cmd-deeplink="lint" class="cmd-link-pill"><span>lint</span><span aria-hidden="true">↗</span></a>
               <a href="./playground.html?cmd=gen-mock" data-cmd-deeplink="gen-mock" class="cmd-link-pill"><span>gen-mock</span><span aria-hidden="true">↗</span></a>
               <a href="./playground.html?cmd=gen-eval" data-cmd-deeplink="gen-eval" class="cmd-link-pill"><span>gen-eval</span><span aria-hidden="true">↗</span></a>
@@ -505,62 +512,54 @@
       </div>
     </section>
 
-    <!-- SCREEN 4: Sticky 2-Column Local-First Architecture Highlights -->
-    <section id="architecture-section" aria-labelledby="deploy-heading" class="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
-      <div class="page-wrap bp-frame bp-crosshair">
-        <div class="grid grid-cols-1 divide-y divide-[var(--border-subtle)] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
-          <div class="p-6 sm:p-10 lg:col-span-5">
+    <!-- SCREEN 4: Local-First Architecture (4-Col Thesis + 2x2 Spacious Principle Grid) -->
+    <section id="architecture-section" aria-labelledby="deploy-heading" class="border-b border-white/[0.06] bg-[var(--bg-canvas)]">
+      <div class="page-wrap px-6 py-24 sm:px-10 sm:py-32">
+        <div class="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
+          <div class="lg:col-span-4">
             <div class="lg:sticky lg:top-24">
               <h2 id="deploy-heading" data-i18n="deploy.title" class="display-h2 text-[var(--ink-white)]">
                 Local-first by construction.
               </h2>
-              <p data-i18n="deploy.subtitle" class="mt-4 text-sm leading-relaxed text-[var(--text-secondary)]">
+              <p data-i18n="deploy.subtitle" class="mt-4 text-base leading-relaxed text-[var(--text-secondary)]">
                 From an engineer's laptop to air-gapped networks, ApiForge keeps source code, specs, and SQLite indexes strictly inside your boundary.
               </p>
-              <div class="mt-8 flex flex-wrap gap-2 font-mono-code text-[11px] text-[var(--text-muted)]">
-                <span>Claude Code</span><span>·</span>
-                <span>Cursor</span><span>·</span>
-                <span>Codex</span><span>·</span>
-                <span>Dify</span><span>·</span>
-                <span>OpenAPI 3.0.3</span>
+              <div class="mt-8 flex flex-wrap gap-2 font-mono-code text-xs text-[var(--text-muted)]">
+                <span class="rounded-md border border-white/[0.07] bg-white/[0.02] px-2.5 py-1">Claude Code</span>
+                <span class="rounded-md border border-white/[0.07] bg-white/[0.02] px-2.5 py-1">Cursor</span>
+                <span class="rounded-md border border-white/[0.07] bg-white/[0.02] px-2.5 py-1">Codex</span>
+                <span class="rounded-md border border-white/[0.07] bg-white/[0.02] px-2.5 py-1">Dify</span>
+                <span class="rounded-md border border-white/[0.07] bg-white/[0.02] px-2.5 py-1">OpenAPI 3.0.3</span>
               </div>
             </div>
           </div>
 
-          <div class="divide-y divide-[var(--border-subtle)] lg:col-span-7">
-            <div class="bp-cell p-6 sm:p-9">
-              <div class="flex items-baseline justify-between gap-4">
-                <h3 data-i18n="trust.t1" class="text-card-title text-[var(--ink-white)]">100% Local Data Residency</h3>
-                <span class="font-mono-code text-[11px] text-[var(--accent-purple)]">01</span>
-              </div>
-              <p data-i18n="trust.d1" class="text-card-body mt-2 text-[var(--text-secondary)]">
+          <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:col-span-8">
+            <div class="editorial-card p-7 sm:p-8">
+              <span class="font-mono-code text-xs text-[var(--accent-purple)]">01</span>
+              <h3 data-i18n="trust.t1" class="text-card-title mt-3 text-[var(--ink-white)]">100% Local Data Residency</h3>
+              <p data-i18n="trust.d1" class="text-card-body mt-2.5 text-[var(--text-secondary)]">
                 Built on Node 22 native SQLite + FTS5. Source code, documents, and indexes never leave your machine unless you explicitly configure a remote endpoint.
               </p>
             </div>
-            <div class="bp-cell p-6 sm:p-9">
-              <div class="flex items-baseline justify-between gap-4">
-                <h3 data-i18n="trust.t2" class="text-card-title text-[var(--ink-white)]">Sandboxed &amp; Private by Default</h3>
-                <span class="font-mono-code text-[11px] text-[var(--accent-purple)]">02</span>
-              </div>
-              <p data-i18n="trust.d2" class="text-card-body mt-2 text-[var(--text-secondary)]">
+            <div class="editorial-card p-7 sm:p-8">
+              <span class="font-mono-code text-xs text-[var(--accent-purple)]">02</span>
+              <h3 data-i18n="trust.t2" class="text-card-title mt-3 text-[var(--ink-white)]">Sandboxed &amp; Private by Default</h3>
+              <p data-i18n="trust.d2" class="text-card-body mt-2.5 text-[var(--text-secondary)]">
                 File operations stay within your workspace directory; local HTTP/SSE servers bind to 127.0.0.1 with Bearer auth; external plugins stay off unless opted in.
               </p>
             </div>
-            <div class="bp-cell p-6 sm:p-9">
-              <div class="flex items-baseline justify-between gap-4">
-                <h3 data-i18n="trust.t3" class="text-card-title text-[var(--ink-white)]">Scriptable &amp; Automation-Ready</h3>
-                <span class="font-mono-code text-[11px] text-[var(--accent-purple)]">03</span>
-              </div>
-              <p data-i18n="trust.d3" class="text-card-body mt-2 text-[var(--text-secondary)]">
+            <div class="editorial-card p-7 sm:p-8">
+              <span class="font-mono-code text-xs text-[var(--accent-purple)]">03</span>
+              <h3 data-i18n="trust.t3" class="text-card-title mt-3 text-[var(--ink-white)]">Scriptable &amp; Automation-Ready</h3>
+              <p data-i18n="trust.d3" class="text-card-body mt-2.5 text-[var(--text-secondary)]">
                 Every command outputs clean human text, structured JSON, or streaming NDJSON with dry-run previews—easy to compose into shell scripts, IDEs, and CI workflows.
               </p>
             </div>
-            <div class="bp-cell p-6 sm:p-9">
-              <div class="flex items-baseline justify-between gap-4">
-                <h3 data-i18n="trust.t4" class="text-card-title text-[var(--ink-white)]">Open Standards First</h3>
-                <span class="font-mono-code text-[11px] text-[var(--accent-purple)]">04</span>
-              </div>
-              <p data-i18n="trust.d4" class="text-card-body mt-2 text-[var(--text-secondary)]">
+            <div class="editorial-card p-7 sm:p-8">
+              <span class="font-mono-code text-xs text-[var(--accent-purple)]">04</span>
+              <h3 data-i18n="trust.t4" class="text-card-title mt-3 text-[var(--ink-white)]">Open Standards First</h3>
+              <p data-i18n="trust.d4" class="text-card-body mt-2.5 text-[var(--text-secondary)]">
                 Zero proprietary lock-in: every output uses open formats including OpenAPI 3.0.3, JSON Schema, MCP v2 manifests, Markdown, and portable pytest suites.
               </p>
             </div>
@@ -569,50 +568,51 @@
       </div>
     </section>
 
-    <!-- SCREEN 5: Grounded Developer FAQ (Matches FAQPage JSON-LD 1-to-1 for Rich Search Snippets) -->
-    <section id="faq-section" aria-labelledby="faq-heading" class="border-b border-[var(--border-subtle)] bg-[var(--bg-void)]">
-      <div class="page-wrap bp-frame bp-crosshair">
-        <div class="grid grid-cols-1 divide-y divide-[var(--border-subtle)] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
-          <div class="p-6 sm:p-10 lg:col-span-4">
+    <!-- SCREEN 5: Focused Centered FAQ Accordion (Matches FAQPage JSON-LD 1-to-1) -->
+    <section id="faq-section" aria-labelledby="faq-heading" class="border-b border-white/[0.06] bg-[var(--bg-void)]">
+      <div class="page-wrap px-6 py-24 sm:px-10 sm:py-32">
+        <div class="mx-auto max-w-3xl">
+          <div class="mb-12 text-center sm:mb-14">
             <h2 id="faq-heading" data-i18n="faq.title" class="display-h2 text-[var(--ink-white)]">Frequently asked questions.</h2>
-            <p data-i18n="faq.lead" class="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+            <p data-i18n="faq.lead" class="mt-4 text-base leading-relaxed text-[var(--text-secondary)]">
               Key details on local execution, supported formats, and AI agent integration.
             </p>
           </div>
-          <div class="divide-y divide-[var(--border-subtle)] lg:col-span-8">
-            <details class="faq-item bp-cell p-6 sm:px-8" open>
-              <summary class="flex items-center justify-between gap-4 text-sm font-semibold text-[var(--ink-white)]">
+
+          <div class="divide-y divide-white/[0.08] border-y border-white/[0.08]">
+            <details class="faq-item py-6" open>
+              <summary class="flex items-center justify-between gap-6 text-[15px] font-normal text-[var(--ink-white)] sm:text-base">
                 <span data-i18n="faq.q1">Does api-forge require Docker, a vector database, or cloud API keys?</span>
-                <span class="faq-plus font-mono-code text-base text-[var(--text-muted)]" aria-hidden="true">+</span>
+                <span class="faq-plus shrink-0 font-mono-code text-lg text-[var(--text-muted)]" aria-hidden="true">+</span>
               </summary>
-              <p data-i18n="faq.a1" class="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+              <p data-i18n="faq.a1" class="mt-3.5 pr-8 text-sm leading-7 text-[var(--text-secondary)]">
                 No. api-forge runs 100% locally on Node.js 22+ using native SQLite and FTS5 for full-text and hybrid retrieval. No Docker containers, external vector databases, or cloud LLM keys are required.
               </p>
             </details>
-            <details class="faq-item bp-cell p-6 sm:px-8">
-              <summary class="flex items-center justify-between gap-4 text-sm font-semibold text-[var(--ink-white)]">
+            <details class="faq-item py-6">
+              <summary class="flex items-center justify-between gap-6 text-[15px] font-normal text-[var(--ink-white)] sm:text-base">
                 <span data-i18n="faq.q2">Which document formats and programming languages are supported?</span>
-                <span class="faq-plus font-mono-code text-base text-[var(--text-muted)]" aria-hidden="true">+</span>
+                <span class="faq-plus shrink-0 font-mono-code text-lg text-[var(--text-muted)]" aria-hidden="true">+</span>
               </summary>
-              <p data-i18n="faq.a2" class="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+              <p data-i18n="faq.a2" class="mt-3.5 pr-8 text-sm leading-7 text-[var(--text-secondary)]">
                 You can parse OpenAPI 3.x, Swagger, PDF, Office files (Word, Excel, PowerPoint), Markdown, HTML, XML, ZIP archives, and remote URLs. For source code, read-code analyzes TypeScript, JavaScript, Python, and Go repositories.
               </p>
             </details>
-            <details class="faq-item bp-cell p-6 sm:px-8">
-              <summary class="flex items-center justify-between gap-4 text-sm font-semibold text-[var(--ink-white)]">
+            <details class="faq-item py-6">
+              <summary class="flex items-center justify-between gap-6 text-[15px] font-normal text-[var(--ink-white)] sm:text-base">
                 <span data-i18n="faq.q3">Which AI coding assistants and agent frameworks work with api-forge?</span>
-                <span class="faq-plus font-mono-code text-base text-[var(--text-muted)]" aria-hidden="true">+</span>
+                <span class="faq-plus shrink-0 font-mono-code text-lg text-[var(--text-muted)]" aria-hidden="true">+</span>
               </summary>
-              <p data-i18n="faq.a3" class="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+              <p data-i18n="faq.a3" class="mt-3.5 pr-8 text-sm leading-7 text-[var(--text-secondary)]">
                 The package command generates Anthropic SKILL.md, mcp-server.json, and ready-to-import configs for Claude Code, Cursor, Codex, and Dify. You can also attach api-forge's built-in 11-tool MCP v2 server via stdio, HTTP, or SSE.
               </p>
             </details>
-            <details class="faq-item bp-cell p-6 sm:px-8">
-              <summary class="flex items-center justify-between gap-4 text-sm font-semibold text-[var(--ink-white)]">
+            <details class="faq-item py-6">
+              <summary class="flex items-center justify-between gap-6 text-[15px] font-normal text-[var(--ink-white)] sm:text-base">
                 <span data-i18n="faq.q4">Can I share generated API documentation in an air-gapped or offline environment?</span>
-                <span class="faq-plus font-mono-code text-base text-[var(--text-muted)]" aria-hidden="true">+</span>
+                <span class="faq-plus shrink-0 font-mono-code text-lg text-[var(--text-muted)]" aria-hidden="true">+</span>
               </summary>
-              <p data-i18n="faq.a4" class="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+              <p data-i18n="faq.a4" class="mt-3.5 pr-8 text-sm leading-7 text-[var(--text-secondary)]">
                 Yes. The preview command compiles a single self-contained preview.html using Scalar UI with zero external CDN requests, including interactive call graphs and doc-vs-code drift inspection.
               </p>
             </details>
@@ -621,24 +621,22 @@
       </div>
     </section>
 
-    <!-- SCREEN 6: Quiet Authoritative Closing Blueprint -->
-    <section aria-labelledby="cta-heading" class="bg-[var(--bg-canvas)]">
-      <div class="page-wrap bp-frame bp-crosshair px-6 py-20 sm:px-10 sm:py-24">
-        <div class="flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-end">
-          <div class="max-w-2xl">
-            <h2 id="cta-heading" data-i18n="cta.title" class="display-h2 text-[var(--ink-white)]">Build your local API intelligence layer.</h2>
-            <p data-i18n="cta.subtitle" class="mt-4 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
-              Download the latest release from GitHub, try all 16 commands interactively in the CLI Playground, or browse the source repository.
-            </p>
-          </div>
-          <div class="flex flex-wrap items-center gap-3">
+    <!-- SCREEN 6: Centered Closing CTA with Open Breathing Room -->
+    <section aria-labelledby="cta-heading" class="relative overflow-hidden bg-[var(--bg-canvas)]">
+      <div class="page-wrap px-6 py-24 sm:px-10 sm:py-32">
+        <div class="mx-auto max-w-2xl text-center">
+          <h2 id="cta-heading" data-i18n="cta.title" class="display-h2 text-[var(--ink-white)]">Build your local API intelligence layer.</h2>
+          <p data-i18n="cta.subtitle" class="mt-5 text-base leading-relaxed text-[var(--text-secondary)]">
+            Download the latest release from GitHub, try all 16 commands interactively in the CLI Playground, or browse the source repository.
+          </p>
+          <div class="mt-9 flex flex-wrap items-center justify-center gap-3.5">
             <a href="https://github.com/my-viggo-pod/api-forge/releases" target="_blank" rel="noopener noreferrer"
-               class="inline-flex items-center gap-2 rounded-lg bg-[var(--accent-purple)] px-6 py-3 text-sm font-semibold text-[var(--ink-on-accent)] transition hover:bg-[var(--accent-purple-hover)]">
+               class="inline-flex h-11 items-center gap-2 rounded-lg bg-[#f4f4f6] px-6 text-sm font-medium text-[#09090b] transition hover:bg-white">
               <span data-i18n="cta.download">Download on GitHub Releases</span>
               <span aria-hidden="true">↗</span>
             </a>
             <a href="./playground.html" data-internal-page="./playground.html" data-i18n="cta.playground"
-               class="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-white/[0.03] px-5 py-3 text-sm font-medium text-[var(--ink-white)] transition hover:border-[var(--border-strong)] hover:bg-white/[0.06]">
+               class="inline-flex h-11 items-center gap-1.5 rounded-lg border border-white/[0.12] bg-white/[0.03] px-5 text-sm font-normal text-[var(--ink-white)] transition hover:border-white/[0.24] hover:bg-white/[0.06]">
               Open CLI Playground →
             </a>
           </div>
