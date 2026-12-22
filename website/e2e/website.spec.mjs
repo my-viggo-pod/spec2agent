@@ -78,10 +78,12 @@ async function run() {
   assert.ok(indexHtml.includes('og:image'), "Missing og:image in dist/index.html");
   assert.ok(indexHtml.includes('twitter:card'), "Missing twitter:card in dist/index.html");
 
-  const capturedPath = path.join(WEBSITE_DIR, "data", "captured-cli-outputs.json");
-  assert.ok(fs.existsSync(capturedPath), "Missing website/data/captured-cli-outputs.json");
-  const captured = JSON.parse(fs.readFileSync(capturedPath, "utf8"));
-  assert.equal(captured.meta?.capturedFromRealBin, true, "capturedFromRealBin must be true");
+  const truthPath = path.join(WEBSITE_DIR, "src", "data", "site-truth.json");
+  assert.ok(fs.existsSync(truthPath), "Missing website/src/data/site-truth.json");
+  const siteTruth = JSON.parse(fs.readFileSync(truthPath, "utf8"));
+  assert.equal(siteTruth.capturedFromRealBin, true, "site-truth.json capturedFromRealBin must be true");
+  const capturedPath = path.join(WEBSITE_DIR, "src", "data", "captured-cli-outputs.json");
+  assert.ok(fs.existsSync(capturedPath), "Missing website/src/data/captured-cli-outputs.json");
 
   const pw = await loadPlaywright();
   const useVirtual = Boolean(process.env.USE_VIRTUAL_ORIGIN);
@@ -136,7 +138,11 @@ async function run() {
         const ld = JSON.parse(document.querySelector('script[type="application/ld+json"]')?.textContent || "{}");
         const footerText = document.querySelector("footer")?.textContent || "";
         return {
-          hasReal: Boolean(window.REAL_CAPTURED_OUTPUTS?.ingest?.textLines?.some((l) => l.includes("doc-api-f0827aff52e3"))),
+          hasReal: Boolean(window.REAL_CAPTURED_OUTPUTS?.ingest?.textLines?.some((l) => /doc-api-[0-9a-f]+/.test(l))),
+          hasTruth: Boolean(window.SITE_TRUTH?.counts?.mcpTools >= 13 && window.SITE_TRUTH?.counts?.fileExtensions >= 39),
+          inputRows: document.querySelectorAll("#inputsList > li").length,
+          irTabs: document.querySelectorAll("[data-ir-tab]").length,
+          irCodeLen: (document.getElementById("irOutputCode")?.textContent || "").length,
           graphTypes: (ld["@graph"] || []).map((n) => n["@type"]),
           cardCount: document.querySelectorAll("#capabilities-section article").length,
           deepLinkCount: document.querySelectorAll('a[data-cmd-deeplink]').length,
@@ -144,6 +150,10 @@ async function run() {
         };
       });
       assert.equal(info.hasReal, true, "Hero REAL_CAPTURED_OUTPUTS missing ingest docId");
+      assert.equal(info.hasTruth, true, "window.SITE_TRUTH missing repo-scanned counts");
+      assert.equal(info.inputRows, 6, `Expected 6 input format rows, got ${info.inputRows}`);
+      assert.equal(info.irTabs, 4, `Expected 4 IR output tabs, got ${info.irTabs}`);
+      assert.ok(info.irCodeLen > 80, "Expected hydrated real IR JSON output in #irOutputCode");
       assert.ok(info.graphTypes.includes("SoftwareApplication") && info.graphTypes.includes("FAQPage"), `Missing JSON-LD types: ${info.graphTypes}`);
       assert.equal(info.cardCount, 6, `Expected 6 core capability cards, got ${info.cardCount}`);
       assert.ok(info.deepLinkCount >= 12, `Expected >= 12 command deep links, got ${info.deepLinkCount}`);

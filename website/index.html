@@ -73,7 +73,7 @@
             "name": "No OpenAPI spec — can it extract endpoints directly from backend source code?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. Run spec2agent read-code on TypeScript, JavaScript, Python, or Go repositories. It parses ASTs and call graphs (with optional codebase-memory-mcp fallback for other languages) to emit OpenAPI 3.0.3 ApiSpecIR, api.md, CallGraphIR, and mindmap.json."
+              "text": "Yes. Run spec2agent read-code on TypeScript, JavaScript, Python, or Go repositories. It parses ASTs and call graphs (with optional codebase-memory-mcp fallback for other languages) to emit OpenAPI 3.0.3 ApiSpecIR, api.md, CallGraphIR, and mindmap.json"
             }
           },
           {
@@ -81,7 +81,7 @@
             "name": "Why SQLite + FTS5 instead of an external vector database?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Node.js 22+ ships node:sqlite and FTS5 natively, eliminating Docker and cloud embedding keys. Hybrid weighted RRF retrieval attaches mandatory source citations to every hit. You can still configure a local loopback embedding endpoint or switch to the optional WeKnora-lite driver."
+              "text": "Node.js 22+ ships node:sqlite and FTS5 natively, eliminating Docker and cloud embedding keys. Hybrid weighted RRF retrieval attaches mandatory source citations to every hit. You can still configure SPEC2AGENT_EMBEDDING_URL or opt into WeKnora-lite."
             }
           },
           {
@@ -97,7 +97,7 @@
             "name": "What's the difference between spec-only and external-ts modes in package?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "By default (builtin), package outputs spec-only manifests (SKILL.md, mcp-server.json, and Tier-1 client configs) without binding them to Spec2Agent own Self-MCP. When you need a runnable TypeScript MCP server for the target API, use the openapi-mcp-generator adapter (external-ts mode)."
+              "text": "By default (builtin), package outputs spec-only manifests (SKILL.md, mcp-server.json, and Tier-1 client configs) without binding them to Spec2Agent's Self-MCP. When you need a runnable TypeScript MCP server for the target API, use the openapi-mcp-generator adapter (external-ts mode)."
             }
           },
           {
@@ -113,7 +113,7 @@
             "name": "How are local security and SSRF boundaries enforced?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "File I/O is sandboxed under --workdir with symlink escape blocking. Local HTTP/SSE servers bind strictly to 127.0.0.1 and require Bearer auth (exit 8 if missing). Remote URL fetching blocks loopback/metadata IPs by default, and external plugins remain opt-in."
+              "text": "File I/O is sandboxed under --workdir with symlink escape blocking. Local HTTP/SSE servers bind strictly to 127.0.0.1 and require Bearer auth (exit code 8 if missing). Remote URL fetching blocks loopback/metadata IPs by default, and external plugins remain opt-in."
             }
           }
         ]
@@ -137,7 +137,7 @@
         <a href="./index.html" data-internal-page="./index.html" class="flex items-center gap-2 py-2 pr-1 text-[var(--ink-white)] transition-opacity hover:opacity-80 whitespace-nowrap">
           <span class="inline-flex h-2 w-2 rounded-full bg-[var(--accent-purple)]"></span>
           <span class="font-mono-code text-[15px] font-semibold tracking-tight text-white">spec2agent</span>
-          <span class="hidden rounded border border-white/[0.09] px-1.5 py-0.5 font-mono-code text-[10px] leading-none text-[var(--text-muted)] sm:inline-block">v0.1.0</span>
+          <span data-repo-version class="hidden rounded border border-white/[0.09] px-1.5 py-0.5 font-mono-code text-[10px] leading-none text-[var(--text-muted)] sm:inline-block">v0.1.0</span>
         </a>
 
         <nav aria-label="Primary navigation" class="hidden items-center gap-4 ml-1 md:flex lg:gap-5 lg:ml-2">
@@ -270,7 +270,7 @@
         <div class="mx-auto max-w-4xl text-center">
 
           <h1 id="hero-heading" data-i18n="hero.title" class="display-h1 text-center text-[var(--ink-white)]">
-            The local compiler for API intelligence.
+            The local compiler for API intelligence
           </h1>
 
           <p data-i18n="hero.subtitle" class="mx-auto mt-7 max-w-3xl text-lg font-normal leading-relaxed text-[#c2c5cf] sm:text-xl">
@@ -350,7 +350,7 @@
               Supported input formats, in one list
             </h2>
           </div>
-          <a href="./playground.html?cmd=parse" class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[var(--surface-1)] px-3.5 py-2 font-mono-code text-xs text-[var(--ink-soft)] transition hover:border-[var(--accent-purple)] hover:text-white">
+          <a href="./playground.html?cmd=parse" data-internal-page class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[var(--surface-1)] px-3.5 py-2 font-mono-code text-xs text-[var(--ink-soft)] transition hover:border-[var(--accent-purple)] hover:text-white">
             <span data-i18n="inputs.cta">Try parse in Playground</span>
             <span aria-hidden="true">↗</span>
           </a>
@@ -363,7 +363,7 @@
               <div data-i18n="inputs.r1.sub" class="mt-0.5 text-xs text-[var(--text-muted)]">Native schema parser</div>
             </div>
             <div class="flex flex-wrap gap-1.5 font-mono-code text-xs md:col-span-6">
-              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">OpenAPI 3.0 / 3.1</span>
+              <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">OpenAPI 3.x</span>
               <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">Swagger 2.0</span>
               <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">.yaml / .yml</span>
               <span class="rounded border border-white/[0.1] bg-black/50 px-2 py-0.5 text-[var(--ink-soft)]">.json</span>
@@ -455,7 +455,7 @@
           <h2 id="outputs-heading" data-i18n="outputs.title" class="display-h2 text-[var(--ink-white)]">
             Canonical IR outputs from real CLI runs
           </h2>
-          <a href="./playground.html?cmd=parse&amp;format=json" class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[var(--surface-1)] px-3.5 py-2 font-mono-code text-xs text-[var(--ink-soft)] transition hover:border-[var(--accent-purple)] hover:text-white">
+          <a href="./playground.html?cmd=parse&amp;format=json" data-internal-page class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[var(--surface-1)] px-3.5 py-2 font-mono-code text-xs text-[var(--ink-soft)] transition hover:border-[var(--accent-purple)] hover:text-white">
             <span data-i18n="outputs.cta">Inspect full JSON in Playground</span>
             <span aria-hidden="true">↗</span>
           </a>
@@ -507,7 +507,7 @@
       </div>
     </section>
 
-    <!-- SCREEN 3: Compact 1-Screen Core Capabilities Grid (3x2) -->
+    <!-- SCREEN 4: Compact 1-Screen Core Capabilities Grid (3x2) -->
     <section id="capabilities-section" aria-labelledby="caps-heading" class="flex min-h-[calc(100vh-3.5rem)] items-center border-b border-white/[0.07] bg-[var(--bg-void)]">
       <div class="page-wrap px-6 py-12 sm:px-10 sm:py-14">
         <div class="mb-8">
@@ -601,7 +601,7 @@
       </div>
     </section>
 
-    <!-- SCREEN 3: Local-First Architecture (Bento Large 7 + Small 5 / Small 5 + Large 7) -->
+    <!-- SCREEN 5: Local-First Architecture (Bento Large 7 + Small 5 / Small 5 + Large 7) -->
     <section id="architecture-section" aria-labelledby="deploy-heading" class="border-b border-white/[0.07] bg-[var(--bg-void)]">
       <div class="page-wrap px-6 py-24 sm:px-10 sm:py-32">
         <div class="mb-14 flex flex-col justify-between gap-6 sm:mb-16 lg:flex-row lg:items-end">
@@ -655,7 +655,7 @@
       </div>
     </section>
 
-    <!-- SCREEN 4: Bold Centered FAQ Accordion (Matches FAQPage JSON-LD 1-to-1) -->
+    <!-- SCREEN 6: Bold Centered FAQ Accordion (Matches FAQPage JSON-LD 1-to-1) -->
         <section id="faq-section" aria-labelledby="faq-heading" class="border-b border-white/[0.07] bg-[var(--bg-canvas)]">
       <div class="page-wrap px-6 py-20 sm:px-10 sm:py-24">
         <div class="mx-auto max-w-4xl">
@@ -680,7 +680,7 @@
                 <span class="faq-plus shrink-0 font-mono-code text-xl text-[var(--text-muted)]" aria-hidden="true">+</span>
               </summary>
               <p data-i18n="faq.a2" class="mt-3 pr-8 text-sm leading-7 text-[#b5b8c4] sm:text-[15px]">
-                Node.js 22+ ships <code class="font-mono-code text-[var(--accent-tint)]">node:sqlite</code> and FTS5 natively, eliminating Docker and cloud embedding keys. Hybrid weighted RRF retrieval attaches mandatory source citations to every hit. You can still point <code class="font-mono-code text-[var(--accent-tint)]">SPEC2AGENT_EMBEDDING_URL</code> at a local loopback server or opt into <code class="font-mono-code text-[var(--accent-tint)]">WeKnora-lite</code>.
+                Node.js 22+ ships <code class="font-mono-code text-[var(--accent-tint)]">node:sqlite</code> and FTS5 natively, eliminating Docker and cloud embedding keys. Hybrid weighted RRF retrieval attaches mandatory source citations to every hit. You can still point <code class="font-mono-code text-[var(--accent-tint)]">SPEC2AGENT_EMBEDDING_URL</code> at a local loopback server or opt into <code class="font-mono-code text-[var(--accent-tint)]">WeKnora-lite</code>
               </p>
             </details>
 
@@ -690,7 +690,7 @@
                 <span class="faq-plus shrink-0 font-mono-code text-xl text-[var(--text-muted)]" aria-hidden="true">+</span>
               </summary>
               <p data-i18n="faq.a3" class="mt-3 pr-8 text-sm leading-7 text-[#b5b8c4] sm:text-[15px]">
-                Pass <code class="font-mono-code text-[var(--accent-tint)]">--doc-spec</code> to <code class="font-mono-code text-[var(--accent-tint)]">read-code</code> or <code class="font-mono-code text-[var(--accent-tint)]">--code-spec</code> to <code class="font-mono-code text-[var(--accent-tint)]">preview</code>. Both sources normalize into canonical IR so route, method, and schema mismatches are surfaced as structured drift badges inside the offline <code class="font-mono-code text-[var(--accent-tint)]">preview.html</code>.
+                Pass <code class="font-mono-code text-[var(--accent-tint)]">--doc-spec</code> to <code class="font-mono-code text-[var(--accent-tint)]">read-code</code> or <code class="font-mono-code text-[var(--accent-tint)]">--code-spec</code> to <code class="font-mono-code text-[var(--accent-tint)]">preview</code>. Both sources normalize into canonical IR so route, method, and schema mismatches are surfaced as structured drift badges inside the offline <code class="font-mono-code text-[var(--accent-tint)]">preview.html</code>
               </p>
             </details>
 
@@ -732,7 +732,7 @@
     <section aria-labelledby="cta-heading" class="bg-[var(--bg-void)]">
       <div class="page-wrap px-6 py-24 sm:px-10 sm:py-32">
         <div class="bento-card-lg mx-auto max-w-4xl px-8 py-14 text-center sm:px-16 sm:py-20">
-          <h2 id="cta-heading" data-i18n="cta.title" class="display-h2 text-[var(--ink-white)]">Build your local API intelligence layer.</h2>
+          <h2 id="cta-heading" data-i18n="cta.title" class="display-h2 text-[var(--ink-white)]">Build your local API intelligence layer</h2>
           <p data-i18n="cta.subtitle" class="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-[#b8bbc7] sm:text-lg">
             Download the latest release from GitHub, try all 18 commands interactively in the CLI Playground, or browse the source repository.
           </p>

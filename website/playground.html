@@ -60,7 +60,7 @@
         <a href="./index.html" data-internal-page="./index.html" class="flex items-center gap-2 py-2 pr-1 text-[var(--ink-white)] transition-opacity hover:opacity-80 whitespace-nowrap">
           <span class="inline-flex h-2 w-2 rounded-full bg-[var(--accent-purple)]"></span>
           <span class="font-mono-code text-[15px] font-semibold tracking-tight text-white">spec2agent</span>
-          <span class="hidden rounded border border-white/[0.09] px-1.5 py-0.5 font-mono-code text-[10px] leading-none text-[var(--text-muted)] sm:inline-block">v0.1.0</span>
+          <span data-repo-version class="hidden rounded border border-white/[0.09] px-1.5 py-0.5 font-mono-code text-[10px] leading-none text-[var(--text-muted)] sm:inline-block">v0.1.0</span>
         </a>
 
         <nav aria-label="Primary navigation" class="hidden items-center gap-4 ml-1 md:flex lg:gap-5 lg:ml-2">
@@ -216,11 +216,12 @@
         <!-- Pane 2: 3-OS xterm Terminal -->
         <div class="flex h-[620px] flex-col gap-3">
           <div class="term-frame flex flex-1 flex-col">
-            <div class="term-chrome-bar chrome-linux items-center justify-between border-b border-white/[0.06] bg-white/[0.03] px-4 py-2 text-[11px] text-[var(--text-secondary)]">
+            <div class="term-chrome-bar chrome-linux flex items-center justify-between border-b border-white/[0.15] bg-white/[0.03] px-4 py-2 text-[11px] text-[var(--text-secondary)]">
               <div class="flex items-center gap-2"><span class="h-2 w-2 rounded-sm bg-[var(--chrome-green)]"></span><span class="font-mono-code text-[var(--text-primary)]">bash — ~/workspace/spec2agent</span></div>
-              <span id="pgTermStatus" class="font-mono-code text-[10px]">READY</span>
-            </div>
-            <div class="flex items-center gap-3 font-mono-code text-xs text-[var(--text-muted)]"><span>─</span><span>□</span><span>✕</span></div>
+              <div class="flex items-center gap-4">
+                <span id="pgTermStatus" class="font-mono-code text-[10px]">READY</span>
+                <div class="flex items-center gap-3 font-mono-code text-xs text-[var(--text-muted)]"><span>─</span><span>□</span><span>✕</span></div>
+              </div>
             </div>
             <div id="pgXtermMount" class="min-h-0 flex-1 overflow-hidden"></div>
             <div class="linux-stderr-strip items-center justify-between border-t border-white/[0.06] bg-black/50 px-3.5 py-1.5 font-mono-code text-[10px] text-[var(--text-muted)]">
