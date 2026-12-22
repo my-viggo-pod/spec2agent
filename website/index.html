@@ -153,51 +153,38 @@
           </div>
 
           <div id="downloadMenuPanel" role="menu" aria-labelledby="downloadMenuBtn" hidden
-               class="nav-dropdown-panel absolute right-0 top-full mt-2 w-72 rounded-xl border border-white/[0.12] bg-[#0c0c0f]/95 p-1.5 shadow-2xl backdrop-blur-xl">
-            <div data-i18n="dl.header" class="px-2.5 py-1.5 font-mono-code text-[11px] text-[var(--text-muted)]">Install &amp; Download</div>
+               class="nav-dropdown-panel absolute right-0 top-full mt-2 w-80 rounded-xl border border-white/[0.12] bg-[#0c0c0f]/95 p-1.5 shadow-2xl backdrop-blur-xl">
+            <div data-i18n="dl.header" class="px-2.5 py-1.5 font-mono-code text-[11px] text-[var(--text-muted)]">Install · Node.js &gt;= 22.13 (universal)</div>
 
-            <button type="button" role="menuitem" data-copy-platform="macos" class="nav-dropdown-item">
-              <span class="flex items-center gap-2.5 min-w-0">
-                <svg class="h-4 w-4 shrink-0 text-[var(--text-secondary)]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.79-.96 2.84 1.04.08 2.09-.52 2.72-1.3z"></path>
-                </svg>
-                <span class="min-w-0">
-                  <span data-i18n="dl.macTitle" class="block truncate text-sm font-medium text-white">macOS (Apple Silicon &amp; Intel)</span>
-                  <span data-i18n="dl.macSub" class="block truncate text-xs text-[var(--text-muted)]">Copy shell install command</span>
-                </span>
+            <button type="button" role="menuitem" data-copy-platform="npm" class="nav-dropdown-item">
+              <span class="min-w-0">
+                <span data-i18n="dl.npmTitle" class="block truncate text-sm font-medium text-white">npm install -g (v0.1.0 .tgz)</span>
+                <span data-i18n="dl.npmSub" class="block truncate text-xs text-[var(--text-muted)]">macOS, Linux &amp; Windows · copy command</span>
+              </span>
+              <span class="shrink-0 font-mono-code text-[11px] text-[var(--accent-purple)]">$</span>
+            </button>
+
+            <a role="menuitem" data-release-tarball href="https://github.com/my-viggo-pod/spec2agent/releases/download/v0.1.0/spec2agent-0.1.0.tgz" class="nav-dropdown-item">
+              <span class="min-w-0">
+                <span data-i18n="dl.tarballTitle" class="block truncate text-sm font-medium text-white">Download spec2agent-0.1.0.tgz</span>
+                <span data-i18n="dl.tarballSub" class="block truncate text-xs text-[var(--text-muted)]">npm tarball from GitHub Release</span>
+              </span>
+              <span class="shrink-0 font-mono-code text-[11px] text-[var(--text-muted)]">↓</span>
+            </a>
+
+            <button type="button" role="menuitem" data-copy-platform="source" class="nav-dropdown-item">
+              <span class="min-w-0">
+                <span data-i18n="dl.sourceTitle" class="block truncate text-sm font-medium text-white">Build from source (git clone)</span>
+                <span data-i18n="dl.sourceSub" class="block truncate text-xs text-[var(--text-muted)]">Copy clone &amp; build command</span>
               </span>
               <span class="shrink-0 font-mono-code text-[11px] text-[var(--text-muted)]">⌘</span>
             </button>
 
-            <button type="button" role="menuitem" data-copy-platform="linux" class="nav-dropdown-item">
-              <span class="flex items-center gap-2.5 min-w-0">
-                <svg class="h-4 w-4 shrink-0 text-[var(--text-secondary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <polyline points="4 17 10 11 4 5"></polyline>
-                  <line x1="12" y1="19" x2="20" y2="19"></line>
-                </svg>
-                <span class="min-w-0">
-                  <span data-i18n="dl.linuxTitle" class="block truncate text-sm font-medium text-white">Linux (x64 &amp; arm64)</span>
-                  <span data-i18n="dl.linuxSub" class="block truncate text-xs text-[var(--text-muted)]">Copy bash install command</span>
-                </span>
-              </span>
-              <span class="shrink-0 font-mono-code text-[11px] text-[var(--text-muted)]">$</span>
-            </button>
-
-            <button type="button" role="menuitem" data-copy-platform="windows" class="nav-dropdown-item">
-              <span class="flex items-center gap-2.5 min-w-0">
-                <svg class="h-4 w-4 shrink-0 text-[var(--text-secondary)]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M3 5.55 10.35 4.5v7.1H3V5.55zm0 12.9 7.35 1.05v-7.05H3v6zm8.25 1.18L21 21v-8.55h-9.75v7.18zm0-15.26v7.23H21V3l-9.75 1.37z"></path>
-                </svg>
-                <span class="min-w-0">
-                  <span data-i18n="dl.winTitle" class="block truncate text-sm font-medium text-white">Windows (PowerShell 7+)</span>
-                  <span data-i18n="dl.winSub" class="block truncate text-xs text-[var(--text-muted)]">Copy PowerShell install command</span>
-                </span>
-              </span>
-              <span class="shrink-0 font-mono-code text-[11px] text-[var(--text-muted)]">PS</span>
-            </button>
-
             <div class="my-1.5 border-t border-white/[0.08]"></div>
 
+            <a role="menuitem" data-release-checksums href="https://github.com/my-viggo-pod/spec2agent/releases/download/v0.1.0/SHA256SUMS.txt" target="_blank" rel="noopener noreferrer" class="nav-dropdown-item">
+              <span data-i18n="dl.checksums" class="text-xs text-[var(--text-secondary)]">SHA256SUMS.txt ↗</span>
+            </a>
             <a role="menuitem" href="https://github.com/my-viggo-pod/spec2agent/releases" target="_blank" rel="noopener noreferrer" class="nav-dropdown-item">
               <span data-i18n="dl.releases" class="text-sm text-[var(--ink-soft)]">All Releases on GitHub ↗</span>
             </a>
@@ -240,7 +227,7 @@
           <div class="mx-auto mt-8 flex max-w-2xl items-center justify-between gap-3 rounded-xl border border-white/[0.1] bg-[#08080c]/95 px-4 py-3 font-mono-code text-[13px] text-[var(--ink-body)]">
             <div class="flex min-w-0 items-center gap-2.5">
               <span class="select-none font-semibold text-[var(--accent-purple)]">$</span>
-              <span data-overflow-tip class="truncate">git clone https://github.com/my-viggo-pod/spec2agent.git &amp;&amp; cd spec2agent &amp;&amp; npm ci &amp;&amp; npm run build</span>
+              <span data-overflow-tip class="truncate">npm install -g https://github.com/my-viggo-pod/spec2agent/releases/download/v0.1.0/spec2agent-0.1.0.tgz</span>
             </div>
             <button type="button" id="copyHeroCmdBtn" data-i18n="common.copy"
                     class="shrink-0 rounded-lg border border-white/[0.12] bg-black px-3.5 py-1.5 text-xs font-medium text-[var(--ink-soft)] transition hover:border-white/[0.26] hover:text-white">
@@ -283,7 +270,7 @@
         <noscript>
           <div class="mx-auto mt-8 max-w-2xl rounded-xl border border-white/[0.1] bg-[var(--surface-1)] p-4 font-mono-code text-sm text-[var(--ink-body)]">
             JavaScript is disabled. Install spec2agent locally:
-            <code>git clone https://github.com/my-viggo-pod/spec2agent.git &amp;&amp; cd spec2agent &amp;&amp; npm ci &amp;&amp; npm run build</code>
+            <code>npm install -g https://github.com/my-viggo-pod/spec2agent/releases/download/v0.1.0/spec2agent-0.1.0.tgz</code>
           </div>
         </noscript>
       </div>
