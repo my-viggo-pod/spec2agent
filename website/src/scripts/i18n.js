@@ -285,14 +285,14 @@ export function applyLanguage(lang, { syncUrl = false } = {}) {
   });
   const GH_DOCS = currentLang === "zh"
     ? {
-        readme: "https://github.com/my-viggo-pod/spec2agent/blob/master/README.zh-CN.md",
-        quickstart: "https://github.com/my-viggo-pod/spec2agent/blob/master/README.zh-CN.md#%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B",
-        mcp: "https://github.com/my-viggo-pod/spec2agent/blob/master/README.zh-CN.md#%E8%87%AA%E8%BA%AB-mcp-server"
+        readme: "https://github.com/my-viggo-pod/spec2agent/blob/main/README.zh-CN.md",
+        quickstart: "https://github.com/my-viggo-pod/spec2agent/blob/main/README.zh-CN.md#%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B",
+        mcp: "https://github.com/my-viggo-pod/spec2agent/blob/main/README.zh-CN.md#%E8%87%AA%E8%BA%AB-mcp-server"
       }
     : {
-        readme: "https://github.com/my-viggo-pod/spec2agent/blob/master/README.md",
-        quickstart: "https://github.com/my-viggo-pod/spec2agent/blob/master/README.md#quick-start",
-        mcp: "https://github.com/my-viggo-pod/spec2agent/blob/master/README.md#mcp-server"
+        readme: "https://github.com/my-viggo-pod/spec2agent/blob/main/README.md",
+        quickstart: "https://github.com/my-viggo-pod/spec2agent/blob/main/README.md#quick-start",
+        mcp: "https://github.com/my-viggo-pod/spec2agent/blob/main/README.md#mcp-server"
       };
   document.querySelectorAll("a[data-gh-doc]").forEach((a) => {
     const key = a.getAttribute("data-gh-doc");
