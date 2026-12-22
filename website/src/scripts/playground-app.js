@@ -11,13 +11,14 @@ const COMMAND_CATALOG = [
   { id: "kb query", group: "Knowledge Base", groupZh: "知识库", cmd: "kb query", desc: "Hybrid RRF / BM25 search with mandatory citations", descZh: "混合 RRF / BM25 检索，每条结果强制附带来源引用" },
   { id: "kb recall-test", group: "Knowledge Base", groupZh: "知识库", cmd: "kb recall-test", desc: "Benchmark HitRate, MRR & NDCG@10 recall quality", descZh: "离线评测知识库召回质量（HitRate、MRR、NDCG@10）" },
   { id: "kb serve-dify", group: "Knowledge Base", groupZh: "知识库", cmd: "kb serve-dify", desc: "Serve Dify External Knowledge API on 127.0.0.1", descZh: "在 127.0.0.1 启动 Dify 外部知识库兼容检索服务" },
-  { id: "package", group: "Agents & MCP", groupZh: "Agent", cmd: "package", desc: "Generate SKILL.md, mcp-server.json & editor configs", descZh: "一键打包 SKILL.md、mcp-server.json 及 Claude/Cursor/Codex 配置" },
-  { id: "mcp", group: "Agents & MCP", groupZh: "Agent", cmd: "mcp", desc: "Run built-in 11-tool MCP v2 server (stdio/HTTP/SSE)", descZh: "启动内置 11 工具 MCP v2 服务端（支持 stdio / HTTP / SSE）" },
+  { id: "package", group: "Agents & MCP", groupZh: "Agent", cmd: "package", desc: "Generate SKILL.md, mcp-server.json & 6 Tier-1 client configs", descZh: "一键打包 SKILL.md、mcp-server.json 及 Claude/VS Code/Cursor/Codex/Dify/GitHub 配置" },
+  { id: "mcp", group: "Agents & MCP", groupZh: "Agent", cmd: "mcp", desc: "Run built-in 13-tool MCP v2 server (stdio/HTTP/SSE)", descZh: "启动内置 13 工具 MCP v2 服务端（支持 stdio / HTTP / SSE）" },
   { id: "preview", group: "Docs & Quality", groupZh: "文档", cmd: "preview", desc: "Build zero-CDN offline Scalar + CallGraph preview.html", descZh: "构建零 CDN 离线交互文档 preview.html（Scalar UI + 调用图）" },
   { id: "lint", group: "Docs & Quality", groupZh: "质量", cmd: "lint", desc: "Validate OpenAPI specs via @redocly/cli or offline builtin", descZh: "离线校验 OpenAPI 规范（支持 @redocly/cli 或内置规则）" },
   { id: "gen-mock", group: "Docs & Quality", groupZh: "质量", cmd: "gen-mock", desc: "Generate deterministic 200/4xx/5xx mock bundles", descZh: "生成确定性 200/4xx/5xx Mock 数据与本地服务包" },
   { id: "gen-eval", group: "Docs & Quality", groupZh: "质量", cmd: "gen-eval", desc: "Generate Python pytest contract suites", descZh: "基于接口规范自动生成 Python pytest 契约测试套件" },
   { id: "describe", group: "Inspection", groupZh: "自省", cmd: "describe", desc: "Inspect CLI manifest, flags & Self-MCP tools", descZh: "输出 CLI 命令清单、参数结构与内置 MCP 工具元数据" },
+  { id: "doctor", group: "Inspection", groupZh: "自省", cmd: "doctor", desc: "Diagnose Node 22 runtime, optional workers & env vars", descZh: "诊断 Node 22 运行时、可选异构 Worker 与环境变量就绪状态" },
   { id: "exit-codes", group: "Inspection", groupZh: "自省", cmd: "exit-codes", desc: "List canonical CLI exit codes (0–9)", descZh: "列出标准 CLI 退出码规范（0–9）供脚本编排使用" },
   { id: "publish", group: "Reserved", groupZh: "预留", cmd: "publish", desc: "Reserved for signed asset bundle publishing", descZh: "预留命令：用于后续签名资产包发布流程" }
 ];

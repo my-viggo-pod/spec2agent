@@ -23,7 +23,7 @@
   <meta property="og:image" content="https://my-viggo-pod.github.io/spec2agent/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="spec2agent local compiler for API intelligence: 16 CLI commands, 14+ formats, 11 MCP v2 tools, zero cloud dependencies" />
+  <meta property="og:image:alt" content="spec2agent local compiler for API intelligence: 18 CLI commands, 14+ formats, 13 MCP v2 tools, zero cloud dependencies" />
   <meta property="og:locale" content="en_US" />
   <meta property="og:locale:alternate" content="zh_CN" />
 
@@ -60,7 +60,7 @@
           "Multi-format document parsing (OpenAPI, Swagger, PDF, Office, Markdown, HTML, ZIP, URLs)",
           "Codebase API extraction with AST and call-graph fusion (TypeScript, JavaScript, Python, Go)",
           "Domain-isolated local SQLite + FTS5 knowledge base with hybrid search and mandatory citations",
-          "Agent packaging for Anthropic SKILL.md, Claude Code, Cursor, Codex, Dify, and built-in 11-tool MCP v2 server",
+          "Agent packaging for Anthropic SKILL.md, Claude Code, VS Code, Cursor, Codex, Dify, GitHub, and built-in 13-tool MCP v2 server",
           "Zero-CDN offline interactive preview.html with Scalar UI and doc-vs-code drift view",
           "Offline OpenAPI lint, deterministic 200/4xx/5xx mock generation, and pytest contract suites"
         ]
@@ -81,7 +81,7 @@
             "name": "Which document formats and programming languages are supported?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "You can parse OpenAPI 3.x, Swagger, PDF, Office files (Word, Excel, PowerPoint), Markdown, HTML, XML, ZIP archives, and remote URLs. For source code, read-code analyzes TypeScript, JavaScript, Python, and Go repositories."
+              "text": "You can parse OpenAPI 3.x, Swagger, PDF, Office files (Word, Excel, PowerPoint), Markdown, HTML, XML, ZIP archives, and remote URLs (PDF/OCR and MarkItDown formats use optional local Rust/Python workers checked via spec2agent doctor). For source code, read-code analyzes TypeScript, JavaScript, Python, and Go repositories."
             }
           },
           {
@@ -89,7 +89,7 @@
             "name": "Which AI coding assistants and agent frameworks work with spec2agent?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "The package command generates Anthropic SKILL.md, mcp-server.json, and ready-to-import configs for Claude Code, Cursor, Codex, and Dify. You can also attach spec2agent's built-in 11-tool MCP v2 server via stdio, HTTP, or SSE."
+              "text": "The package command generates Anthropic SKILL.md, mcp-server.json, and ready-to-import configs for Claude Code, VS Code, Cursor, Codex, Dify, and GitHub. You can also attach spec2agent's built-in 13-tool MCP v2 server via stdio, HTTP, or SSE."
             }
           },
           {
@@ -406,10 +406,10 @@
             <div>
               <h3 data-i18n="caps.c4.title" class="bento-title-lg text-[var(--ink-white)]">Agent Skills &amp; MCP Server</h3>
               <div class="mt-4">
-                <span data-i18n="caps.c4.highlight" class="bento-callout">11 Built-in MCP v2 Tools · SKILL.md · Claude / Cursor / Codex</span>
+                <span data-i18n="caps.c4.highlight" class="bento-callout">13 Built-in MCP v2 Tools · SKILL.md · 6 Tier-1 Clients</span>
               </div>
               <p data-i18n="caps.c4.desc" class="bento-body-lg mt-5 text-[#b8bbc7]">
-                Compile OpenAPI specs into SKILL.md, mcp-server.json, and client configs for Claude Code, Cursor, Codex, and Dify—or run Spec2Agent's built-in 11-tool MCP server.
+                Compile OpenAPI specs into SKILL.md, mcp-server.json, and client configs for Claude Code, VS Code, Cursor, Codex, Dify, and GitHub—or run Spec2Agent's built-in 13-tool MCP server.
               </p>
             </div>
             <div class="mt-8 flex flex-wrap items-center gap-2 border-t border-white/[0.08] pt-6 font-mono-code text-xs sm:text-[13px]">
@@ -448,6 +448,7 @@
               <a href="./playground.html?cmd=gen-mock" data-cmd-deeplink="gen-mock" class="cmd-link-pill"><span>gen-mock</span><span aria-hidden="true">↗</span></a>
               <a href="./playground.html?cmd=gen-eval" data-cmd-deeplink="gen-eval" class="cmd-link-pill"><span>gen-eval</span><span aria-hidden="true">↗</span></a>
               <a href="./playground.html?cmd=kb%20recall-test" data-cmd-deeplink="kb recall-test" class="cmd-link-pill"><span>kb recall-test</span><span aria-hidden="true">↗</span></a>
+              <a href="./playground.html?cmd=doctor" data-cmd-deeplink="doctor" class="cmd-link-pill"><span>doctor</span><span aria-hidden="true">↗</span></a>
             </div>
           </article>
         </div>
@@ -468,9 +469,11 @@
           </div>
           <div class="flex flex-wrap gap-2 font-mono-code text-xs text-[var(--text-secondary)]">
             <span class="rounded-lg border border-white/[0.09] bg-white/[0.03] px-3 py-1.5">Claude Code</span>
+            <span class="rounded-lg border border-white/[0.09] bg-white/[0.03] px-3 py-1.5">VS Code</span>
             <span class="rounded-lg border border-white/[0.09] bg-white/[0.03] px-3 py-1.5">Cursor</span>
             <span class="rounded-lg border border-white/[0.09] bg-white/[0.03] px-3 py-1.5">Codex</span>
             <span class="rounded-lg border border-white/[0.09] bg-white/[0.03] px-3 py-1.5">Dify</span>
+            <span class="rounded-lg border border-white/[0.09] bg-white/[0.03] px-3 py-1.5">GitHub</span>
           </div>
         </div>
 
@@ -552,7 +555,7 @@
                 <span class="faq-plus shrink-0 font-mono-code text-xl text-[var(--text-muted)]" aria-hidden="true">+</span>
               </summary>
               <p data-i18n="faq.a3" class="mt-4 pr-8 text-base leading-7 text-[#b5b8c4]">
-                The package command generates Anthropic SKILL.md, mcp-server.json, and ready-to-import configs for Claude Code, Cursor, Codex, and Dify. You can also attach spec2agent's built-in 11-tool MCP v2 server via stdio, HTTP, or SSE.
+                The package command generates Anthropic SKILL.md, mcp-server.json, and ready-to-import configs for Claude Code, VS Code, Cursor, Codex, Dify, and GitHub. You can also attach spec2agent's built-in 13-tool MCP v2 server via stdio, HTTP, or SSE.
               </p>
             </details>
             <details class="faq-item py-7">
@@ -575,7 +578,7 @@
         <div class="bento-card-lg mx-auto max-w-4xl px-8 py-14 text-center sm:px-16 sm:py-20">
           <h2 id="cta-heading" data-i18n="cta.title" class="display-h2 text-[var(--ink-white)]">Build your local API intelligence layer.</h2>
           <p data-i18n="cta.subtitle" class="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-[#b8bbc7] sm:text-lg">
-            Download the latest release from GitHub, try all 16 commands interactively in the CLI Playground, or browse the source repository.
+            Download the latest release from GitHub, try all 18 commands interactively in the CLI Playground, or browse the source repository.
           </p>
           <div class="mt-10 flex flex-wrap items-center justify-center gap-4">
             <a href="https://github.com/my-viggo-pod/spec2agent/releases" target="_blank" rel="noopener noreferrer"
@@ -632,7 +635,7 @@
           <div data-i18n="footer.colDev" class="font-mono-code text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">Developers</div>
           <div class="mt-5 space-y-3.5 text-sm">
             <a href="https://github.com/my-viggo-pod/spec2agent/blob/master/README.md#quick-start" target="_blank" rel="noopener noreferrer" data-gh-doc="quickstart" data-i18n="footer.quickstart" class="block text-[var(--text-secondary)] transition hover:text-white">Quick Start &amp; README ↗</a>
-            <a href="https://github.com/my-viggo-pod/spec2agent/blob/master/README.md#mcp-server" target="_blank" rel="noopener noreferrer" data-gh-doc="mcp" data-i18n="footer.mcpTools" class="block text-[var(--text-secondary)] transition hover:text-white">MCP v2 Tools (11) ↗</a>
+            <a href="https://github.com/my-viggo-pod/spec2agent/blob/master/README.md#mcp-server" target="_blank" rel="noopener noreferrer" data-gh-doc="mcp" data-i18n="footer.mcpTools" class="block text-[var(--text-secondary)] transition hover:text-white">MCP v2 Tools (13) ↗</a>
             <a href="./playground.html" data-internal-page="./playground.html" data-i18n="footer.cliRef" class="block text-[var(--text-secondary)] transition hover:text-white">Interactive CLI Playground</a>
           </div>
         </div>

@@ -7,7 +7,7 @@
 
 <p>
   <a href="https://github.com/my-viggo-pod/spec2agent/actions/workflows/ci.yml"><img src="https://github.com/my-viggo-pod/spec2agent/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/my-viggo-pod/spec2agent/releases"><img src="https://img.shields.io/github/v/release/viggo-pod/spec2agent?include_prereleases&color=bc9bff" alt="Releases" /></a>
+  <a href="https://github.com/my-viggo-pod/spec2agent/releases"><img src="https://img.shields.io/github/v/release/my-viggo-pod/spec2agent?include_prereleases&color=bc9bff" alt="Releases" /></a>
   <img src="https://img.shields.io/badge/node-%3E%3D22.13.0-18181b?logo=node.js&logoColor=white" alt="Node.js >= 22.13.0" />
   <img src="https://img.shields.io/badge/MCP-SDK%20v2-18181b" alt="MCP SDK v2" />
   <img src="https://img.shields.io/badge/offline--first-SQLite%20%2B%20FTS5-18181b" alt="Offline-First" />
@@ -27,8 +27,8 @@
 
 - **文档与代码融合** — 支持离线解析 PDF、Office（14 种格式，基于 `@firecrawl/anydoc`）、Markdown、YAML/JSON、HTML 与安全 ZIP，并结合 TypeScript / JavaScript / Python / Go AST 与调用图生成规范 OpenAPI 3.0.3 IR。
 - **零 Docker 本地 RAG** — 默认基于 Node 22 内置 `node:sqlite` + FTS5（可选 `WeKnora-lite`）构建域隔离知识库，提供加权 RRF 检索、强制引用溯源、QA 召回评测以及兼容 Dify 的 `POST /retrieval` 接口。
-- **离线预览与契约验证** — 生成零 CDN 单文件 `preview.html`（Scalar + Markmap），支持 OpenAPI Lint（`@redocly/cli` 或离线内置引擎）、`200`/`4xx`/`5xx` 确定性 Mock 以及 `pytest` / `schemathesis` 契约测试脚手架。
-- **Agent 封装与内置 MCP Server** — 离线产出 `SKILL.md`（`anthropic` / `enterprise`）、`mcp-server.json` 及 Claude Code / Cursor / VS Code / Codex / Dify 客户端配置；内置 11 工具 MCP SDK v2 服务端（`stdio` / `http` / `sse`）。
+- **离线预览与契约验证** — 生成零 CDN 单文件 `preview.html`（Scalar + 交互式 SVG 树），支持 OpenAPI Lint（`@redocly/cli` 或离线内置引擎）、`200`/`4xx`/`5xx` 确定性 Mock 以及 `pytest` / `schemathesis` 契约测试脚手架。
+- **Agent 封装与内置 MCP Server** — 离线产出 `SKILL.md`（`anthropic` / `enterprise`）、`mcp-server.json` 及 Claude Code / VS Code / Cursor / Codex / Dify / GitHub 客户端配置；内置 13 工具 MCP SDK v2 服务端（`stdio` / `http` / `sse`）。
 - **严谨的 CLI 契约** — 所有子命令统一支持 `--json`、`--ndjson`、`--dry-run`、`--workdir` 路径沙箱与 `0`–`9` 规范退出码。
 
 ## 快速开始
@@ -71,13 +71,14 @@ npm ci && npm run build
 | `spec2agent kb query` | 执行加权 RRF、规划检索或内存 BM25 检索，返回强制非空 `citations` | `--q`, `--domain`, `--top-k`, `--retrieval rrf\|planned\|bm25-memory`, `--driver`, `--db` |
 | `spec2agent kb recall-test` | 基于 QA JSONL 执行只读召回评测（`HitRate` / `MRR` / `NDCG@10`）与归因 | `--dataset`, `--domain`, `--top-k`, `--with-attribution`, `--driver`, `--db` |
 | `spec2agent kb serve-dify` | 启动兼容 Dify External Knowledge Base 的 `POST /retrieval` 环回服务 | `--host` (`127.0.0.1`), `--port` (`3810`), `--auth-token`, `--driver`, `--db` |
-| `spec2agent package` | 离线封装 `SKILL.md`、`mcp-server.json`、`skills-batch.json` 与多客户端清单 | `--input`, `--output`, `--name`, `--template anthropic\|enterprise`, `--clients claude,vscode,cursor,codex,dify` |
-| `spec2agent preview` | 生成自包含零 CDN 离线 `preview.html`（Scalar + Markmap） | `--input`, `--code-spec`, `--output`, `--renderer scalar\|basic`, `--lang zh\|en`, `--serve` |
+| `spec2agent package` | 离线封装 `SKILL.md`、`mcp-server.json`、`skills-batch.json` 与多客户端清单 | `--input`, `--output`, `--name`, `--template anthropic\|enterprise`, `--clients claude,vscode,cursor,codex,dify,github` |
+| `spec2agent preview` | 生成自包含零 CDN 离线 `preview.html`（Scalar + 交互式 SVG 树） | `--input`, `--code-spec`, `--output`, `--renderer scalar\|basic`, `--lang zh\|en`, `--serve` |
 | `spec2agent lint` | 通过 `@redocly/cli` 校验 OpenAPI 规范，缺失时自动降级离线内置校验 | `--input`, `--engine auto\|redocly\|builtin`, `--strict` |
 | `spec2agent gen-mock` | 生成确定性 `200`/`4xx`/`5xx` Mock，并可选启动本地 Mock 服务 | `--input`, `--output`, `--strategy default\|semantic`, `--engine builtin\|prism`, `--serve` |
 | `spec2agent gen-eval` | 生成 Python `pytest` 契约测试套件或委托 `schemathesis` 执行属性测试 | `--input`, `--output`, `--target mock\|live`, `--base-url`, `--run-smoke`, `--gate-mode off\|smoke` |
-| `spec2agent mcp` | 启动 Spec2Agent 自身 MCP SDK v2 服务（暴露 `11` 个工具） | `--transport stdio\|http\|sse`, `--tool-mode individual\|dynamic`, `--host`, `--port`, `--auth-token` |
+| `spec2agent mcp` | 启动 Spec2Agent 自身 MCP SDK v2 服务（暴露 `13` 个工具） | `--transport stdio\|http\|sse`, `--tool-mode individual\|dynamic`, `--host`, `--port`, `--auth-token` |
 | `spec2agent describe` | 输出所有命令、参数、退出码与 MCP 工具的机器可读 JSON 清单 | `--command <name>`, `--json` |
+| `spec2agent doctor` | 诊断 Node.js 运行时、可选本地 Worker、工具链与环境变量状态 | `--json` |
 | `spec2agent exit-codes` | 输出规范退出码（`0`–`9`）与可重试语义注册表 | `--json` |
 
 > `spec2agent publish` 为保留占位命令，当前返回 `NOT_IMPLEMENTED`（退出码 `9`）。离线静态站点导出可使用 `export-rag --use-plugins --target-plugin static-site`。
@@ -97,7 +98,7 @@ Spec2Agent 内置无外部依赖的 MCP SDK v2 服务端（默认 `stdio`，或�
 }
 ```
 
-- **11 个内置工具**：`spec2agent_parse`、`spec2agent_read_code`、`spec2agent_export_rag`、`spec2agent_ingest`、`spec2agent_kb_sync`、`spec2agent_kb_query`、`spec2agent_kb_recall_test`、`spec2agent_gen_mock`、`spec2agent_gen_eval`、`spec2agent_preview`、`spec2agent_package`。
+- **13 个内置工具**：`spec2agent_parse`、`spec2agent_read_code`、`spec2agent_export_rag`、`spec2agent_ingest`、`spec2agent_kb_sync`、`spec2agent_kb_query`、`spec2agent_kb_recall_test`、`spec2agent_gen_mock`、`spec2agent_gen_eval`、`spec2agent_preview`、`spec2agent_package`、`spec2agent_lint`、`spec2agent_doctor`。
 - **动态工具模式**：指定 `--tool-mode dynamic` 可收敛为 `search_tools` + `execute_tool`，节省 Agent 上下文窗口。
 - **鉴权保护**：`http` / `sse` 模式强制校验 `--auth-token` 或 `SPEC2AGENT_MCP_TOKEN`（缺失时以退出码 `8` `AUTH_REQUIRED` 拒绝启动，未授权请求返回 `401`）。
 
@@ -128,7 +129,7 @@ npm run pack:verify       # 校验发布 tarball 与解包后的 CLI 可执行�
 | `src/assets/` | `SKILL.md` / MCP 封装（`packager/`）、客户端清单与内置 CLI Skill 目录 |
 | `src/verification/` | 离线 `preview.html` 生成、确定性 Mock 服务与 `pytest` 契约测试生成器 |
 | `src/llm/` | 可选 BYOK `bridge-llm` 增强内核（无 Key 时静默跳过） |
-| `src/mcp/` | 自身 MCP v2 服务端（`stdio` / `http` / `sse`）与 11 个工具绑定 |
+| `src/mcp/` | 自身 MCP v2 服务端（`stdio` / `http` / `sse`）与 13 个工具绑定 |
 
 </details>
 

@@ -144,8 +144,8 @@ try {
   // 9. package
   results["package"] = captureCommand(
     "package",
-    "spec2agent package --input payments-openapi.yaml --output ./out/assets --name payments-api --clients claude,cursor,codex,dify",
-    ["package", "--input", "payments-openapi.yaml", "--output", "./out/assets", "--name", "payments-api", "--clients", "claude,cursor,codex,dify"]
+    "spec2agent package --input payments-openapi.yaml --output ./out/assets --name payments-api --clients claude,vscode,cursor,codex,dify,github",
+    ["package", "--input", "payments-openapi.yaml", "--output", "./out/assets", "--name", "payments-api", "--clients", "claude,vscode,cursor,codex,dify,github"]
   );
 
   // 10. preview
@@ -197,11 +197,18 @@ try {
     ["publish"]
   );
 
-  // 17. describe (bonus introspection command)
+  // 17. describe (introspection command)
   results["describe"] = captureCommand(
     "describe",
     "spec2agent describe",
     ["describe"]
+  );
+
+  // 18. doctor (environment & worker diagnostics)
+  results["doctor"] = captureCommand(
+    "doctor",
+    "spec2agent doctor",
+    ["doctor"]
   );
 
   fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true });

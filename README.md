@@ -7,7 +7,7 @@ Turn OpenAPI specs, technical docs, and source code into grounded knowledge base
 
 <p>
   <a href="https://github.com/my-viggo-pod/spec2agent/actions/workflows/ci.yml"><img src="https://github.com/my-viggo-pod/spec2agent/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/my-viggo-pod/spec2agent/releases"><img src="https://img.shields.io/github/v/release/viggo-pod/spec2agent?include_prereleases&color=bc9bff" alt="Releases" /></a>
+  <a href="https://github.com/my-viggo-pod/spec2agent/releases"><img src="https://img.shields.io/github/v/release/my-viggo-pod/spec2agent?include_prereleases&color=bc9bff" alt="Releases" /></a>
   <img src="https://img.shields.io/badge/node-%3E%3D22.13.0-18181b?logo=node.js&logoColor=white" alt="Node.js >= 22.13.0" />
   <img src="https://img.shields.io/badge/MCP-SDK%20v2-18181b" alt="MCP SDK v2" />
   <img src="https://img.shields.io/badge/offline--first-SQLite%20%2B%20FTS5-18181b" alt="Offline-First" />
@@ -27,8 +27,8 @@ API knowledge is usually fragmented across OpenAPI files, PDFs, Office docs, and
 
 - **Docs & Code Fusion** — Parse PDF, Office (14 formats via `@firecrawl/anydoc`), Markdown, YAML/JSON, HTML, ZIP archives, and extract AST + call graphs from TypeScript, JavaScript, Python, and Go into a unified OpenAPI 3.0.3 IR.
 - **Zero-Docker Local RAG** — Index and query domain-isolated knowledge bases using Node 22's built-in `node:sqlite` + FTS5 (or optional `WeKnora-lite`), with weighted RRF retrieval, non-empty citations, recall evaluation, and a Dify-compatible `POST /retrieval` endpoint.
-- **Offline Preview & Verification** — Generate self-contained, zero-CDN `preview.html` (Scalar + Markmap), lint OpenAPI specs (`@redocly/cli` or offline builtin), generate `200`/`4xx`/`5xx` deterministic mocks, and scaffold `pytest` / `schemathesis` contract suites.
-- **Agent-Ready Packaging & MCP Server** — Emit `SKILL.md` (`anthropic` / `enterprise`), `mcp-server.json`, and ready-to-import configs for Claude Code, Cursor, VS Code, Codex, and Dify, or run Spec2Agent's own 11-tool MCP v2 server (`stdio`, `http`, `sse`).
+- **Offline Preview & Verification** — Generate self-contained, zero-CDN `preview.html` (Scalar + interactive SVG tree), lint OpenAPI specs (`@redocly/cli` or offline builtin), generate `200`/`4xx`/`5xx` deterministic mocks, and scaffold `pytest` / `schemathesis` contract suites.
+- **Agent-Ready Packaging & MCP Server** — Emit `SKILL.md` (`anthropic` / `enterprise`), `mcp-server.json`, and ready-to-import configs for Claude Code, VS Code, Cursor, Codex, Dify, and GitHub, or run Spec2Agent's own 13-tool MCP v2 server (`stdio`, `http`, `sse`).
 - **Predictable CLI Contract** — Every command supports `--json`, `--ndjson`, `--dry-run`, `--workdir` path sandboxing, and canonical exit codes (`0`–`9`).
 
 ## Quick Start
@@ -71,13 +71,14 @@ All commands support global flags: `--workdir <dir>`, `--json`, `--ndjson`, `--f
 | `spec2agent kb query` | Query a domain KB using weighted RRF, planned retrieval, or BM25 fallback | `--q`, `--domain`, `--top-k`, `--retrieval rrf\|planned\|bm25-memory`, `--driver`, `--db` |
 | `spec2agent kb recall-test` | Run read-only QA recall evaluation (`HitRate`, `MRR`, `NDCG@10`) with attribution | `--dataset`, `--domain`, `--top-k`, `--with-attribution`, `--driver`, `--db` |
 | `spec2agent kb serve-dify` | Serve a Dify External Knowledge Base `POST /retrieval` loopback server | `--host` (`127.0.0.1`), `--port` (`3810`), `--auth-token`, `--driver`, `--db` |
-| `spec2agent package` | Generate `SKILL.md`, `mcp-server.json`, `skills-batch.json` & client manifests | `--input`, `--output`, `--name`, `--template anthropic\|enterprise`, `--clients claude,vscode,cursor,codex,dify` |
-| `spec2agent preview` | Build a self-contained zero-CDN `preview.html` (Scalar + Markmap) | `--input`, `--code-spec`, `--output`, `--renderer scalar\|basic`, `--lang en\|zh`, `--serve` |
+| `spec2agent package` | Generate `SKILL.md`, `mcp-server.json`, `skills-batch.json` & client manifests | `--input`, `--output`, `--name`, `--template anthropic\|enterprise`, `--clients claude,vscode,cursor,codex,dify,github` |
+| `spec2agent preview` | Build a self-contained zero-CDN `preview.html` (Scalar + interactive SVG tree) | `--input`, `--code-spec`, `--output`, `--renderer scalar\|basic`, `--lang en\|zh`, `--serve` |
 | `spec2agent lint` | Validate OpenAPI specs via `@redocly/cli` with offline builtin fallback | `--input`, `--engine auto\|redocly\|builtin`, `--strict` |
 | `spec2agent gen-mock` | Generate deterministic `200`/`4xx`/`5xx` mocks and optional local mock server | `--input`, `--output`, `--strategy default\|semantic`, `--engine builtin\|prism`, `--serve` |
 | `spec2agent gen-eval` | Scaffold Python `pytest` contract tests or run `schemathesis` checks | `--input`, `--output`, `--target mock\|live`, `--base-url`, `--run-smoke`, `--gate-mode off\|smoke` |
-| `spec2agent mcp` | Start Spec2Agent's built-in MCP SDK v2 server (`11` tools) | `--transport stdio\|http\|sse`, `--tool-mode individual\|dynamic`, `--host`, `--port`, `--auth-token` |
+| `spec2agent mcp` | Start Spec2Agent's built-in MCP SDK v2 server (`13` tools) | `--transport stdio\|http\|sse`, `--tool-mode individual\|dynamic`, `--host`, `--port`, `--auth-token` |
 | `spec2agent describe` | Emit machine-readable JSON manifest of commands, flags, exit codes, and MCP tools | `--command <name>`, `--json` |
+| `spec2agent doctor` | Diagnose Node.js runtime, optional local workers, toolchains, and env vars | `--json` |
 | `spec2agent exit-codes` | Print canonical CLI exit codes (`0`–`9`) and retryability metadata | `--json` |
 
 > `spec2agent publish` is currently reserved and returns `NOT_IMPLEMENTED` (exit code `9`). Use `export-rag --use-plugins --target-plugin static-site` for offline static exports.
@@ -97,7 +98,7 @@ Spec2Agent ships with a standalone MCP v2 server (`stdio` by default, or Bearer-
 }
 ```
 
-- **11 Built-in Tools**: `spec2agent_parse`, `spec2agent_read_code`, `spec2agent_export_rag`, `spec2agent_ingest`, `spec2agent_kb_sync`, `spec2agent_kb_query`, `spec2agent_kb_recall_test`, `spec2agent_gen_mock`, `spec2agent_gen_eval`, `spec2agent_preview`, `spec2agent_package`.
+- **13 Built-in Tools**: `spec2agent_parse`, `spec2agent_read_code`, `spec2agent_export_rag`, `spec2agent_ingest`, `spec2agent_kb_sync`, `spec2agent_kb_query`, `spec2agent_kb_recall_test`, `spec2agent_gen_mock`, `spec2agent_gen_eval`, `spec2agent_preview`, `spec2agent_package`, `spec2agent_lint`, `spec2agent_doctor`.
 - **Dynamic Tool Mode**: Pass `--tool-mode dynamic` to expose compact `search_tools` + `execute_tool` endpoints for smaller context windows.
 - **Auth Guard**: HTTP and SSE transports require `--auth-token` or `SPEC2AGENT_MCP_TOKEN` (exits with code `8` `AUTH_REQUIRED` if omitted; rejects unauthorized calls with `401`).
 
@@ -128,7 +129,7 @@ npm run pack:verify       # Verify release tarball and unpacked CLI binary
 | `src/assets/` | `SKILL.md` / MCP packager (`packager/`), client manifests, embedded CLI skill catalog |
 | `src/verification/` | Offline `preview.html` builder, deterministic mock server, `pytest` suite generator |
 | `src/llm/` | Optional BYOK `bridge-llm` enhancement layer (silently skipped when no key is set) |
-| `src/mcp/` | Self-hosted MCP v2 server (`stdio` / `http` / `sse`) and 11 tool bindings |
+| `src/mcp/` | Self-hosted MCP v2 server (`stdio` / `http` / `sse`) and 13 tool bindings |
 
 </details>
 
