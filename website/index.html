@@ -321,11 +321,12 @@
           </div>
 
           <div class="term-frame">
-            <div class="term-chrome-bar chrome-linux items-center justify-between border-b border-white/[0.07] bg-white/[0.03] px-4 py-2.5 text-xs text-[var(--text-secondary)]">
+            <div class="term-chrome-bar chrome-linux flex items-center justify-between border-b border-white/[0.15] bg-white/[0.03] px-4 py-2.5 text-xs text-[var(--text-secondary)]">
               <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-sm bg-[var(--chrome-green)]"></span><span class="font-mono-code text-[var(--text-primary)]">bash — ~/workspace/spec2agent</span></div>
-              <span id="heroTermStatus" class="font-mono-code text-[11px]">READY · 2.5x</span>
-            </div>
-            <div class="flex items-center gap-3 font-mono-code text-xs text-[var(--text-muted)]"><span>─</span><span>□</span><span>✕</span></div>
+              <div class="flex items-center gap-4">
+                <span id="heroTermStatus" class="font-mono-code text-[11px]">READY · 2.5x</span>
+                <div class="flex items-center gap-3 font-mono-code text-xs text-[var(--text-muted)]"><span>─</span><span>□</span><span>✕</span></div>
+              </div>
             </div>
             <div id="heroXtermMount" class="h-[360px] w-full overflow-hidden"></div>
           </div>

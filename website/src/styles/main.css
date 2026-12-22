@@ -293,7 +293,7 @@ body[data-os="linux"] .linux-stderr-strip { display: flex; }
 
 .term-frame {
   background: var(--surface-1);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 14px;
   overflow: hidden;
   box-shadow: 0 32px 90px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.06);
