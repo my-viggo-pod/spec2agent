@@ -41,10 +41,6 @@ export interface LoadedInputPlugin {
 export class InputPluginRegistry {
   private readonly loaded = new Map<string, LoadedInputPlugin>();
 
-  public listLoaded(): readonly LoadedInputPlugin[] {
-    return [...this.loaded.values()];
-  }
-
   public get(id: string): LoadedInputPlugin | undefined {
     return this.loaded.get(id);
   }

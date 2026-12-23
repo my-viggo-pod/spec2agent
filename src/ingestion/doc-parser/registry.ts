@@ -132,10 +132,6 @@ export class ParserEngineRegistry {
     this.preferredEngines.set(format, strategyId);
   }
 
-  public getStrategy(id: string): ParserStrategy | undefined {
-    return this.strategies.get(id);
-  }
-
   public listStrategies(): readonly ParserStrategy[] {
     return [...this.strategies.values()];
   }

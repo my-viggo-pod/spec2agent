@@ -1,6 +1,6 @@
 import SITE_TRUTH from "../data/site-truth.json";
 
-export const I18N = {
+const I18N = {
   en: {
     "common.skip": "Skip to main content",
     "meta.titleIndex": "spec2agent — Local Compiler for API Intelligence, SQLite RAG & MCP Tools",
@@ -213,7 +213,7 @@ export function onLangChange(fn) {
   return () => listeners.delete(fn);
 }
 
-export function detectInitialLang() {
+function detectInitialLang() {
   try {
     const params = new URLSearchParams(window.location.search);
     const qLang = params.get("lang");
@@ -242,7 +242,7 @@ function interpolateTruth(text) {
     .replaceAll("{exitCodeMax}", String(c.exitCodeMax ?? 9));
 }
 
-export function applyLanguage(lang, { syncUrl = false } = {}) {
+function applyLanguage(lang, { syncUrl = false } = {}) {
   currentLang = lang === "zh" ? "zh" : "en";
   document.documentElement.lang = currentLang === "zh" ? "zh-CN" : "en";
   document.body.setAttribute("data-lang", currentLang);
