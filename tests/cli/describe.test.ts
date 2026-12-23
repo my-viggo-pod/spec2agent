@@ -41,7 +41,7 @@ describe("CLI introspection `describe` command (Issue #21 Slice 3)", () => {
     expect(envelope.command).toBe("describe");
 
     const manifest = DescribeManifestSchema.parse(envelope.data);
-    expect(manifest.name).toBe("spec2agent");
+    expect(manifest.name).toBe("@viggo-pod/spec2agent");
     expect(manifest.platforms).toEqual(["darwin", "linux", "win32"]);
 
     // Global flags

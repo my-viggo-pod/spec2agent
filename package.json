@@ -1,5 +1,5 @@
 {
-  "name": "spec2agent",
+  "name": "@viggo-pod/spec2agent",
   "version": "0.1.0",
   "license": "MIT",
   "type": "module",
