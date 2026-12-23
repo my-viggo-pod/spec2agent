@@ -8,7 +8,7 @@
 - Interactive CLI Playground: https://my-viggo-pod.github.io/spec2agent/playground.html
 - Version: v0.1.0
 - License: MIT
-- Runtime: Node.js >= 22.13 (native SQLite + FTS5), Linux / macOS / Windows
+- Runtime: Node.js >= 22.13 (native SQLite + FTS5) · Distributed as an npm package
 
 ## Quick Start
 
