@@ -499,7 +499,7 @@ const llmsTxt = `# spec2agent
 - Interactive CLI Playground: https://my-viggo-pod.github.io/spec2agent/playground.html
 - Version: v${version}
 - License: ${license}
-- Runtime: Node.js >= ${nodeMinShort} (native SQLite + FTS5), Linux / macOS / Windows
+- Runtime: Node.js >= ${nodeMinShort} (native SQLite + FTS5) · Distributed as an npm package
 
 ## Quick Start
 

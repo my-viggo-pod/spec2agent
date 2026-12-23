@@ -3,7 +3,6 @@
   "version": "0.1.0",
   "license": "MIT",
   "type": "module",
-  "private": true,
   "description": "Spec2Agent Control Plane CLI and canonical pipeline foundation",
   "exports": {
     ".": {
@@ -59,5 +58,27 @@
     "@types/node": "^22.15.0",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12"
+  },
+  "homepage": "https://my-viggo-pod.github.io/spec2agent/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/my-viggo-pod/spec2agent.git"
+  },
+  "bugs": {
+    "url": "https://github.com/my-viggo-pod/spec2agent/issues"
+  },
+  "keywords": [
+    "spec2agent",
+    "openapi",
+    "mcp",
+    "model-context-protocol",
+    "rag",
+    "sqlite-fts5",
+    "api-intelligence",
+    "cli",
+    "local-first"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }

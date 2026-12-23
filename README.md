@@ -35,7 +35,7 @@ API knowledge is usually fragmented across OpenAPI files, PDFs, Office docs, and
 
 Requires **Node.js `>= 22.13.0`** (with built-in `node:sqlite` + FTS5). No Docker, internet access, or LLM API key is required for core workflows.
 
-Install the universal Node.js package (macOS, Linux, Windows) from GitHub Releases — no native `.exe` or per-OS binary is required:
+Install the npm package from GitHub Releases (requires Node.js >= 22.13.0):
 
 ```bash
 npm install -g https://github.com/my-viggo-pod/spec2agent/releases/download/v0.1.0/spec2agent-0.1.0.tgz
