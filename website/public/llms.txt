@@ -1,0 +1,27 @@
+# spec2agent
+
+> Local-first CLI compiler for API intelligence. Turn OpenAPI specs, technical documents, and multi-language source code into a searchable SQLite FTS5 knowledge base, zero-CDN offline interactive docs, mocks, pytest suites, and MCP v2 / SKILL.md agent tools — with zero cloud dependency and zero Docker.
+
+- Repository: https://github.com/my-viggo-pod/spec2agent
+- Roadmap: https://github.com/my-viggo-pod/spec2agent/blob/main/ROADMAP.md
+- Releases: https://github.com/my-viggo-pod/spec2agent/releases
+- Interactive CLI Playground: https://my-viggo-pod.github.io/spec2agent/playground.html
+- Version: v0.1.0
+- License: MIT
+- Package: https://www.npmjs.com/package/@viggo-pod/spec2agent
+- Runtime: Node.js >= 22.13 (native SQLite + FTS5) · Distributed as an npm package
+
+## Quick Start
+
+```bash
+npm install -g @viggo-pod/spec2agent
+```
+
+## Core Capabilities (18 CLI Commands · 17 Implemented)
+
+- `parse`: Parse 39 registered file extensions (OpenAPI, Swagger, PDF, Office/OpenDocument, Markdown, HTML, XML, CSV, Jupyter, ZIP, images/audio metadata) and URLs into DocumentIR / Markdown / ApiSpecIR.
+- `read-code`: Extract routes, schemas, call graphs, and mindmaps from TypeScript (.ts/.d.ts), JavaScript (.js), Python (.py/.pyi), Go (.go) repositories.
+- `ingest`, `kb query`, `kb sync`, `export-rag`, `kb serve-dify`: Domain-isolated local SQLite + FTS5 knowledge base with hybrid search, mandatory citations, incremental sync, ChromaDB/JSONL export, and Dify External Knowledge API.
+- `package`, `mcp`: Compile OpenAPI into Anthropic `SKILL.md`, `mcp-server.json`, and configs for Claude Code, VS Code, Cursor, Codex, Dify, GitHub, or run Spec2Agent's built-in 13-tool MCP v2 server (`stdio` / `http` / `sse`).
+- `preview`: Generate a single zero-CDN offline `preview.html` (Scalar UI + SVG call-graph and doc-vs-code drift view).
+- `lint`, `gen-mock`, `gen-eval`, `kb recall-test`, `doctor`: Offline OpenAPI validation, deterministic 200/4xx/5xx mock servers, pytest contract suites, and knowledge base recall benchmarking.

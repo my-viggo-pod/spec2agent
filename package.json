@@ -1,0 +1,84 @@
+{
+  "name": "@viggo-pod/spec2agent",
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "description": "Spec2Agent Control Plane CLI and canonical pipeline foundation",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "spec2agent": "./bin/spec2agent"
+  },
+  "files": [
+    "bin/spec2agent",
+    "dist",
+    "scripts/*.sh",
+    "scripts/*.mjs",
+    "src/ingestion/code-intel/workers/*.py",
+    "src/ingestion/code-intel/workers/*.go",
+    "src/ingestion/doc-parser/workers/*.py",
+    "README.md",
+    "LICENSE",
+    "ROADMAP.md"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "build": "npm run clean && tsc -p tsconfig.json",
+    "prepack": "npm run build",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "typecheck:test": "tsc -p tsconfig.test.json --noEmit",
+    "typecheck:strict": "tsc -p tsconfig.json --noEmit --noUnusedLocals --noUnusedParameters",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run typecheck:strict && npm run build && npm test",
+    "pack:check": "npm pack --dry-run",
+    "pack:verify": "node scripts/verify-release-pack.mjs",
+    "workers:setup": "node scripts/setup-workers.mjs"
+  },
+  "dependencies": {
+    "@ai-sdk/openai-compatible": "^3.0.107",
+    "@firecrawl/anydoc": "^0.2.5",
+    "@modelcontextprotocol/client": "^2.5.0",
+    "@modelcontextprotocol/node": "^2.1.0",
+    "@modelcontextprotocol/server": "^2.5.0",
+    "@modelcontextprotocol/server-legacy": "^2.4.0",
+    "@scalar/api-reference": "^1.89.0",
+    "ai": "^7.1.10",
+    "ts-morph": "^28.0.0",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  },
+  "homepage": "https://my-viggo-pod.github.io/spec2agent/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/my-viggo-pod/spec2agent.git"
+  },
+  "bugs": {
+    "url": "https://github.com/my-viggo-pod/spec2agent/issues"
+  },
+  "keywords": [
+    "spec2agent",
+    "openapi",
+    "mcp",
+    "model-context-protocol",
+    "rag",
+    "sqlite-fts5",
+    "api-intelligence",
+    "cli",
+    "local-first"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}
