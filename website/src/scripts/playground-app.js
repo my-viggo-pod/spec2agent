@@ -20,8 +20,7 @@ const COMMAND_CATALOG = [
   { id: "gen-eval", group: "Docs & Quality", groupZh: "质量", cmd: "gen-eval", desc: "Generate Python pytest contract suites", descZh: "基于接口规范自动生成 Python pytest 契约测试套件" },
   { id: "describe", group: "Inspection", groupZh: "自省", cmd: "describe", desc: "Inspect CLI manifest, flags & Self-MCP tools", descZh: "输出 CLI 命令清单、参数结构与内置 MCP 工具元数据" },
   { id: "doctor", group: "Inspection", groupZh: "自省", cmd: "doctor", desc: `Diagnose Node ${SITE_TRUTH.nodeMinShort}+ runtime, optional workers & env vars`, descZh: `诊断 Node ${SITE_TRUTH.nodeMinShort}+ 运行时、可选异构 Worker 与环境变量就绪状态` },
-  { id: "exit-codes", group: "Inspection", groupZh: "自省", cmd: "exit-codes", desc: `List canonical CLI exit codes (0–${SITE_TRUTH.counts.exitCodeMax})`, descZh: `列出标准 CLI 退出码规范（0–${SITE_TRUTH.counts.exitCodeMax}）供脚本编排使用` },
-  { id: "publish", group: "Reserved", groupZh: "预留", cmd: "publish", desc: "Reserved for signed asset bundle publishing", descZh: "预留命令：用于后续签名资产包发布流程" }
+  { id: "exit-codes", group: "Inspection", groupZh: "自省", cmd: "exit-codes", desc: `List canonical CLI exit codes (0–${SITE_TRUTH.counts.exitCodeMax})`, descZh: `列出标准 CLI 退出码规范（0–${SITE_TRUTH.counts.exitCodeMax}）供脚本编排使用` }
 ];
 
 function getCmdDesc(c) {

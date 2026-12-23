@@ -268,7 +268,7 @@ describe("F-35 P2 Secondary Edge Cases & Shared Utilities", () => {
     const pkg = JSON.parse(await fs.readFile(path.join(root, "package.json"), "utf8")) as {
       name: string;
     };
-    expect(pkg.name).toBe("spec2agent");
+    expect(pkg.name).toBe("@viggo-pod/spec2agent");
 
     const parsed = parseFlags(
       ["-ispec.json", "-o", "./out", "--enhance"],
