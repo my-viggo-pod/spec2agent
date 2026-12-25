@@ -1,0 +1,24 @@
+{
+  "name": "spec2agent-website",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build:css": "tailwindcss -i ./src/styles/main.css -o ./src/styles/compiled.css --minify",
+    "build": "npm run sync:truth && npm run build:css && vite build",
+    "preview": "vite preview",
+    "test:e2e": "node ./e2e/website.spec.mjs",
+    "sync:truth": "node ./scripts/sync-repo-truth.mjs"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^5.5.0"
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "vite": "^6.0.7"
+  }
+}

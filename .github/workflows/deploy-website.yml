@@ -1,0 +1,67 @@
+name: Deploy Landing Page (GitHub Pages)
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "website/**"
+      - "src/**"
+      - "bin/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/deploy-website.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages-website"
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Vite Website
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: website/package-lock.json
+
+      - name: Build root Spec2Agent CLI (source of truth for website sync)
+        run: |
+          npm ci
+          npm run build
+
+      - name: Sync repo truth & build Vite + Tailwind CLI site
+        run: |
+          npm --prefix website ci
+          npm --prefix website run build
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "website/dist"
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

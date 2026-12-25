@@ -1,0 +1,1524 @@
+{
+  "publish": {
+    "name": "publish",
+    "status": "reserved",
+    "mutatingOrIo": true,
+    "wave": "Optional Wave O1/O2",
+    "summaryEn": "Publish signed API asset bundle (Optional Wave O1/O2)",
+    "summaryZh": "预留占位命令（Optional Wave O1/O2）。未传 --dry-run 时返回退出码 9（NOT_IMPLEMENTED）。",
+    "exampleArgs": "",
+    "exitCode": 9,
+    "globalFlags": [
+      "--json",
+      "--ndjson",
+      "--format text|json|ndjson",
+      "--dry-run",
+      "--workdir <dir>"
+    ],
+    "flags": []
+  },
+  "describe": {
+    "name": "describe",
+    "status": "implemented",
+    "mutatingOrIo": false,
+    "wave": null,
+    "summaryEn": "Inspect machine-readable CLI commands, flags, exit codes, and Self-MCP tools",
+    "summaryZh": "输出全部已注册 CLI 命令、参数 Schema、退出码与内置 MCP 工具的 JSON 清单。",
+    "exampleArgs": "",
+    "exitCode": 0,
+    "globalFlags": [
+      "--json",
+      "--ndjson",
+      "--format text|json|ndjson",
+      "--dry-run",
+      "--workdir <dir>"
+    ],
+    "flags": [
+      {
+        "name": "--command",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Filter manifest output to a single registered CLI command"
+      }
+    ]
+  },
+  "doctor": {
+    "name": "doctor",
+    "status": "implemented",
+    "mutatingOrIo": false,
+    "wave": "Wave 3 (Issue #26)",
+    "summaryEn": "Diagnose local Node runtime, native workers, Python venvs, optional CLIs, and env readiness offline",
+    "summaryZh": "诊断 Node.js 运行时、可选本地 Worker、外部工具链与环境变量就绪状态。",
+    "exampleArgs": "",
+    "exitCode": 0,
+    "globalFlags": [
+      "--json",
+      "--ndjson",
+      "--format text|json|ndjson",
+      "--dry-run",
+      "--workdir <dir>"
+    ],
+    "flags": [
+      {
+        "name": "--strict",
+        "type": "boolean",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Fail with non-zero exit code if any required or optional check is unhealthy"
+      }
+    ]
+  },
+  "exit-codes": {
+    "name": "exit-codes",
+    "status": "implemented",
+    "mutatingOrIo": false,
+    "wave": null,
+    "summaryEn": "List canonical CLI exit codes (0..9) and retry semantics",
+    "summaryZh": "列出标准 CLI 退出码（0–9）、错误码别名、可重试性与风险等级。",
+    "exampleArgs": "",
+    "exitCode": 0,
+    "globalFlags": [
+      "--json",
+      "--ndjson",
+      "--format text|json|ndjson",
+      "--dry-run",
+      "--workdir <dir>"
+    ],
+    "flags": []
+  },
+  "parse": {
+    "name": "parse",
+    "status": "implemented",
+    "mutatingOrIo": true,
+    "wave": "Wave 1-2 (C04/C10)",
+    "summaryEn": "Parse core and extended documents/URLs into canonical DocumentIR, Markdown, or OpenAPI",
+    "summaryZh": "解析 OpenAPI、PDF、Office、Markdown、HTML、ZIP 与远程 URL，输出结构化 DocumentIR、Markdown 或 ApiSpecIR。",
+    "exampleArgs": "--input payments-openapi.yaml --emit ir --output ./out/parse",
+    "exitCode": 0,
+    "globalFlags": [
+      "--json",
+      "--ndjson",
+      "--format text|json|ndjson",
+      "--dry-run",
+      "--workdir <dir>"
+    ],
+    "flags": [
+      {
+        "name": "--input",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Local file path inside workdir"
+      },
+      {
+        "name": "--url",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Remote http(s) page or YouTube URL"
+      },
+      {
+        "name": "--emit",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "markdown",
+          "ir",
+          "openapi"
+        ],
+        "description": "Option --emit"
+      },
+      {
+        "name": "--ocr",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "auto",
+          "force",
+          "off"
+        ],
+        "description": "Option --ocr"
+      },
+      {
+        "name": "--output",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Optional output directory inside workdir"
+      },
+      {
+        "name": "--prefer-engine",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --prefer-engine"
+      },
+      {
+        "name": "--enhance",
+        "type": "boolean",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --enhance"
+      },
+      {
+        "name": "--use-plugins",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "description": "Enable external parser plugins explicitly"
+      },
+      {
+        "name": "--plugin",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Parser plugin identifier to invoke when --use-plugins is set"
+      },
+      {
+        "name": "--plugin-dir",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Directory containing custom parser plugins"
+      }
+    ]
+  },
+  "read-code": {
+    "name": "read-code",
+    "status": "implemented",
+    "mutatingOrIo": true,
+    "wave": "Wave 1-2 (C05/C11)",
+    "summaryEn": "Analyze TS/JS/Python/Go or graph-fallback codebase via AST and graph fusion into ApiSpecIR/CallGraphIR",
+    "summaryZh": "通过 AST 与调用图融合分析 TypeScript / JavaScript / Python / Go 仓库，提取接口路由、Schema 与调用链。",
+    "exampleArgs": "--entry payments.ts --lang ts --emit all --with-call-graph --with-mindmap --out-dir ./out/code",
+    "exitCode": 0,
+    "globalFlags": [
+      "--json",
+      "--ndjson",
+      "--format text|json|ndjson",
+      "--dry-run",
+      "--workdir <dir>"
+    ],
+    "flags": [
+      {
+        "name": "--entry",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "description": "Entry file or directory inside workdir"
+      },
+      {
+        "name": "--lang",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "ts",
+          "js",
+          "python",
+          "go",
+          "auto",
+          "other"
+        ],
+        "description": "Option --lang"
+      },
+      {
+        "name": "--emit",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "openapi",
+          "md",
+          "all"
+        ],
+        "description": "Option --emit"
+      },
+      {
+        "name": "--with-call-graph",
+        "type": "boolean",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --with-call-graph"
+      },
+      {
+        "name": "--with-mindmap",
+        "type": "boolean",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --with-mindmap"
+      },
+      {
+        "name": "--doc-spec",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Optional OpenAPI doc spec inside workdir to fuse with code AST"
+      },
+      {
+        "name": "--out",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --out"
+      },
+      {
+        "name": "--out-dir",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --out-dir"
+      },
+      {
+        "name": "--no-call-graph",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "description": "Skip call-graph extraction even when supported"
+      }
+    ]
+  },
+  "export-rag": {
+    "name": "export-rag",
+    "status": "implemented",
+    "mutatingOrIo": true,
+    "wave": "Wave 1 (C06)",
+    "summaryEn": "Export chunked RAG knowledge bundles (ChromaDB / JSONL)",
+    "summaryZh": "离线切分接口规范与技术文档，导出 ChromaDB 与 JSONL 格式的 RAG 语料包。",
+    "exampleArgs": "--input payments-openapi.yaml --output ./out/rag --emit both --domain api",
+    "exitCode": 0,
+    "globalFlags": [
+      "--json",
+      "--ndjson",
+      "--format text|json|ndjson",
+      "--dry-run",
+      "--workdir <dir>"
+    ],
+    "flags": [
+      {
+        "name": "--input",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "description": "Option --input"
+      },
+      {
+        "name": "--output",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "description": "Option --output"
+      },
+      {
+        "name": "--emit",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "chroma",
+          "jsonl",
+          "both"
+        ],
+        "description": "Option --emit"
+      },
+      {
+        "name": "--domain",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "api",
+          "design",
+          "intel"
+        ],
+        "description": "Option --domain"
+      },
+      {
+        "name": "--chunker",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "adaptive",
+          "module"
+        ],
+        "description": "Option --chunker"
+      },
+      {
+        "name": "--embedding-engine",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "auto",
+          "noop",
+          "loopback",
+          "local-onnx"
+        ],
+        "description": "Option --embedding-engine"
+      },
+      {
+        "name": "--parent-child",
+        "type": "boolean",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --parent-child"
+      },
+      {
+        "name": "--with-retrieval-hints",
+        "type": "boolean",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --with-retrieval-hints"
+      },
+      {
+        "name": "--strategy",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "semantic",
+          "fixed",
+          "hierarchical",
+          "adaptive",
+          "legacy",
+          "parent_child"
+        ],
+        "description": "Chunking tier strategy override"
+      },
+      {
+        "name": "--embedding",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Embedding model identifier"
+      },
+      {
+        "name": "--embedding-url",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Loopback OpenAI-compatible embedding endpoint URL"
+      },
+      {
+        "name": "--use-plugins",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "description": "Enable external output plugins explicitly"
+      },
+      {
+        "name": "--target-plugin",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "dify",
+          "ragflow",
+          "static-site"
+        ],
+        "description": "Target output plugin (requires --use-plugins)"
+      },
+      {
+        "name": "--target-url",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Target endpoint URL for dify/ragflow output plugins"
+      },
+      {
+        "name": "--target-token",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Bearer token for dify/ragflow output plugins"
+      },
+      {
+        "name": "--dataset-id",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Target dataset identifier for dify/ragflow output plugins"
+      },
+      {
+        "name": "--preview-chunks",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "description": "Include chunk preview diagnostics in output"
+      },
+      {
+        "name": "--materialize-chroma",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "description": "Write materialized ChromaDB collection files"
+      }
+    ]
+  },
+  "ingest": {
+    "name": "ingest",
+    "status": "implemented",
+    "mutatingOrIo": true,
+    "wave": "Wave 1 (C06)",
+    "summaryEn": "Ingest parsed artifacts into domain-isolated local knowledge base",
+    "summaryZh": "幂等索引接口规范与文档至域隔离的本地 SQLite + FTS5 知识库。",
+    "exampleArgs": "--source payments-openapi.yaml --domain api --driver local-sqlite --db ./out/kb.sqlite",
+    "exitCode": 0,
+    "globalFlags": [
+      "--json",
+      "--ndjson",
+      "--format text|json|ndjson",
+      "--dry-run",
+      "--workdir <dir>"
+    ],
+    "flags": [
+      {
+        "name": "--source",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Source document/spec path inside workdir"
+      },
+      {
+        "name": "--domain",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "api",
+          "design",
+          "intel"
+        ],
+        "description": "Option --domain"
+      },
+      {
+        "name": "--chunk-types",
+        "type": "array",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --chunk-types"
+      },
+      {
+        "name": "--embedding",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --embedding"
+      },
+      {
+        "name": "--embedding-url",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --embedding-url"
+      },
+      {
+        "name": "--embedding-engine",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "auto",
+          "noop",
+          "loopback",
+          "local-onnx"
+        ],
+        "description": "Option --embedding-engine"
+      },
+      {
+        "name": "--chunker",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "adaptive",
+          "module"
+        ],
+        "description": "Option --chunker"
+      },
+      {
+        "name": "--reparse",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Existing docId to reparse"
+      },
+      {
+        "name": "--driver",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "auto",
+          "weknora-lite",
+          "local-sqlite"
+        ],
+        "description": "Option --driver"
+      },
+      {
+        "name": "--db",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --db"
+      },
+      {
+        "name": "--recall-dataset",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --recall-dataset"
+      },
+      {
+        "name": "--parent-child",
+        "type": "boolean",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --parent-child"
+      }
+    ]
+  },
+  "kb sync": {
+    "name": "kb sync",
+    "status": "implemented",
+    "mutatingOrIo": true,
+    "wave": "Wave 1 (C06)",
+    "summaryEn": "Synchronize domain knowledge base increments to a local directory",
+    "summaryZh": "基于内容哈希与游标将单域知识库增量同步至目标目录。",
+    "exampleArgs": "--target ./out/kb-sync --domain api --driver local-sqlite --db ./out/kb.sqlite",
+    "exitCode": 0,
+    "globalFlags": [
+      "--json",
+      "--ndjson",
+      "--format text|json|ndjson",
+      "--dry-run",
+      "--workdir <dir>"
+    ],
+    "flags": [
+      {
+        "name": "--target",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "description": "Target directory inside workdir"
+      },
+      {
+        "name": "--domain",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "api",
+          "design",
+          "intel"
+        ],
+        "description": "Option --domain"
+      },
+      {
+        "name": "--since",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Optional incremental sync cursor"
+      },
+      {
+        "name": "--driver",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "auto",
+          "weknora-lite",
+          "local-sqlite"
+        ],
+        "description": "Option --driver"
+      },
+      {
+        "name": "--db",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --db"
+      }
+    ]
+  },
+  "kb query": {
+    "name": "kb query",
+    "status": "implemented",
+    "mutatingOrIo": false,
+    "wave": "Wave 2 (C08)",
+    "summaryEn": "Query the local knowledge base (weighted RRF with BM25 fallback)",
+    "summaryZh": "执行加权 RRF、规划检索或内存 BM25 检索，返回强制附带出处引用的结果。",
+    "exampleArgs": "--q \"refund idempotency\" --domain api --driver local-sqlite --db ./out/kb.sqlite --top-k 3",
+    "exitCode": 0,
+    "globalFlags": [
+      "--json",
+      "--ndjson",
+      "--format text|json|ndjson",
+      "--dry-run",
+      "--workdir <dir>"
+    ],
+    "flags": [
+      {
+        "name": "--q",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "description": "Option --q"
+      },
+      {
+        "name": "--domain",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "api",
+          "design",
+          "intel"
+        ],
+        "description": "Option --domain"
+      },
+      {
+        "name": "--chunk-types",
+        "type": "array",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --chunk-types"
+      },
+      {
+        "name": "--top-k",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --top-k"
+      },
+      {
+        "name": "--driver",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "auto",
+          "weknora-lite",
+          "local-sqlite"
+        ],
+        "description": "Option --driver"
+      },
+      {
+        "name": "--db",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --db"
+      },
+      {
+        "name": "--embedding",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --embedding"
+      },
+      {
+        "name": "--embedding-url",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --embedding-url"
+      },
+      {
+        "name": "--embedding-engine",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "auto",
+          "noop",
+          "loopback",
+          "local-onnx"
+        ],
+        "description": "Option --embedding-engine"
+      },
+      {
+        "name": "--retrieval",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "rrf",
+          "planned",
+          "bm25-memory"
+        ],
+        "description": "Option --retrieval"
+      }
+    ]
+  },
+  "kb recall-test": {
+    "name": "kb recall-test",
+    "status": "implemented",
+    "mutatingOrIo": false,
+    "wave": "Wave 2 (C09)",
+    "summaryEn": "Evaluate knowledge base recall with OHR-Bench cascade attribution",
+    "summaryZh": "基于 QA JSONL 数据集执行只读召回评测（HitRate、MRR、NDCG@10）与归因分析。",
+    "exampleArgs": "--dataset payments-qa.jsonl --domain api --driver local-sqlite --db ./out/kb.sqlite --with-attribution",
+    "exitCode": 0,
+    "globalFlags": [
+      "--json",
+      "--ndjson",
+      "--format text|json|ndjson",
+      "--dry-run",
+      "--workdir <dir>"
+    ],
+    "flags": [
+      {
+        "name": "--dataset",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "description": "QA dataset JSONL path inside workdir"
+      },
+      {
+        "name": "--domain",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "api",
+          "design",
+          "intel"
+        ],
+        "description": "Option --domain"
+      },
+      {
+        "name": "--top-k",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --top-k"
+      },
+      {
+        "name": "--driver",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "auto",
+          "weknora-lite",
+          "local-sqlite"
+        ],
+        "description": "Option --driver"
+      },
+      {
+        "name": "--db",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --db"
+      },
+      {
+        "name": "--embedding",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --embedding"
+      },
+      {
+        "name": "--embedding-url",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --embedding-url"
+      },
+      {
+        "name": "--embedding-engine",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "auto",
+          "noop",
+          "loopback",
+          "local-onnx"
+        ],
+        "description": "Option --embedding-engine"
+      },
+      {
+        "name": "--chunker",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "adaptive",
+          "module"
+        ],
+        "description": "Option --chunker"
+      },
+      {
+        "name": "--with-attribution",
+        "type": "boolean",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --with-attribution"
+      }
+    ]
+  },
+  "kb serve-dify": {
+    "name": "kb serve-dify",
+    "status": "implemented",
+    "mutatingOrIo": true,
+    "wave": "Wave 3 (C16)",
+    "summaryEn": "Serve a Dify-compatible External Knowledge Base POST /retrieval endpoint over loopback HTTP",
+    "summaryZh": "在 127.0.0.1 环回地址启动兼容 Dify External Knowledge Base 的 POST /retrieval 服务。",
+    "exampleArgs": "--host 127.0.0.1 --port 3810 --driver local-sqlite --db ./out/kb.sqlite --dry-run",
+    "exitCode": 0,
+    "globalFlags": [
+      "--json",
+      "--ndjson",
+      "--format text|json|ndjson",
+      "--dry-run",
+      "--workdir <dir>"
+    ],
+    "flags": [
+      {
+        "name": "--host",
+        "type": "string",
+        "required": false,
+        "default": "127.0.0.1",
+        "enum": null,
+        "description": "Bind host for Dify External Knowledge Base server"
+      },
+      {
+        "name": "--port",
+        "type": "integer",
+        "required": false,
+        "default": 3810,
+        "enum": null,
+        "description": "Bind port for Dify External Knowledge Base server"
+      },
+      {
+        "name": "--allow-non-loopback",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "description": "Explicitly allow binding on non-loopback interfaces (requires --auth-token)"
+      },
+      {
+        "name": "--auth-token",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Bearer API key for Dify External Knowledge Base authentication"
+      },
+      {
+        "name": "--driver",
+        "type": "enum",
+        "required": false,
+        "default": "auto",
+        "enum": [
+          "auto",
+          "weknora-lite",
+          "local-sqlite"
+        ],
+        "description": "Backing RAG engine driver"
+      },
+      {
+        "name": "--db",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "SQLite knowledge base file path inside workdir"
+      },
+      {
+        "name": "--embedding",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Embedding model identifier"
+      },
+      {
+        "name": "--embedding-url",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Loopback OpenAI-compatible embedding endpoint URL"
+      },
+      {
+        "name": "--embedding-engine",
+        "type": "enum",
+        "required": false,
+        "default": "auto",
+        "enum": [
+          "auto",
+          "noop",
+          "loopback",
+          "local-onnx"
+        ],
+        "description": "Embedding engine selection"
+      }
+    ]
+  },
+  "package": {
+    "name": "package",
+    "status": "implemented",
+    "mutatingOrIo": true,
+    "wave": "Wave 3 (C14)",
+    "summaryEn": "Generate Anthropic SKILL.md, mcp-server.json, skills-batch.json, executable MCP servers, and Tier-1 client manifests from OpenAPI",
+    "summaryZh": "离线封装 SKILL.md、mcp-server.json 及 Claude Code / VS Code / Cursor / Codex / Dify / GitHub 配置。",
+    "exampleArgs": "--input payments-openapi.yaml --output ./out/assets --name payments-api --clients claude,vscode,cursor,codex,dify,github",
+    "exitCode": 0,
+    "globalFlags": [
+      "--json",
+      "--ndjson",
+      "--format text|json|ndjson",
+      "--dry-run",
+      "--workdir <dir>"
+    ],
+    "flags": [
+      {
+        "name": "--input",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "description": "Option --input"
+      },
+      {
+        "name": "--output",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "description": "Option --output"
+      },
+      {
+        "name": "--name",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --name"
+      },
+      {
+        "name": "--base-url",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --base-url"
+      },
+      {
+        "name": "--template",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "anthropic",
+          "enterprise"
+        ],
+        "description": "Option --template"
+      },
+      {
+        "name": "--clients",
+        "type": "array",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --clients"
+      },
+      {
+        "name": "--mcp-generator",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "builtin",
+          "openapi-mcp-generator"
+        ],
+        "description": "Option --mcp-generator"
+      },
+      {
+        "name": "--skill",
+        "type": "boolean",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --skill"
+      },
+      {
+        "name": "--mcp",
+        "type": "boolean",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --mcp"
+      }
+    ]
+  },
+  "preview": {
+    "name": "preview",
+    "status": "implemented",
+    "mutatingOrIo": true,
+    "wave": "Wave 3 (C15)",
+    "summaryEn": "Generate self-contained zero-CDN offline preview.html (Scalar + interactive SVG CallGraph/Drift fusion or basic) and optionally serve locally",
+    "summaryZh": "构建单文件、零 CDN 依赖的离线交互文档 preview.html（Scalar UI + SVG 调用链与漂移视图）。",
+    "exampleArgs": "--input payments-openapi.yaml --output ./out/preview --renderer scalar --lang en",
+    "exitCode": 0,
+    "globalFlags": [
+      "--json",
+      "--ndjson",
+      "--format text|json|ndjson",
+      "--dry-run",
+      "--workdir <dir>"
+    ],
+    "flags": [
+      {
+        "name": "--input",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "description": "Option --input"
+      },
+      {
+        "name": "--code-spec",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Optional code-extracted OpenAPI spec to fuse with input doc spec"
+      },
+      {
+        "name": "--output",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --output"
+      },
+      {
+        "name": "--category",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --category"
+      },
+      {
+        "name": "--mindmap",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Optional mindmap.json path inside workdir"
+      },
+      {
+        "name": "--eval-summary",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Optional eval summary JSON path inside workdir"
+      },
+      {
+        "name": "--renderer",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "scalar",
+          "basic"
+        ],
+        "description": "Option --renderer"
+      },
+      {
+        "name": "--lang",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "zh",
+          "en"
+        ],
+        "description": "Option --lang"
+      },
+      {
+        "name": "--serve",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "description": "Serve generated preview.html locally on loopback"
+      },
+      {
+        "name": "--port",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Port for --serve local HTTP preview server"
+      }
+    ]
+  },
+  "lint": {
+    "name": "lint",
+    "status": "implemented",
+    "mutatingOrIo": false,
+    "wave": "Wave 3 (C17)",
+    "summaryEn": "Validate OpenAPI specifications via @redocly/cli with deterministic offline builtin fallback",
+    "summaryZh": "使用 @redocly/cli 或内置离线规则校验 OpenAPI 规范。",
+    "exampleArgs": "--input payments-openapi.yaml --engine builtin",
+    "exitCode": 0,
+    "globalFlags": [
+      "--json",
+      "--ndjson",
+      "--format text|json|ndjson",
+      "--dry-run",
+      "--workdir <dir>"
+    ],
+    "flags": [
+      {
+        "name": "--input",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "description": "Path to OpenAPI / ApiSpecIR file inside workdir"
+      },
+      {
+        "name": "--engine",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "auto",
+          "redocly",
+          "builtin"
+        ],
+        "description": "Lint engine selection"
+      },
+      {
+        "name": "--strict",
+        "type": "boolean",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Treat lint warnings as gate-blocking errors"
+      },
+      {
+        "name": "--timeout-ms",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Optional lint subprocess timeout in milliseconds"
+      }
+    ]
+  },
+  "gen-mock": {
+    "name": "gen-mock",
+    "status": "implemented",
+    "mutatingOrIo": true,
+    "wave": "Wave 3 (C17)",
+    "summaryEn": "Generate deterministic 200/4xx/5xx mock bundles and optionally serve locally (builtin or Prism)",
+    "summaryZh": "生成确定性 200 / 4xx / 5xx Mock 响应包与本地模拟服务。",
+    "exampleArgs": "--input payments-openapi.yaml --output ./out/mock --strategy semantic",
+    "exitCode": 0,
+    "globalFlags": [
+      "--json",
+      "--ndjson",
+      "--format text|json|ndjson",
+      "--dry-run",
+      "--workdir <dir>"
+    ],
+    "flags": [
+      {
+        "name": "--input",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "description": "Option --input"
+      },
+      {
+        "name": "--output",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --output"
+      },
+      {
+        "name": "--strategy",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "default",
+          "semantic"
+        ],
+        "description": "Option --strategy"
+      },
+      {
+        "name": "--enhance",
+        "type": "boolean",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --enhance"
+      },
+      {
+        "name": "--engine",
+        "type": "enum",
+        "required": false,
+        "default": "builtin",
+        "enum": [
+          "builtin",
+          "prism"
+        ],
+        "description": "Mock generation or server engine"
+      },
+      {
+        "name": "--serve",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "description": "Start a local loopback mock HTTP server"
+      },
+      {
+        "name": "--port",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Port for --serve local mock server"
+      }
+    ]
+  },
+  "gen-eval": {
+    "name": "gen-eval",
+    "status": "implemented",
+    "mutatingOrIo": true,
+    "wave": "Wave 3 (C17)",
+    "summaryEn": "Generate Python pytest contract suites or delegate property-based testing to Schemathesis",
+    "summaryZh": "基于接口规范自动生成 Python pytest 契约测试套件与烟雾测试脚手架。",
+    "exampleArgs": "--input payments-openapi.yaml --output ./out/eval --target mock",
+    "exitCode": 0,
+    "globalFlags": [
+      "--json",
+      "--ndjson",
+      "--format text|json|ndjson",
+      "--dry-run",
+      "--workdir <dir>"
+    ],
+    "flags": [
+      {
+        "name": "--input",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "description": "Option --input"
+      },
+      {
+        "name": "--output",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "description": "Option --output"
+      },
+      {
+        "name": "--target",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "mock",
+          "live"
+        ],
+        "description": "Option --target"
+      },
+      {
+        "name": "--base-url",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --base-url"
+      },
+      {
+        "name": "--run-smoke",
+        "type": "boolean",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --run-smoke"
+      },
+      {
+        "name": "--gate-mode",
+        "type": "enum",
+        "required": false,
+        "default": null,
+        "enum": [
+          "off",
+          "smoke"
+        ],
+        "description": "Option --gate-mode"
+      },
+      {
+        "name": "--max-retries",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Option --max-retries"
+      },
+      {
+        "name": "--engine",
+        "type": "enum",
+        "required": false,
+        "default": "pytest",
+        "enum": [
+          "pytest",
+          "schemathesis"
+        ],
+        "description": "Contract test engine selection"
+      },
+      {
+        "name": "--timeout-ms",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Timeout in milliseconds for external test runner"
+      }
+    ]
+  },
+  "mcp": {
+    "name": "mcp",
+    "status": "implemented",
+    "mutatingOrIo": true,
+    "wave": "Wave 3 (C14)",
+    "summaryEn": "Start Spec2Agent self MCP v2 server (stdio by default, or Bearer-protected 127.0.0.1 HTTP/SSE; supports --tool-mode individual|dynamic)",
+    "summaryZh": "启动内置 13 工具 MCP SDK v2 服务端（支持 stdio / http / sse 传输）。",
+    "exampleArgs": "--transport stdio --tool-mode individual --dry-run",
+    "exitCode": 0,
+    "globalFlags": [
+      "--json",
+      "--ndjson",
+      "--format text|json|ndjson",
+      "--dry-run",
+      "--workdir <dir>"
+    ],
+    "flags": [
+      {
+        "name": "--transport",
+        "type": "enum",
+        "required": false,
+        "default": "stdio",
+        "enum": [
+          "stdio",
+          "http",
+          "sse"
+        ],
+        "description": "MCP transport protocol"
+      },
+      {
+        "name": "--tool-mode",
+        "type": "enum",
+        "required": false,
+        "default": "individual",
+        "enum": [
+          "individual",
+          "dynamic"
+        ],
+        "description": "Expose all tools individually or via dynamic search/execute mode"
+      },
+      {
+        "name": "--host",
+        "type": "string",
+        "required": false,
+        "default": "127.0.0.1",
+        "enum": null,
+        "description": "Bind host for HTTP/SSE transport (loopback enforced by default)"
+      },
+      {
+        "name": "--port",
+        "type": "integer",
+        "required": false,
+        "default": 3800,
+        "enum": null,
+        "description": "Bind port for HTTP/SSE transport"
+      },
+      {
+        "name": "--auth-token",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "description": "Bearer token for HTTP/SSE authentication (falls back to SPEC2AGENT_MCP_TOKEN)"
+      }
+    ]
+  }
+}

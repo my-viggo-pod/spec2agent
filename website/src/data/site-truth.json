@@ -1,0 +1,137 @@
+{
+  "version": "0.1.0",
+  "license": "MIT",
+  "releaseTag": "v0.1.0",
+  "nodeEngine": ">=22.13.0",
+  "nodeMinShort": "22.13",
+  "capturedFromRealBin": true,
+  "sources": {
+    "packageJson": "package.json",
+    "docParserRegistry": "src/ingestion/doc-parser/registry.ts",
+    "mcpToolRegistry": "src/mcp/tool-registry.ts",
+    "packageCmd": "src/cli/commands/package-cmd.ts",
+    "readCodeCmd": "src/cli/commands/read-code-cmd.ts"
+  },
+  "counts": {
+    "cliCommands": 18,
+    "implementedCommands": 17,
+    "mcpTools": 13,
+    "fileExtensions": 39,
+    "codeLanguages": 4,
+    "tier1Clients": 6,
+    "exitCodes": 10,
+    "exitCodeMax": 9
+  },
+  "mcpTools": [
+    "spec2agent_parse",
+    "spec2agent_read_code",
+    "spec2agent_export_rag",
+    "spec2agent_ingest",
+    "spec2agent_kb_query",
+    "spec2agent_kb_sync",
+    "spec2agent_kb_recall_test",
+    "spec2agent_gen_mock",
+    "spec2agent_gen_eval",
+    "spec2agent_preview",
+    "spec2agent_package",
+    "spec2agent_lint",
+    "spec2agent_doctor"
+  ],
+  "tier1Clients": [
+    "Claude Code",
+    "VS Code",
+    "Cursor",
+    "Codex",
+    "Dify",
+    "GitHub"
+  ],
+  "inputGroups": [
+    {
+      "id": "api",
+      "titleKey": "inputs.r1.title",
+      "subKey": "inputs.r1.sub",
+      "tokens": [
+        "OpenAPI 3.x",
+        "Swagger 2.0",
+        ".yaml",
+        ".yml",
+        ".json"
+      ],
+      "output": "→ ApiSpecIR"
+    },
+    {
+      "id": "pdf",
+      "titleKey": "inputs.r2.title",
+      "subKey": "inputs.r2.sub",
+      "tokens": [
+        ".pdf",
+        "Scanned PDF (PaddleOCR)",
+        "Tables & Layout"
+      ],
+      "output": "→ DocumentIR"
+    },
+    {
+      "id": "office",
+      "titleKey": "inputs.r3.title",
+      "subKey": "inputs.r3.sub",
+      "tokens": [
+        ".docx",
+        ".doc",
+        ".docm",
+        ".xlsx",
+        ".xls",
+        ".xlsm",
+        ".pptx",
+        ".ppt",
+        ".rtf",
+        ".odt",
+        ".ods",
+        ".odp",
+        ".epub"
+      ],
+      "output": "→ DocumentIR"
+    },
+    {
+      "id": "markup",
+      "titleKey": "inputs.r4.title",
+      "subKey": "inputs.r4.sub",
+      "tokens": [
+        ".md",
+        ".markdown",
+        ".html",
+        ".htm",
+        ".xml",
+        ".csv",
+        ".ipynb",
+        ".msg"
+      ],
+      "output": "→ DocumentIR / Markdown"
+    },
+    {
+      "id": "mediaArchive",
+      "titleKey": "inputs.r5.title",
+      "subKey": "inputs.r5.sub",
+      "tokens": [
+        ".zip",
+        "HTTP(S) URLs",
+        "YouTube",
+        "Images (.png/.jpg/.jpeg/.gif/.webp/.bmp/.tif/.tiff)",
+        "Audio (.mp3/.wav/.m4a/.flac/.ogg)"
+      ],
+      "output": "→ DocumentIR / Metadata"
+    },
+    {
+      "id": "code",
+      "titleKey": "inputs.r6.title",
+      "subKey": "inputs.r6.sub",
+      "tokens": [
+        "TypeScript (.ts/.d.ts)",
+        "JavaScript (.js)",
+        "Python (.py/.pyi)",
+        "Go (.go)",
+        "+ graph fallback"
+      ],
+      "output": "→ ApiSpecIR + CallGraphIR"
+    }
+  ]
+}

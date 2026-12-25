@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://cycliclab.github.io/spec2agent/sitemap.xml

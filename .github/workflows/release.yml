@@ -1,0 +1,88 @@
+name: Spec2Agent Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 (with SQLite FTS5)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Setup Go 1.22 for Go AST worker tests
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - name: Setup Python 3.12 for pytest smoke tests
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python test dependencies
+        run: python3 -m pip install --quiet pytest jsonschema
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Full verification (typecheck, build, test)
+        run: npm run typecheck && npm run typecheck:strict && npm run build && npm test
+
+      - name: Verify release tarball and unpacked CLI binary smoke
+        run: node scripts/verify-release-pack.mjs
+
+      - name: Pack release tarball and generate checksums & CLI manifest
+        id: pack
+        run: |
+          mkdir -p dist-release
+          TGZ_NAME="$(npm pack --silent --pack-destination dist-release | tail -n 1)"
+          node bin/spec2agent describe --json > dist-release/cli-manifest.json
+          (cd dist-release && sha256sum "$TGZ_NAME" cli-manifest.json > SHA256SUMS.txt)
+          echo "tgz=dist-release/$TGZ_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "${{ github.ref_name }}" >/dev/null 2>&1; then
+            gh release upload "${{ github.ref_name }}" \
+              "${{ steps.pack.outputs.tgz }}" \
+              dist-release/cli-manifest.json \
+              dist-release/SHA256SUMS.txt \
+              --clobber
+          else
+            gh release create "${{ github.ref_name }}" \
+              "${{ steps.pack.outputs.tgz }}" \
+              dist-release/cli-manifest.json \
+              dist-release/SHA256SUMS.txt \
+              --generate-notes
+          fi
+
+      - name: Publish to npmjs (when NPM_TOKEN secret is configured)
+        if: startsWith(github.ref, 'refs/tags/v') && env.NPM_TOKEN != ''
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          PKG_NAME="$(node -p "require('./package.json').name")"
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          if npm view "${PKG_NAME}@${PKG_VERSION}" version >/dev/null 2>&1; then
+            echo "Package ${PKG_NAME}@${PKG_VERSION} already published on npmjs; skipping publish."
+          else
+            npm publish --access public
+          fi
